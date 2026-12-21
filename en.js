@@ -1700,4 +1700,9 @@ window.EN = {
 "ونبني المستقبل.": "Building the future.",
 "ادخل إلى مساحة العمل": "Access your workspace",
 "نسيت كلمة المرور أو ما عندك حساب؟ تواصل مع مدير النظام.": "Forgot your password or have no account? Contact the system admin.",
+"إدارة المشاريع.": "Managing projects.",
+"من التصميم": "From design",
+"إلى التسليم.": "to handover.",
+"استخدم حساب الشركة للمتابعة": "Use your company account to continue",
+"مسقط، سلطنة عُمان": "Muscat, Sultanate of Oman",
 };

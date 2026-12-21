@@ -279,22 +279,23 @@ async function refresh() { try { await loadAll(); render(); } catch (e) { toast(
 /* ---------- auth ---------- */
 function vAuth() {
   const ico = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
-  return '<div class="lg"><div class="lg-bg" aria-hidden="true"></div><div class="lg-shade" aria-hidden="true"></div>' +
-    '<section class="lg-hero"><img class="lg-logo" src="assets/logo-light.png" alt="Carbon Engineering Design">' +
-      '<h2 class="lg-head"><span>نصمّم المساحات.</span><b>ونبني المستقبل.</b></h2>' +
-      '<div class="lg-svc">' + Object.values(DEPTS).map(d => '<span>' + d + '</span>').join('') + '</div></section>' +
-    '<section class="lg-card"><div class="lg-top">' + langBtn() + '</div>' +
-      '<img class="lg-logo2" src="assets/logo-light.png" alt="">' +
-      '<h1>تسجيل الدخول</h1><p class="lg-sub">ادخل إلى مساحة العمل</p>' +
-      (ui.authErr ? '<div class="err">' + esc(ui.authErr) + '</div>' : '') +
-      '<form class="f" data-form="login">' +
-      '<label class="lg-in"><span class="sr">البريد الإلكتروني</span>' + ico('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8a7 7 0 0 1 14 0') + '<input id="a-email" type="email" required autocomplete="email" dir="ltr" placeholder="البريد الإلكتروني"></label>' +
-      '<label class="lg-in"><span class="sr">كلمة المرور</span>' + ico('M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5zm7 4v3') + '<input id="a-pass" type="password" required minlength="6" autocomplete="current-password" dir="ltr" placeholder="كلمة المرور">' +
-      '<button type="button" class="lg-eye" data-act="togglePass" title="إظهار كلمة المرور">' + ico('M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z') + '</button></label>' +
-      '<button class="btn pri lg-go" type="submit">تسجيل الدخول <span aria-hidden="true">→</span></button></form>' +
-      '<div class="lg-help">نسيت كلمة المرور أو ما عندك حساب؟ تواصل مع مدير النظام.</div>' +
-      '<div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i></div></section>' +
-    '<div class="lg-foot">© ' + new Date().getFullYear() + ' Carbon Engineering Design</div></div>';
+  return '<div class="lg">' +
+    '<header class="lg-bar"><div class="lg-id"><img src="assets/mark.svg" alt=""><span class="notr">CARBON<small>ENGINEERING DESIGN</small></span></div>' + langBtn() + '</header>' +
+    '<main class="lg-main">' +
+      '<section class="lg-hero"><span class="lg-eyebrow">نظام كربون للمشاريع</span>' +
+        '<h2 class="lg-head">إدارة المشاريع.<br>من التصميم<br>إلى التسليم.</h2>' +
+        '<div class="lg-bars" aria-hidden="true"><i></i><i></i><i></i></div>' +
+        '<p class="lg-svc">' + Object.values(DEPTS).join('<span>/</span>') + '</p></section>' +
+      '<section class="lg-card"><h1>تسجيل الدخول</h1><p class="lg-sub">استخدم حساب الشركة للمتابعة</p>' +
+        (ui.authErr ? '<div class="err">' + esc(ui.authErr) + '</div>' : '') +
+        '<form class="f" data-form="login">' +
+        '<label class="lg-fld"><span>البريد الإلكتروني</span><input id="a-email" type="email" required autocomplete="email" dir="ltr" placeholder="name@company.com"></label>' +
+        '<label class="lg-fld"><span>كلمة المرور</span><span class="lg-pw"><input id="a-pass" type="password" required minlength="6" autocomplete="current-password" dir="ltr">' +
+        '<button type="button" class="lg-eye" data-act="togglePass" title="إظهار كلمة المرور">' + ico('M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z') + '</button></span></label>' +
+        '<button class="btn pri lg-go" type="submit"><span>تسجيل الدخول</span><span class="lg-arr" aria-hidden="true">→</span></button></form>' +
+        '<p class="lg-help">نسيت كلمة المرور أو ما عندك حساب؟ تواصل مع مدير النظام.</p></section>' +
+    '</main>' +
+    '<footer class="lg-ft"><span>© ' + new Date().getFullYear() + ' Carbon Engineering Design</span><span>مسقط، سلطنة عُمان</span></footer></div>';
 }
 function vPending() {
   return '<div class="auth"><div class="box">' + LOGO + '<div class="inner"><h1>حسابك بانتظار التفعيل</h1><p class="muted">أهلاً ' + esc(me.full_name) + '. يحتاج مدير النظام يفعّل حسابك ويحدد دورك وقسمك. بعدها حدّث الصفحة.</p><div class="actions"><button class="btn pri" data-act="reloadPage">تحديث</button><button class="btn" data-act="logout">خروج</button> ' + langBtn() + '</div></div></div></div>';
