@@ -1696,4 +1696,8 @@ window.EN = {
 "سجّل دخولك للمتابعة": "Sign in to continue",
 "إظهار كلمة المرور": "Show password",
 "نصمّم ونبني وننفّذ، من الفكرة إلى التسليم": "We design, build and deliver, from concept to handover",
+"نصمّم المساحات.": "Designing spaces.",
+"ونبني المستقبل.": "Building the future.",
+"ادخل إلى مساحة العمل": "Access your workspace",
+"نسيت كلمة المرور أو ما عندك حساب؟ تواصل مع مدير النظام.": "Forgot your password or have no account? Contact the system admin.",
 };
