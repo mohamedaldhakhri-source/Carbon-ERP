@@ -1706,4 +1706,9 @@ window.EN = {
 "استخدم حساب الشركة للمتابعة": "Use your company account to continue",
 "مسقط، سلطنة عُمان": "Muscat, Sultanate of Oman",
 "من التصميم إلى التسليم.": "From design to handover.",
+"للمتابعة إلى نظام كربون للمشاريع": "to continue to Carbon Projects",
+"ما عندك حساب؟ مدير النظام يضيفك.": "No account? Your system admin can add you.",
+"التالي": "Next",
+"أدخل كلمة المرور": "Enter password",
+"نسيت كلمة المرور؟ تواصل مع مدير النظام.": "Forgot password? Contact your system admin.",
 };

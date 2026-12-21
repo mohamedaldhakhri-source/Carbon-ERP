@@ -279,23 +279,22 @@ async function refresh() { try { await loadAll(); render(); } catch (e) { toast(
 /* ---------- auth ---------- */
 function vAuth() {
   const ico = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
-  return '<div class="lg">' +
-    '<section class="lg-hero"><div class="lg-img" aria-hidden="true"></div>' +
-      '<div class="lg-id"><img src="assets/logo-light.png" alt="Carbon Engineering Design"></div>' +
-      '<div class="lg-hc"><span class="lg-eyebrow">نظام كربون للمشاريع</span>' +
-        '<h2 class="lg-head">إدارة المشاريع.<br>من التصميم إلى التسليم.</h2>' +
-        '<div class="lg-bars" aria-hidden="true"><i></i><i></i><i></i></div>' +
-        '<p class="lg-svc">' + Object.values(DEPTS).join('<span>/</span>') + '</p></div></section>' +
-    '<section class="lg-side"><div class="lg-top">' + langBtn() + '</div>' +
-      '<div class="lg-card"><img class="lg-mk" src="assets/mark.svg" alt=""><h1>تسجيل الدخول</h1><p class="lg-sub">استخدم حساب الشركة للمتابعة</p>' +
-        (ui.authErr ? '<div class="err">' + esc(ui.authErr) + '</div>' : '') +
-        '<form class="f" data-form="login">' +
-        '<label class="lg-fld"><span>البريد الإلكتروني</span><input id="a-email" type="email" required autocomplete="email" dir="ltr" placeholder="name@company.com"></label>' +
-        '<label class="lg-fld"><span>كلمة المرور</span><span class="lg-pw"><input id="a-pass" type="password" required minlength="6" autocomplete="current-password" dir="ltr">' +
-        '<button type="button" class="lg-eye" data-act="togglePass" title="إظهار كلمة المرور">' + ico('M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z') + '</button></span></label>' +
-        '<button class="btn pri lg-go" type="submit"><span>تسجيل الدخول</span><span class="lg-arr" aria-hidden="true">→</span></button></form>' +
-        '<p class="lg-help">نسيت كلمة المرور أو ما عندك حساب؟ تواصل مع مدير النظام.</p></div>' +
-      '<footer class="lg-ft"><span>© ' + new Date().getFullYear() + ' Carbon Engineering Design</span><span>مسقط، سلطنة عُمان</span></footer></section></div>';
+  const pass = ui.lgStep === 'pass' && ui.lgEmail;
+  const body = !pass
+    ? '<h1>تسجيل الدخول</h1><p class="lg-sub">للمتابعة إلى نظام كربون للمشاريع</p>' + (ui.authErr ? '<div class="lg-err">' + esc(ui.authErr) + '</div>' : '') +
+      '<form class="f" data-form="lgnext"><input id="a-email" class="lg-line" type="email" required autocomplete="username" dir="ltr" placeholder="البريد الإلكتروني" value="' + esc(ui.lgEmail || '') + '" autofocus>' +
+      '<p class="lg-help">ما عندك حساب؟ مدير النظام يضيفك.</p>' +
+      '<div class="lg-act"><button class="btn pri lg-go" type="submit">التالي</button></div></form>'
+    : '<button type="button" class="lg-who" data-act="lgBack"><span aria-hidden="true">←</span><bdi dir="ltr">' + esc(ui.lgEmail) + '</bdi></button>' +
+      '<h1>أدخل كلمة المرور</h1>' + (ui.authErr ? '<div class="lg-err">' + esc(ui.authErr) + '</div>' : '') +
+      '<form class="f" data-form="login"><input id="a-email" type="email" autocomplete="username" value="' + esc(ui.lgEmail) + '" hidden>' +
+      '<span class="lg-pw"><input id="a-pass" class="lg-line" type="password" required minlength="6" autocomplete="current-password" dir="ltr" placeholder="كلمة المرور" autofocus>' +
+      '<button type="button" class="lg-eye" data-act="togglePass" title="إظهار كلمة المرور">' + ico('M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z') + '</button></span>' +
+      '<p class="lg-help">نسيت كلمة المرور؟ تواصل مع مدير النظام.</p>' +
+      '<div class="lg-act"><button class="btn pri lg-go" type="submit">تسجيل الدخول</button></div></form>';
+  return '<div class="lg"><div class="lg-bg" aria-hidden="true"></div>' +
+    '<main class="lg-card"><div class="lg-brand"><img src="assets/mark.svg" alt=""><span class="notr">CARBON<small>ENGINEERING DESIGN</small></span></div>' + body + '</main>' +
+    '<footer class="lg-ft"><span>© ' + new Date().getFullYear() + ' Carbon Engineering Design</span><span class="lg-dot">·</span><span>مسقط، سلطنة عُمان</span><span class="lg-sp"></span>' + langBtn() + '</footer></div>';
 }
 function vPending() {
   return '<div class="auth"><div class="box">' + LOGO + '<div class="inner"><h1>حسابك بانتظار التفعيل</h1><p class="muted">أهلاً ' + esc(me.full_name) + '. يحتاج مدير النظام يفعّل حسابك ويحدد دورك وقسمك. بعدها حدّث الصفحة.</p><div class="actions"><button class="btn pri" data-act="reloadPage">تحديث</button><button class="btn" data-act="logout">خروج</button> ' + langBtn() + '</div></div></div></div>';
@@ -1608,6 +1607,7 @@ const A = {
   tab: d => { ui.tab = d.v; if (d.v === 'log') ui.plog = {}; render(); },
   reqFilter: d => { ui.reqFilter = d.v; render(); },
   authMode: () => { ui.authMode = ui.authMode === 'login' ? 'signup' : 'login'; ui.authErr = ''; render(); },
+  lgBack: () => { ui.lgStep = 'email'; ui.authErr = ''; render(); },
   togglePass: () => { const i = document.getElementById('a-pass'); if (i) { i.type = i.type === 'password' ? 'text' : 'password'; i.focus(); } },
   lang: () => window.setLang(window.LANG === 'en' ? 'ar' : 'en'),
   logout: async () => { try { await sb.rpc('log_event', { p_action: 'logout' }); } catch (e) { } await sb.auth.signOut(); },
@@ -1719,7 +1719,8 @@ document.addEventListener('submit', async e => {
   if (btn && upMb > 0.5) { btn.dataset.t = btn.textContent; btn.textContent = 'جاري رفع الملف (' + upMb.toFixed(1) + ' ميجا)… لا تسكر النافذة'; }
   try {
     const kind = f.dataset.form;
-    if (kind === 'login') {
+    if (kind === 'lgnext') { ui.lgEmail = v('a-email').trim(); ui.lgStep = 'pass'; ui.authErr = ''; render(); setTimeout(() => { const p = document.getElementById('a-pass'); if (p) p.focus(); }, 30); }
+    else if (kind === 'login') {
       const { error } = await sb.auth.signInWithPassword({ email: v('a-email').trim(), password: v('a-pass') });
       if (!error) ui.justLoggedIn = true;
       if (error) { ui.authErr = error.message === 'Invalid login credentials' ? 'البريد أو كلمة المرور غير صحيحة' : error.message === 'Email not confirmed' ? 'أكّد بريدك من الرسالة اللي وصلتك أولاً' : error.message; render(); }

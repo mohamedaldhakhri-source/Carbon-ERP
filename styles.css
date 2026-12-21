@@ -486,61 +486,46 @@ input.ro{background:var(--sunk);color:var(--muted);cursor:default}
 .side{overflow-y:auto;overscroll-behavior:contain}
 .side .stripe,.side .rolebox{flex-shrink:0}
 @media (max-height:950px){.side{gap:10px;padding-top:12px;padding-bottom:12px}.side .nav a{padding:6px 10px}.side .brand{padding-bottom:8px}}
-/* login v5: image hero + clean corporate panel */
-.lg{--k:#0A0A0A;--g:#6B6B66;--h:#E4E4E0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:1.45fr minmax(440px,1fr);background:#fff;color:var(--k);color-scheme:light}
-.lg-hero{position:relative;overflow:hidden;background:#000;color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:40px clamp(28px,4vw,64px) 48px;isolation:isolate;min-height:100vh;min-height:100dvh}
-.lg-img{position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(0,0,0,.94) 0%,rgba(0,0,0,.8) 28%,rgba(0,0,0,.35) 52%,rgba(0,0,0,0) 70%),linear-gradient(180deg,rgba(0,0,0,.75) 0%,rgba(0,0,0,0) 26%),url(assets/login-bg.jpg) 58% center/cover no-repeat;animation:lgin 1.6s cubic-bezier(.2,.7,.2,1) both}
-@keyframes lgin{from{opacity:0;transform:scale(1.05)}to{opacity:1;transform:none}}
-.lg-id img{width:92px;height:auto;display:block}
-.lg-hc{display:flex;flex-direction:column;gap:20px;max-width:720px}
-.lg-eyebrow{font-size:.78rem;font-weight:600;letter-spacing:.16em;color:rgba(255,255,255,.7)}
-.lg-head{font-size:clamp(2.2rem,3.8vw,3.9rem);line-height:1.06;font-weight:600;letter-spacing:-.02em;margin:0;color:#fff}
-[dir=rtl] .lg-head{letter-spacing:0;line-height:1.25}
-.lg-bars{display:flex;height:6px;width:min(300px,60%)}
-.lg-bars i{display:block}.lg-bars i:nth-child(1){flex:1;background:var(--brand-r)}.lg-bars i:nth-child(2){flex:2.2;background:var(--brand-y)}.lg-bars i:nth-child(3){flex:1;background:var(--brand-b)}
-.lg-svc{margin:0;font-size:.84rem;color:rgba(255,255,255,.75);letter-spacing:.04em}
-.lg-svc span{margin-inline:10px;color:rgba(255,255,255,.35)}
-.lg-side{display:flex;flex-direction:column;padding:28px clamp(28px,4vw,72px) 0}
-.lg-top{display:flex;justify-content:flex-end}
-.lg-top .linkbtn{color:var(--k);font-weight:500;text-decoration:none;border:1px solid var(--h);padding:6px 14px}
-.lg-top .linkbtn:hover{border-color:var(--k)}
-.lg-card{margin:auto 0;width:100%;max-width:420px;align-self:center;padding-block:40px}
-.lg-mk{height:44px;width:auto;margin-bottom:28px}
-.lg-card h1{font-size:2rem;font-weight:600;color:var(--k)}
-.lg-sub{margin:6px 0 32px;color:var(--g)}
-.lg-card .f{display:flex;flex-direction:column;gap:22px}
-.lg-card .err{border-radius:0;margin-bottom:8px}
-.lg-fld{display:flex;flex-direction:column;gap:8px}
-.lg-fld>span:first-child{font-size:.74rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--k)}
+/* login v6: enterprise centred card (Microsoft / SAP / Oracle pattern) */
+.lg{--k:#1B1B1B;--g:#616161;position:relative;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 16px 72px;color:var(--k);color-scheme:light;isolation:isolate;background:#1a1a1a}
+.lg-bg{position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(10,10,10,.35),rgba(10,10,10,.55)),url(assets/login-bg.jpg) center/cover no-repeat}
+.lg-card{width:100%;max-width:440px;min-height:338px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);padding:44px;display:flex;flex-direction:column;animation:lgup .35s ease-out both}
+@keyframes lgup{from{opacity:0;transform:translateY(8px)}}
+.lg-brand{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.lg-brand img{height:30px;width:auto}
+.lg-brand span{font-family:var(--display);font-weight:600;font-size:.95rem;letter-spacing:.18em;line-height:1.05;display:flex;flex-direction:column;color:#111}
+.lg-brand small{font-size:.5rem;letter-spacing:.3em;font-weight:500;color:var(--g)}
+.lg-card h1{font-size:1.5rem;font-weight:600;color:var(--k);margin:0}
+.lg-sub{margin:4px 0 0;font-size:.92rem;color:var(--g)}
+.lg-card .f{display:flex;flex-direction:column;margin-top:18px;flex:1}
+.lg-line{width:100%;height:38px;padding:6px 0;border:0;border-bottom:1px solid #8A8886;border-radius:0;background:transparent;color:var(--k);font-size:1rem;outline:none;transition:border-color .1s}
+.lg-line:hover{border-bottom-color:#323130}
+.lg-line:focus{border-bottom:2px solid var(--brand-b);padding-bottom:5px}
+.lg-line::placeholder{color:#707070}
+[dir=rtl] .lg-line::placeholder{text-align:right}
 .lg-pw{position:relative;display:flex;align-items:center}
-.lg-fld input{width:100%;height:52px;padding:0 16px;border:1px solid #CFCFC9;border-radius:0;background:#fff;color:var(--k);font-size:1rem;transition:border-color .15s,box-shadow .15s}
-.lg-pw input{padding-inline-end:52px}
-.lg-fld input::placeholder{color:#AEAEA8}
-.lg-fld input:hover{border-color:#9A9A94}
-.lg-fld input:focus{outline:none;border-color:var(--k);box-shadow:inset 0 0 0 1px var(--k)}
-.lg-eye{position:absolute;inset-inline-end:4px;width:44px;height:44px;border:0;background:none;cursor:pointer;display:grid;place-items:center}
-.lg-eye svg{width:20px;height:20px;fill:none;stroke:var(--g);stroke-width:1.6}
-.lg-eye:hover svg{stroke:var(--k)}
-.btn.lg-go{height:56px;margin-top:10px;border-radius:0;border:0;background:var(--k);color:#fff;font-size:1rem;font-weight:600;display:flex;align-items:center;justify-content:space-between;padding:0 22px;transition:background .15s}
-.btn.lg-go:hover{background:var(--brand-b)}
-.lg-arr{font-size:1.2rem;transition:transform .2s}
-.btn.lg-go:hover .lg-arr{transform:translateX(4px)}
-[dir=rtl] .lg-arr{transform:scaleX(-1)}
-[dir=rtl] .btn.lg-go:hover .lg-arr{transform:scaleX(-1) translateX(4px)}
-.lg-help{margin:22px 0 0;font-size:.84rem;color:var(--g)}
-.lg-ft{display:flex;justify-content:space-between;gap:12px;padding:18px 0;border-top:1px solid var(--h);font-size:.74rem;color:var(--g)}
-@media (max-width:960px){
-  .lg{grid-template-columns:1fr}
-  .lg-hero{min-height:340px;padding:22px 20px 26px;gap:40px}
-  .lg-img{background:linear-gradient(0deg,rgba(0,0,0,.95) 0%,rgba(0,0,0,.75) 45%,rgba(0,0,0,.35) 75%,rgba(0,0,0,.6) 100%),url(assets/login-bg.jpg) 58% center/cover no-repeat}
-  .lg-id img{width:60px}
-  .lg-head{font-size:1.9rem}
-  .lg-svc{display:none}
-  .lg-side{padding:18px 20px 0}
-  .lg-top{position:absolute;top:18px;inset-inline-end:20px}
-  .lg-top .linkbtn{color:#fff;border-color:rgba(255,255,255,.4)}
-  .lg-mk{display:none}
-  .lg-card{max-width:none;padding-block:24px 40px}
-  .lg-ft{flex-direction:column;gap:2px}
+.lg-pw .lg-line{padding-inline-end:40px}
+.lg-eye{position:absolute;inset-inline-end:0;width:36px;height:36px;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.lg-eye svg{width:18px;height:18px;fill:none;stroke:var(--g);stroke-width:1.6}
+.lg-help{margin:16px 0 0;font-size:.82rem;color:var(--g)}
+.lg-act{margin-top:auto;padding-top:28px;display:flex;justify-content:flex-end}
+.btn.lg-go{min-width:108px;height:34px;padding:0 20px;border-radius:0;border:0;background:var(--brand-b);color:#fff;font-size:.95rem;font-weight:500}
+.btn.lg-go:hover{background:#0F5582}
+.btn.lg-go:focus-visible{outline:2px solid #000;outline-offset:2px}
+.lg-who{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;margin:0 0 10px;padding:4px 8px 4px 0;border:0;background:none;cursor:pointer;font-size:.92rem;color:var(--k)}
+[dir=rtl] .lg-who{padding:4px 0 4px 8px}
+[dir=rtl] .lg-who span{transform:scaleX(-1)}
+.lg-who:hover{background:#F3F2F1}
+.lg-err{margin-top:12px;color:#A4262C;font-size:.86rem}
+.lg-ft{position:absolute;bottom:0;inset-inline:0;display:flex;align-items:center;gap:10px;padding:12px 20px;font-size:.75rem;color:rgba(255,255,255,.85);background:rgba(0,0,0,.35)}
+.lg-dot{opacity:.6}.lg-sp{flex:1}
+.lg-ft .linkbtn{color:#fff;font-size:.75rem}
+@media (max-width:600px){
+  .lg{background:#fff;padding:0 0 56px;justify-content:flex-start}
+  .lg-bg{display:none}
+  .lg-card{box-shadow:none;padding:32px 24px;max-width:none;min-height:0}
+  .lg-ft{color:var(--g);background:#F5F5F5}
+  .lg-ft .linkbtn{color:var(--brand-b)}
+  .lg-dot,.lg-ft span:nth-child(3){display:none}
 }
-@media (prefers-reduced-motion:reduce){.lg-img{animation:none}}
+.lg .lg-line,.lg .lg-line:focus,.lg .lg-line:focus-visible{outline:none!important;box-shadow:none!important;border-top:0;border-inline:0}
