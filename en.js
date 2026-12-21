@@ -1705,4 +1705,5 @@ window.EN = {
 "إلى التسليم.": "to handover.",
 "استخدم حساب الشركة للمتابعة": "Use your company account to continue",
 "مسقط، سلطنة عُمان": "Muscat, Sultanate of Oman",
+"من التصميم إلى التسليم.": "From design to handover.",
 };
