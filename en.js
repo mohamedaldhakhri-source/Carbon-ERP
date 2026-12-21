@@ -1695,4 +1695,5 @@ window.EN = {
 "مرحباً بعودتك": "Welcome back",
 "سجّل دخولك للمتابعة": "Sign in to continue",
 "إظهار كلمة المرور": "Show password",
+"نصمّم ونبني وننفّذ، من الفكرة إلى التسليم": "We design, build and deliver, from concept to handover",
 };

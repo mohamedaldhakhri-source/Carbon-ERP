@@ -277,14 +277,48 @@ async function loadAll() {
 async function refresh() { try { await loadAll(); render(); } catch (e) { toast(errMsg(e), true); } }
 
 /* ---------- auth ---------- */
+const LOGIN_ART = (() => {
+  const L = (x1, y1, x2, y2, c) => '<line pathLength="1" class="' + (c || '') + '" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"/>';
+  const R = (x, y, w, h, c) => '<rect pathLength="1" class="' + (c || '') + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"/>';
+  const T = (x, y, t, c) => '<text x="' + x + '" y="' + y + '" class="' + (c || '') + '">' + t + '</text>';
+  let g = '';
+  // structural grid axes
+  [[120, 'A'], [270, 'B'], [420, 'C'], [640, 'D']].forEach(([x, n]) => { g += '<circle pathLength="1" class="ax" cx="' + x + '" cy="128" r="13"/>' + T(x, 133, n, 'axt') + L(x, 141, x, 535, 'axl'); });
+  // dimensions
+  g += L(120, 168, 640, 168, 'dm') + L(120, 160, 120, 176, 'dm') + L(420, 160, 420, 176, 'dm') + L(640, 160, 640, 176, 'dm') + T(270, 160, '9.60', 'dt') + T(530, 160, '7.20', 'dt');
+  g += L(72, 220, 72, 520, 'dm') + L(64, 220, 80, 220, 'dm') + L(64, 520, 80, 520, 'dm') + '<text class="dt" transform="translate(62 370) rotate(-90)">10.80</text>';
+  // ground
+  g += L(20, 520, 790, 520, 'gr');
+  for (let x = 30; x < 790; x += 22) g += L(x, 520, x - 12, 534, 'ht');
+  // block A (3 floors) + cantilever roof
+  g += R(100, 206, 350, 14, 'sl') + R(120, 220, 300, 300, 'bd') + L(120, 320, 420, 320) + L(120, 420, 420, 420);
+  [240, 340, 440].forEach((y, i) => { g += R(145, y, 80, 60) + R(245, y, 80, 60, i === 1 ? 'fy' : '') + R(345, y, 50, 60, i === 0 ? 'fr' : ''); g += L(185, y, 185, y + 60, 'mu') + L(285, y, 285, y + 60, 'mu'); });
+  // block B (2 floors, glazing)
+  g += R(420, 300, 220, 220, 'bd') + L(420, 410, 640, 410) + R(410, 292, 240, 8, 'sl');
+  g += R(440, 318, 180, 74, 'gl'); for (let x = 470; x < 620; x += 30) g += L(x, 318, x, 392, 'mu');
+  g += R(445, 428, 70, 92) + L(480, 428, 480, 520, 'mu') + R(540, 428, 80, 56, 'fb');
+  // level markers
+  [[520, '+0.00'], [420, '+3.60'], [320, '+7.20'], [220, '+10.80']].forEach(([y, t]) => { g += '<path pathLength="1" class="lv" d="M656 ' + (y - 9) + 'h14l-7 9z"/>' + L(648, y, 690, y, 'lvl') + T(674, y - 4, t, 'lt'); });
+  // tower crane
+  g += L(728, 520, 728, 88, 'cr') + L(744, 520, 744, 88, 'cr');
+  for (let y = 520; y > 96; y -= 24) g += L(728, y, 744, y - 24, 'crl') + L(728, y - 24, 744, y - 24, 'crl');
+  g += L(520, 88, 790, 88, 'cr') + L(560, 100, 790, 100, 'cr') + L(560, 100, 520, 88, 'cr');
+  for (let x = 560; x < 790; x += 20) g += L(x, 100, x + 10, 88, 'crl');
+  g += L(736, 88, 736, 58, 'cr') + L(736, 58, 560, 88, 'crl') + L(736, 58, 790, 88, 'crl') + R(752, 102, 30, 22, 'cr');
+  g += L(590, 100, 590, 176, 'cb') + '<path pathLength="1" class="cb" d="M584 176h12l-6 10z"/>' + R(560, 188, 60, 10, 'fy');
+  // scale figure + tree
+  g += '<circle pathLength="1" cx="100" cy="489" r="5"/><path pathLength="1" d="M100 494v14m0-10-8 8m8-8 8 8m-8 4-6 12m6-12 6 12"/>';
+  g += '<circle pathLength="1" class="tr" cx="60" cy="474" r="26"/>' + L(60, 500, 60, 520);
+  return '<svg class="lg-svg" viewBox="20 40 780 500" role="img" aria-label="Building elevation drawing">' + g + '</svg>';
+})();
 function vAuth() {
   const ico = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
   return '<div class="lg">' +
-    '<section class="lg-art" aria-hidden="true"><div class="lg-grid"></div>' +
-      '<div class="lg-mond"><i class="m1"></i><i class="m2"></i><i class="m3"></i><i class="m4"></i><i class="m5"></i></div>' +
-      '<div class="lg-brand"><img src="assets/logo.png" alt=""></div>' +
-      '<div class="lg-copy"><b>Carbon ERP</b><h2>منصة واحدة لإدارة المشاريع من التسعير إلى التسليم</h2>' +
-        '<ul><li>جداول الكميات والبرنامج الزمني</li><li>طلبات المواد وأوامر الشراء</li><li>المستخلصات والتقارير</li></ul></div>' +
+    '<section class="lg-art"><div class="lg-grid"></div>' +
+      '<div class="lg-brand"><img src="assets/logo.png" alt="Carbon Engineering Design"><span class="notr">ARCHITECTURE · INTERIORS · CONSTRUCTION</span></div>' +
+      '<div class="lg-draw">' + LOGIN_ART + '</div>' +
+      '<div class="lg-copy"><h2>نصمّم ونبني وننفّذ، من الفكرة إلى التسليم</h2>' +
+        '<div class="lg-depts">' + Object.values(DEPTS).map(d => '<span>' + d + '</span>').join('') + '</div></div>' +
       '<div class="lg-foot">© ' + new Date().getFullYear() + ' Carbon Engineering Design</div></section>' +
     '<section class="lg-form"><div class="lg-top"><img class="lg-mark" src="assets/mark.svg" alt="Carbon">' + langBtn() + '</div>' +
       '<div class="lg-card"><span class="lg-kicker">نظام كربون للمشاريع</span><h1>مرحباً بعودتك</h1><p class="muted">سجّل دخولك للمتابعة</p>' +
