@@ -278,38 +278,58 @@ async function refresh() { try { await loadAll(); render(); } catch (e) { toast(
 
 /* ---------- auth ---------- */
 const LOGIN_ART = (() => {
-  const L = (x1, y1, x2, y2, c) => '<line pathLength="1" class="' + (c || '') + '" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"/>';
-  const R = (x, y, w, h, c) => '<rect pathLength="1" class="' + (c || '') + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"/>';
-  const T = (x, y, t, c) => '<text x="' + x + '" y="' + y + '" class="' + (c || '') + '">' + t + '</text>';
+  // two-point perspective tower, low horizon so it looms; top floors still in frame with a crane
+  const C = 430, HZ = 560, VL = -1500, VR = 2600, TL = .085, TR = .065, LEAN = .32;
+  const f = n => Math.round(n * 10) / 10;
+  const P = (y, t, side) => { const vx = side < 0 ? VL : VR, x = C + (vx - C) * t, yy = y + (HZ - y) * t; return [f(C + (x - C) * (1 - LEAN * (HZ - yy) / HZ)), f(yy)]; };
+  const ln = (a, b, c) => '<line pathLength="1"' + (c ? ' class="' + c + '"' : '') + ' x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>';
+  const poly = (pts, c) => '<polygon pathLength="1" class="' + c + '" points="' + pts.map(p => p.join(',')).join(' ') + '"/>';
   let g = '';
-  // structural grid axes
-  [[120, 'A'], [270, 'B'], [420, 'C'], [640, 'D']].forEach(([x, n]) => { g += '<circle pathLength="1" class="ax" cx="' + x + '" cy="128" r="13"/>' + T(x, 133, n, 'axt') + L(x, 141, x, 535, 'axl'); });
-  // dimensions
-  g += L(120, 168, 640, 168, 'dm') + L(120, 160, 120, 176, 'dm') + L(420, 160, 420, 176, 'dm') + L(640, 160, 640, 176, 'dm') + T(270, 160, '9.60', 'dt') + T(530, 160, '7.20', 'dt');
-  g += L(72, 220, 72, 520, 'dm') + L(64, 220, 80, 220, 'dm') + L(64, 520, 80, 520, 'dm') + '<text class="dt" transform="translate(62 370) rotate(-90)">10.80</text>';
-  // ground
-  g += L(20, 520, 790, 520, 'gr');
-  for (let x = 30; x < 790; x += 22) g += L(x, 520, x - 12, 534, 'ht');
-  // block A (3 floors) + cantilever roof
-  g += R(100, 206, 350, 14, 'sl') + R(120, 220, 300, 300, 'bd') + L(120, 320, 420, 320) + L(120, 420, 420, 420);
-  [240, 340, 440].forEach((y, i) => { g += R(145, y, 80, 60) + R(245, y, 80, 60, i === 1 ? 'fy' : '') + R(345, y, 50, 60, i === 0 ? 'fr' : ''); g += L(185, y, 185, y + 60, 'mu') + L(285, y, 285, y + 60, 'mu'); });
-  // block B (2 floors, glazing)
-  g += R(420, 300, 220, 220, 'bd') + L(420, 410, 640, 410) + R(410, 292, 240, 8, 'sl');
-  g += R(440, 318, 180, 74, 'gl'); for (let x = 470; x < 620; x += 30) g += L(x, 318, x, 392, 'mu');
-  g += R(445, 428, 70, 92) + L(480, 428, 480, 520, 'mu') + R(540, 428, 80, 56, 'fb');
-  // level markers
-  [[520, '+0.00'], [420, '+3.60'], [320, '+7.20'], [220, '+10.80']].forEach(([y, t]) => { g += '<path pathLength="1" class="lv" d="M656 ' + (y - 9) + 'h14l-7 9z"/>' + L(648, y, 690, y, 'lvl') + T(674, y - 4, t, 'lt'); });
-  // tower crane
-  g += L(728, 520, 728, 88, 'cr') + L(744, 520, 744, 88, 'cr');
-  for (let y = 520; y > 96; y -= 24) g += L(728, y, 744, y - 24, 'crl') + L(728, y - 24, 744, y - 24, 'crl');
-  g += L(520, 88, 790, 88, 'cr') + L(560, 100, 790, 100, 'cr') + L(560, 100, 520, 88, 'cr');
-  for (let x = 560; x < 790; x += 20) g += L(x, 100, x + 10, 88, 'crl');
-  g += L(736, 88, 736, 58, 'cr') + L(736, 58, 560, 88, 'crl') + L(736, 58, 790, 88, 'crl') + R(752, 102, 30, 22, 'cr');
-  g += L(590, 100, 590, 176, 'cb') + '<path pathLength="1" class="cb" d="M584 176h12l-6 10z"/>' + R(560, 188, 60, 10, 'fy');
-  // scale figure + tree
-  g += '<circle pathLength="1" cx="100" cy="489" r="5"/><path pathLength="1" d="M100 494v14m0-10-8 8m8-8 8 8m-8 4-6 12m6-12 6 12"/>';
-  g += '<circle pathLength="1" class="tr" cx="60" cy="474" r="26"/>' + L(60, 500, 60, 520);
-  return '<svg class="lg-svg" viewBox="20 40 780 500" role="img" aria-label="Building elevation drawing">' + g + '</svg>';
+  // perspective construction lines + ground grid
+  [-1, 1].forEach(sd => { [40, 300, 560].forEach(y => { const e = P(y, sd < 0 ? 1.4 : 1.2, sd); g += ln([C, y], e, 'cn'); }); });
+  for (let i = -6; i <= 6; i++) g += ln([C + i * 140, 600], [i < 0 ? VL : VR, HZ], 'gg');
+  g += ln([0, HZ], [860, HZ], 'hz');
+  // background towers (faint)
+  [[70, 300, 60, 'bg'], [150, 360, 46, 'bg'], [700, 250, 70, 'bg'], [790, 330, 50, 'bg'], [610, 390, 40, 'bg']].forEach(([x, top, w, c]) => {
+    g += poly([[x, HZ], [x, top], [x + w, top - 8], [x + w, HZ]], c);
+    for (let y = top + 14; y < HZ; y += 14) g += ln([x, y], [x + w, y - 8 * (1 - (y - top) / (HZ - top))], 'bgl');
+  });
+  // podium
+  const pT = 500, pB = 572;
+  const pl = [P(pB, TL + .09, -1), P(pT, TL + .09, -1), [C, pT], [C, pB]], pr = [[C, pB], [C, pT], P(pT, TR + .08, 1), P(pB, TR + .08, 1)];
+  g += poly(pl, 'fl') + poly(pr, 'fr');
+  [.03, .06, .09, .12, .15].forEach(t => { g += ln(P(pT, t, -1), P(pB, t, -1), 'mu'); });
+  [.03, .06, .09, .12].forEach(t => { g += ln(P(pT, t, 1), P(pB, t, 1), 'mu'); });
+  g += ln(P(pT, TL + .09, -1), [C, pT], 'ed') + ln([C, pT], P(pT, TR + .08, 1), 'ed');
+  // tower: glazed floors from podium up, then exposed frame at the top
+  const top = 46, fh = 11, glassTop = 120;
+  const L = [P(pT, TL, -1), P(top, TL, -1), [C, top], [C, pT]], R = [[C, pT], [C, top], P(top, TR, 1), P(pT, TR, 1)];
+  g += poly([P(pT, TL, -1), P(glassTop, TL, -1), [C, glassTop], [C, pT]], 'tl') + poly([[C, pT], [C, glassTop], P(glassTop, TR, 1), P(pT, TR, 1)], 'tr');
+  for (let y = pT - fh; y >= top; y -= fh) {
+    const k = Math.round((pT - y) / fh), c = y < glassTop ? 'sk' : (k % 5 ? 'fln' : 'flb');
+    g += ln(P(y, TL, -1), [C, y], c) + ln([C, y], P(y, TR, 1), c);
+  }
+  for (let i = 1; i < 8; i++) { const t = TL * i / 8; g += ln(P(pT, t, -1), P(y0(t), t, -1), 'mu'); }
+  for (let i = 1; i < 7; i++) { const t = TR * i / 7; g += ln(P(pT, t, 1), P(y0(t), t, 1), 'mu'); }
+  function y0() { return glassTop; }
+  // exposed columns above glass line
+  for (let i = 0; i <= 8; i += 2) { const t = TL * i / 8; g += ln(P(glassTop, t, -1), P(top, t, -1), 'col'); }
+  for (let i = 0; i <= 7; i += 7 / 3) { const t = TR * i / 7; g += ln(P(glassTop, t, 1), P(top, t, 1), 'col'); }
+  // brand-coloured panels on the facade
+  const pan = (y, t1, t2, sd, c) => poly([P(y, t1, sd), P(y - fh, t1, sd), P(y - fh, t2, sd), P(y, t2, sd)], c);
+  g += pan(pT - fh * 6, TR * 2 / 7, TR * 3 / 7, 1, 'py') + pan(pT - fh * 7, TR * 2 / 7, TR * 3 / 7, 1, 'py') + pan(pT - fh * 13, TR * 5 / 7, TR * 6 / 7, 1, 'pr') + pan(pT - fh * 19, TR * 1 / 7, TR * 2 / 7, 1, 'pb') + pan(pT - fh * 3, TL * 5 / 8, TL * 6 / 8, -1, 'pb');
+  // strong outline edges
+  g += ln([C, pT], [C, top], 'cor') + ln(P(pT, TL, -1), P(top, TL, -1), 'ed') + ln(P(pT, TR, 1), P(top, TR, 1), 'ed') + ln(P(top, TL, -1), [C, top], 'ed') + ln([C, top], P(top, TR, 1), 'ed');
+  // tower crane on the roof
+  const m = P(top, .06, 1), mx = m[0], my = m[1];
+  g += ln([mx - 6, my], [mx - 6, 0], 'cr') + ln([mx + 6, my], [mx + 6, 0], 'cr');
+  for (let y = my; y > 8; y -= 14) g += ln([mx - 6, y], [mx + 6, y - 14], 'crl');
+  g += ln([mx - 90, 14], [mx + 240, 14], 'cr') + ln([mx - 90, 24], [mx + 240, 24], 'cr');
+  for (let x = mx - 90; x < mx + 240; x += 16) g += ln([x, 24], [x + 8, 14], 'crl');
+  g += ln([mx + 180, 24], [mx + 180, 96], 'cb') + poly([[mx + 156, 96], [mx + 204, 96], [mx + 204, 102], [mx + 156, 102]], 'py');
+  // levels + axis
+  [[pB, '±0.00'], [pT, '+9.00'], [glassTop, '+148.00'], [top, '+180.00']].forEach(([y, t]) => { const e = P(y, TR + .02, 1); g += '<path pathLength="1" class="lv" d="M' + (e[0] + 8) + ' ' + (e[1] - 8) + 'h12l-6 8z"/>' + '<text class="lt" x="' + (e[0] + 26) + '" y="' + (e[1] - 1) + '">' + t + '</text>'; });
+  return '<svg class="lg-svg" viewBox="0 0 860 600" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Tower under construction, perspective drawing">' + g + '</svg>';
 })();
 function vAuth() {
   const ico = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
