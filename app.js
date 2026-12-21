@@ -277,66 +277,11 @@ async function loadAll() {
 async function refresh() { try { await loadAll(); render(); } catch (e) { toast(errMsg(e), true); } }
 
 /* ---------- auth ---------- */
-const LOGIN_ART = (() => {
-  // two-point perspective tower, low horizon so it looms; top floors still in frame with a crane
-  const C = 430, HZ = 560, VL = -1500, VR = 2600, TL = .085, TR = .065, LEAN = .32;
-  const f = n => Math.round(n * 10) / 10;
-  const P = (y, t, side) => { const vx = side < 0 ? VL : VR, x = C + (vx - C) * t, yy = y + (HZ - y) * t; return [f(C + (x - C) * (1 - LEAN * (HZ - yy) / HZ)), f(yy)]; };
-  const ln = (a, b, c) => '<line pathLength="1"' + (c ? ' class="' + c + '"' : '') + ' x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>';
-  const poly = (pts, c) => '<polygon pathLength="1" class="' + c + '" points="' + pts.map(p => p.join(',')).join(' ') + '"/>';
-  let g = '';
-  // perspective construction lines + ground grid
-  [-1, 1].forEach(sd => { [40, 300, 560].forEach(y => { const e = P(y, sd < 0 ? 1.4 : 1.2, sd); g += ln([C, y], e, 'cn'); }); });
-  for (let i = -6; i <= 6; i++) g += ln([C + i * 140, 600], [i < 0 ? VL : VR, HZ], 'gg');
-  g += ln([0, HZ], [860, HZ], 'hz');
-  // background towers (faint)
-  [[70, 300, 60, 'bg'], [150, 360, 46, 'bg'], [700, 250, 70, 'bg'], [790, 330, 50, 'bg'], [610, 390, 40, 'bg']].forEach(([x, top, w, c]) => {
-    g += poly([[x, HZ], [x, top], [x + w, top - 8], [x + w, HZ]], c);
-    for (let y = top + 14; y < HZ; y += 14) g += ln([x, y], [x + w, y - 8 * (1 - (y - top) / (HZ - top))], 'bgl');
-  });
-  // podium
-  const pT = 500, pB = 572;
-  const pl = [P(pB, TL + .09, -1), P(pT, TL + .09, -1), [C, pT], [C, pB]], pr = [[C, pB], [C, pT], P(pT, TR + .08, 1), P(pB, TR + .08, 1)];
-  g += poly(pl, 'fl') + poly(pr, 'fr');
-  [.03, .06, .09, .12, .15].forEach(t => { g += ln(P(pT, t, -1), P(pB, t, -1), 'mu'); });
-  [.03, .06, .09, .12].forEach(t => { g += ln(P(pT, t, 1), P(pB, t, 1), 'mu'); });
-  g += ln(P(pT, TL + .09, -1), [C, pT], 'ed') + ln([C, pT], P(pT, TR + .08, 1), 'ed');
-  // tower: glazed floors from podium up, then exposed frame at the top
-  const top = 46, fh = 11, glassTop = 120;
-  const L = [P(pT, TL, -1), P(top, TL, -1), [C, top], [C, pT]], R = [[C, pT], [C, top], P(top, TR, 1), P(pT, TR, 1)];
-  g += poly([P(pT, TL, -1), P(glassTop, TL, -1), [C, glassTop], [C, pT]], 'tl') + poly([[C, pT], [C, glassTop], P(glassTop, TR, 1), P(pT, TR, 1)], 'tr');
-  for (let y = pT - fh; y >= top; y -= fh) {
-    const k = Math.round((pT - y) / fh), c = y < glassTop ? 'sk' : (k % 5 ? 'fln' : 'flb');
-    g += ln(P(y, TL, -1), [C, y], c) + ln([C, y], P(y, TR, 1), c);
-  }
-  for (let i = 1; i < 8; i++) { const t = TL * i / 8; g += ln(P(pT, t, -1), P(y0(t), t, -1), 'mu'); }
-  for (let i = 1; i < 7; i++) { const t = TR * i / 7; g += ln(P(pT, t, 1), P(y0(t), t, 1), 'mu'); }
-  function y0() { return glassTop; }
-  // exposed columns above glass line
-  for (let i = 0; i <= 8; i += 2) { const t = TL * i / 8; g += ln(P(glassTop, t, -1), P(top, t, -1), 'col'); }
-  for (let i = 0; i <= 7; i += 7 / 3) { const t = TR * i / 7; g += ln(P(glassTop, t, 1), P(top, t, 1), 'col'); }
-  // brand-coloured panels on the facade
-  const pan = (y, t1, t2, sd, c) => poly([P(y, t1, sd), P(y - fh, t1, sd), P(y - fh, t2, sd), P(y, t2, sd)], c);
-  g += pan(pT - fh * 6, TR * 2 / 7, TR * 3 / 7, 1, 'py') + pan(pT - fh * 7, TR * 2 / 7, TR * 3 / 7, 1, 'py') + pan(pT - fh * 13, TR * 5 / 7, TR * 6 / 7, 1, 'pr') + pan(pT - fh * 19, TR * 1 / 7, TR * 2 / 7, 1, 'pb') + pan(pT - fh * 3, TL * 5 / 8, TL * 6 / 8, -1, 'pb');
-  // strong outline edges
-  g += ln([C, pT], [C, top], 'cor') + ln(P(pT, TL, -1), P(top, TL, -1), 'ed') + ln(P(pT, TR, 1), P(top, TR, 1), 'ed') + ln(P(top, TL, -1), [C, top], 'ed') + ln([C, top], P(top, TR, 1), 'ed');
-  // tower crane on the roof
-  const m = P(top, .06, 1), mx = m[0], my = m[1];
-  g += ln([mx - 6, my], [mx - 6, 0], 'cr') + ln([mx + 6, my], [mx + 6, 0], 'cr');
-  for (let y = my; y > 8; y -= 14) g += ln([mx - 6, y], [mx + 6, y - 14], 'crl');
-  g += ln([mx - 90, 14], [mx + 240, 14], 'cr') + ln([mx - 90, 24], [mx + 240, 24], 'cr');
-  for (let x = mx - 90; x < mx + 240; x += 16) g += ln([x, 24], [x + 8, 14], 'crl');
-  g += ln([mx + 180, 24], [mx + 180, 96], 'cb') + poly([[mx + 156, 96], [mx + 204, 96], [mx + 204, 102], [mx + 156, 102]], 'py');
-  // levels + axis
-  [[pB, '±0.00'], [pT, '+9.00'], [glassTop, '+148.00'], [top, '+180.00']].forEach(([y, t]) => { const e = P(y, TR + .02, 1); g += '<path pathLength="1" class="lv" d="M' + (e[0] + 8) + ' ' + (e[1] - 8) + 'h12l-6 8z"/>' + '<text class="lt" x="' + (e[0] + 26) + '" y="' + (e[1] - 1) + '">' + t + '</text>'; });
-  return '<svg class="lg-svg" viewBox="0 0 860 600" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Tower under construction, perspective drawing">' + g + '</svg>';
-})();
 function vAuth() {
   const ico = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
   return '<div class="lg">' +
     '<section class="lg-art"><div class="lg-grid"></div>' +
       '<div class="lg-brand"><img src="assets/logo.png" alt="Carbon Engineering Design"><span class="notr">ARCHITECTURE · INTERIORS · CONSTRUCTION</span></div>' +
-      '<div class="lg-draw">' + LOGIN_ART + '</div>' +
       '<div class="lg-copy"><h2>نصمّم ونبني وننفّذ، من الفكرة إلى التسليم</h2>' +
         '<div class="lg-depts">' + Object.values(DEPTS).map(d => '<span>' + d + '</span>').join('') + '</div></div>' +
       '<div class="lg-foot">© ' + new Date().getFullYear() + ' Carbon Engineering Design</div></section>' +
