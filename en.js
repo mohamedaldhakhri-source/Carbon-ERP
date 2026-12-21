@@ -1687,5 +1687,12 @@ window.EN = {
 "مسودة بانتظار مراجعة والاعتماد": "Draft awaiting review and approval",
 "وبانتظار الموافقة. ما يظهر لباقي الموظفين ولا ينفع عليه طلبات لين يتعتمد.": "and awaiting approval. Not visible to other staff, and no requests can be made on it until it is approved.",
 "اكتب اسم المشروع والاسم المختصر": "Write the project name and short name",
-"اكتب اسم الجهة": "Write the entity name"
+"اكتب اسم الجهة": "Write the entity name",
+"منصة واحدة لإدارة المشاريع من التسعير إلى التسليم": "One platform to run projects, from pricing to handover",
+"جداول الكميات والبرنامج الزمني": "Bills of quantities and schedules",
+"طلبات المواد وأوامر الشراء": "Material requests and purchase orders",
+"المستخلصات والتقارير": "Payment certificates and reports",
+"مرحباً بعودتك": "Welcome back",
+"سجّل دخولك للمتابعة": "Sign in to continue",
+"إظهار كلمة المرور": "Show password",
 };
