@@ -28,16 +28,36 @@ const STAGES = [
 const TERMS = { advance: 'دفعة مقدّمة', credit30: 'آجل 30 يوم' };
 const today = new Date(); today.setHours(0, 0, 0, 0);
 const ICONS = {
-  dash: '<path d="M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z"/>',
-  proj: '<path d="M3 21V8l9-5 9 5v13h-6v-7H9v7z"/>',
-  req: '<path d="M7 4h10l3 3v13H4V4h3m2 6h6m-6 4h6m-6 4h4" fill="none" stroke="currentColor" stroke-width="2"/>',
-  cash: '<path d="M2 6h20v12H2zm10 3a3 3 0 100 6 3 3 0 000-6z"/>',
-  inbox: '<path d="M3 13l3-9h12l3 9v7H3zm2 0h5a2 2 0 004 0h5" fill="none" stroke="currentColor" stroke-width="2"/>',
-  rep: '<path d="M5 3h10l4 4v14H5zM9 17v-4m3 4V9m3 8v-6" fill="none" stroke="currentColor" stroke-width="2"/>',
-  users: '<path d="M9 11a4 4 0 100-8 4 4 0 000 8zm-7 10v-1a6 6 0 0112 0v1zm14-10a3 3 0 100-6m2 16v-1a5 5 0 00-3-4.6" fill="none" stroke="currentColor" stroke-width="2"/>'
+  dash: '<path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/>',
+  proj: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  req: '<path d="M9 3h6v3H9zM7 4.5H5V21h14V4.5h-2M8.5 11h7M8.5 15h5"/>',
+  sup: '<path d="M2.5 6h11v10h-11zM13.5 9h4l3 3.2V16h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+  recv: '<path d="M3 7.5h16.5A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18zM3 7.5 15 4v3.5M16 13.5h2"/>',
+  cash: '<circle cx="9" cy="9" r="5.5"/><path d="M15.6 10.4a5.5 5.5 0 1 1-5.2 5.2M9 7v4"/>',
+  exp: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/>',
+  mine: '<path d="M14 3H6v18h12V7zM14 3v4h4"/><circle cx="12" cy="12" r="2"/><path d="M8.5 17.5a3.5 3.5 0 0 1 7 0"/>',
+  inbox: '<path d="M4 4h16v16H4z"/><path d="m8 12 3 3 5-6"/>',
+  rep: '<path d="M4 20V11M10 20V4M16 20v-8M3 20.5h18"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5 5 0 0 1 3.5 6"/>',
+  perms: '<path d="M12 3 20 6v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+  log: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5M3.5 3.5v5h5M12 7.5V12l3 2.5"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0"/>',
+  out: '<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h11"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  up: '<path d="m6 15 6-6 6 6"/>', down: '<path d="m6 9 6 6 6-6"/>',
+  dl: '<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14"/>', print: '<path d="M7 9V3h10v6M7 17H4V9h16v8h-3M7 14h10v7H7z"/>',
+  money: '<path d="M3 6h18v12H3z"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/>',
+  alert: '<path d="M12 3 2 20h20zM12 10v4.5M12 17.5v.01"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  chart: '<path d="M3 3v18h18M7 15l4-5 3 3 5-6"/>', check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', login: '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H8"/>'
 };
 const LOGO = '<div class="logo"><img src="assets/logo.png" alt="Carbon Engineering Design"></div><div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i></div>';
-const ico = k => '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' + ICONS[k] + '</svg>';
+const ico = k => '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[k] + '</svg>';
+const initials = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const AV_C = ['#146698', '#B82039', '#9A7A12', '#2C7A4B', '#6B4FA0', '#B5651D'];
+const avatar = (n, sm) => { let h = 0; String(n || '').split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return '<span class="av' + (sm ? ' sm' : '') + '" style="background:' + AV_C[h % AV_C.length] + '">' + esc(initials(n)) + '</span>'; };
 
 /* ---------- state ---------- */
 let session = null, me = null;
@@ -326,6 +346,21 @@ function views() {
 }
 const segFilter = () => '<div class="seg" role="group" aria-label="نوع المشروع">' + [['all', 'الكل'], ['gov', 'حكومي'], ['company', 'شركات'], ['private', 'خاص']].map(([k, l]) => '<button data-act="filter" data-v="' + k + '" class="' + (ui.filter === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>';
 
+const kpiC = (ic, cl, l, v, sub, alert) => '<div class="kpi' + (alert ? ' alert' : '') + '"><div class="kc"><span class="ki ' + cl + '">' + ico(ic) + '</span><div class="kb"><span class="l">' + l + '</span><span class="v">' + v + '</span>' + (sub ? '<span class="s">' + sub + '</span>' : '') + '</div></div></div>';
+function donut(parts) {
+  const tot = parts.reduce((a, x) => a + x[1], 0) || 1, R = 52, C = 2 * Math.PI * R; let off = 0;
+  const arcs = parts.filter(x => x[1]).map(([, n, col]) => { const len = n / tot * C, el = '<circle r="' + R + '" cx="70" cy="70" fill="none" stroke="' + col + '" stroke-width="18" stroke-dasharray="' + len.toFixed(2) + ' ' + (C - len).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 70 70)"/>'; off += len; return el; }).join('');
+  return '<svg viewBox="0 0 140 140" role="img"><circle r="' + R + '" cx="70" cy="70" fill="none" stroke="#EDECE7" stroke-width="18"/>' + arcs + '<text x="70" y="68" text-anchor="middle" font-size="26" font-weight="700" fill="#1F2328">' + parts.reduce((a, x) => a + x[1], 0) + '</text><text x="70" y="88" text-anchor="middle" font-size="11" fill="#62625C">مشروع</text></svg>';
+}
+function recentActivity() {
+  const ev = [];
+  S.requests.forEach(r => ev.push([r.date, 'req', 'b', 'طلب مواد ' + r.no, r.by + ' · ' + ((P(r.pid) || {}).short || ''), 'r-' + r.id]));
+  S.petty.forEach(c => ev.push([c.date, 'cash', 'y', 'بيتي كاش ' + c.no, c.by + ' · ' + moneyReq(c.amt) + ' ر.ع', 'petty']));
+  S.variations.forEach(v => ev.push([v.date, 'edit', 'v', 'Variation Order ' + (v.no || ''), v.by + ' · ' + ((P(v.pid) || {}).short || ''), 'p-' + v.pid]));
+  if (canSeeRec()) S.cpay.forEach(x => ev.push([x.date, 'recv', 'g', 'مبلغ مستلم ' + money(x.amt) + ' ر.ع', ((P(x.pid) || {}).short || ''), 'receipts']));
+  S.projects.forEach(p => ev.push([p.reqAt, 'proj', 'k', 'مشروع ' + p.short, p.client || '', 'p-' + p.id]));
+  return ev.filter(e => e[0]).sort((a, b) => String(b[0]).localeCompare(String(a[0]))).slice(0, 7);
+}
 function vDash() {
   const all = S.projects.filter(p => ui.filter === 'all' || p.kind === ui.filter);
   const active = all.filter(p => p.status === 'active');
@@ -333,25 +368,49 @@ function vDash() {
   const hs = all.map(p => ({ p, h: health(p) }));
   const attn = hs.filter(x => x.h.k === 'late' || x.h.k === 'risk');
   const cnt = k => hs.filter(x => x.h.k === k).length;
-  const pend = S.requests.filter(r => !['done', 'rejected'].includes(r.stage)).length + S.petty.filter(c => c.status === 'pending').length;
-  let h = '<div class="head"><div class="t"><h1>لوحة متابعة المشاريع</h1><span class="muted">اليوم ' + fd(iso(today)) + '</span></div><div class="actions">' + segFilter() + (canNewProject() ? '<a class="btn pri" href="#new-project">+ مشروع جديد</a>' : '') + '</div></div>';
+  const pendR = S.requests.filter(r => !['done', 'rejected'].includes(r.stage)), pendC = S.petty.filter(c => c.status === 'pending');
+  const hr = new Date().getHours(), first = String(me.full_name || '').trim().split(/\s+/)[0] || '';
+  let h = '<div class="head dhead"><div class="t"><h1>' + (hr >= 4 && hr < 12 ? 'صباح الخير' : 'مساء الخير') + (first ? '، ' + esc(first) : '') + '</h1><span class="muted">هذي نظرة عامة على مشاريع الشركة اليوم · ' + new Date().toLocaleDateString(window.LANG === 'en' ? 'en-GB' : 'ar', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + '</span></div><div class="actions">' + segFilter() + (canNewProject() ? '<a class="btn pri" href="#new-project">' + ico('plus') + 'مشروع جديد</a>' : '') + '</div></div>';
   if (!S.projects.length) return h + '<div class="card empty">لا توجد مشاريع بعد.' + (isAdmin() ? ' ابدأ بإضافة مشروع جديد ولصق جدول الكميات من Excel.' : '') + '</div>';
-  h += '<div class="kpis">' +
-    (canMoney() ? '<div class="kpi"><span class="l">قيمة المشاريع الجارية (بدون الضريبة)</span><span class="v">' + money(val) + ' <small>ر.ع</small></span><span class="s">مع الضريبة <b class="num">' + money(valV) + '</b> ر.ع · ' + active.length + ' مشاريع جارية، شاملة الأعمال الإضافية</span></div>' +
-    '<div class="kpi"><span class="l">المصروف حتى الآن</span><span class="v">' + money(sp) + ' <small>ر.ع</small></span><span class="s">' + (val ? Math.round(sp / val * 100) : 0) + '% من قيمة المشاريع الجارية</span></div>'
-    : '<div class="kpi"><span class="l">المشاريع الجارية</span><span class="v">' + active.length + '</span><span class="s">من ' + all.length + ' مشروع</span></div>' +
-    '<div class="kpi"><span class="l">متوسط الإنجاز</span><span class="v">' + (active.length ? Math.round(active.reduce((a, p) => a + progress(p), 0) / active.length) : 0) + '%</span><span class="s">للمشاريع الجارية</span></div>') +
-    '<div class="kpi' + (attn.length ? ' alert' : '') + '"><span class="l">مشاريع تحتاج تركيز</span><span class="v">' + attn.length + '</span><span class="s">متأخرة أو الوقت المتبقي لا يكفي</span></div>' +
-    '<div class="kpi"><span class="l">طلبات بانتظار الاعتماد</span><span class="v">' + pend + '</span><span class="s">طلبات مواد وبيتي كاش</span></div></div>';
-  h += '<div class="card"><div class="ch"><h2>حالة المشاريع</h2></div><div class="actions">' +
-    [['ok', 'ضمن الخطة', 'p-ok'], ['near', 'قارب على الانتهاء', 'p-acc'], ['risk', 'يحتاج اهتمام', 'p-warn'], ['late', 'متأخر', 'p-bad'], ['stopped', 'متوقف', 'p-idle'], ['done', 'منجز', 'p-ok'], ['closed', 'مغلق', 'p-idle']].map(([k, l, c]) => '<span class="pill ' + c + '">' + l + ' <span class="num">' + cnt(k) + '</span></span>').join('') + '</div></div>';
+  const avgP = active.length ? Math.round(active.reduce((a, p) => a + progress(p), 0) / active.length) : 0;
+  const recv = S.cpay.filter(x => all.some(p => p.id === x.pid)).reduce((a, x) => a + x.amt, 0), inv = S.cinv.filter(x => all.some(p => p.id === x.pid)).reduce((a, x) => a + x.amt, 0);
+  h += '<div class="kpis k6">' +
+    kpiC('proj', 'k', 'المشاريع الجارية', active.length, 'من ' + all.length + ' مشروع · متوسط الإنجاز ' + avgP + '%') +
+    (canMoney() ? kpiC('money', 'y', 'قيمة المشاريع الجارية', money(val) + ' <small>ر.ع</small>', 'مع الضريبة ' + money(valV) + ' ر.ع') + kpiC('chart', 'b', 'المصروف حتى الآن', money(sp) + ' <small>ر.ع</small>', (val ? Math.round(sp / val * 100) : 0) + '% من قيمة المشاريع الجارية')
+      : kpiC('chart', 'b', 'متوسط الإنجاز', avgP + '%', 'للمشاريع الجارية') + kpiC('check', 'g', 'مشاريع منجزة', cnt('done'), 'من ' + all.length + ' مشروع')) +
+    (canSeeRec() ? kpiC('recv', 'g', 'المبالغ المستلمة', money(recv) + ' <small>ر.ع</small>', 'المتبقي على العملاء ' + money(Math.max(0, inv - recv)) + ' ر.ع') : kpiC('req', 'g', 'طلبات المواد', S.requests.length, S.requests.filter(r => r.stage === 'done').length + ' أُرسل لها PO')) +
+    kpiC('clock', 'v', 'بانتظار الاعتماد', pendR.length + pendC.length, pendR.length + ' طلب مواد · ' + pendC.length + ' بيتي كاش') +
+    kpiC('alert', 'r', 'تحتاج تركيز', attn.length, 'متأخرة أو الوقت المتبقي لا يكفي', attn.length) + '</div>';
+  // charts
+  const HS = [['ok', 'ضمن الخطة', '#2C7A4B'], ['near', 'قارب على الانتهاء', '#146698'], ['risk', 'يحتاج اهتمام', '#DDC762'], ['late', 'متأخر', '#B82039'], ['stopped', 'متوقف', '#9CA3AF'], ['done', 'منجز', '#1F2328'], ['closed', 'مغلق', '#D1D5DB']];
+  const parts = HS.map(([k, l, c]) => [l, cnt(k), c]);
+  const top = active.slice().sort((a, b) => budget(b) - budget(a)).slice(0, 6);
+  const mx = Math.max(1, ...top.map(p => Math.max(budget(p), spent(p))));
+  const SG = [['dept', 'رئيس القسم', '#9CA3AF'], ['procurement', 'التسعير', '#DDC762'], ['qs', 'QS', '#B5651D'], ['gm', 'الاعتماد', '#146698'], ['po', 'PO', '#6B4FA0'], ['done', 'مكتمل', '#2C7A4B'], ['rejected', 'مرفوض', '#B82039']];
+  const sc = SG.map(([k, l, c]) => [l, S.requests.filter(r => r.stage === k).length, c]), smx = Math.max(1, ...sc.map(x => x[1]));
+  h += '<div class="dg">' +
+    '<div class="card"><div class="ch"><h2>حالة المشاريع</h2><a class="lnk" href="#projects">كل المشاريع</a></div><div class="donut">' + donut(parts) + '<div class="leg">' + parts.filter(x => x[1]).map(([l, n, c]) => '<div><i style="background:' + c + '"></i>' + l + '<b>' + n + '</b></div>').join('') + '</div></div></div>' +
+    '<div class="card"><div class="ch"><h2>' + (canMoney() ? 'القيمة مقابل المصروف' : 'نسبة الإنجاز') + '</h2><span class="muted small">' + (canMoney() ? 'ر.ع' : '%') + '</span></div><div class="hb">' +
+      (top.length ? top.map(p => canMoney() ? '<div class="r" title="' + esc(p.short) + '"><span>' + esc(p.short) + '</span><span class="t"><i class="a" style="width:' + (budget(p) / mx * 100).toFixed(1) + '%"></i><i class="b" style="width:' + (Math.min(spent(p), budget(p) * 1.5) / mx * 100).toFixed(1) + '%"></i></span><span class="num small">' + Math.round(spent(p) / budget(p) * 100) + '%</span></div>'
+        : '<div class="r"><span>' + esc(p.short) + '</span><span class="t"><i class="b" style="width:' + progress(p).toFixed(1) + '%"></i></span><span class="num small">' + Math.round(progress(p)) + '%</span></div>').join('') : '<div class="muted small">لا توجد مشاريع جارية</div>') +
+      (canMoney() ? '<div class="leg" style="flex-direction:row;gap:16px"><div><i style="background:#D9D8D2"></i>القيمة</div><div><i style="background:#1F2328"></i>المصروف</div></div>' : '') + '</div></div>' +
+    '<div class="card"><div class="ch"><h2>طلبات المواد حسب المرحلة</h2><a class="lnk" href="#requests">عرض الكل</a></div><div class="vb">' + sc.map(([l, n, c]) => '<div class="c"><b class="num">' + n + '</b><i style="height:' + Math.max(2, n / smx * 120) + 'px;background:' + c + '"></i><span>' + l + '</span></div>').join('') + '</div></div></div>';
+  // activity + approvals
+  const q = myQueue(), ev = recentActivity();
+  const qRows = q.reqs.slice(0, 5).map(r => ['req', r.no, 'طلب مواد', (P(r.pid) || {}).short || '', reqAmt(r) ? moneyReq(reqAmt(r)) : '—', 'r-' + r.id])
+    .concat(q.pc.slice(0, 4).map(c => ['cash', c.no, 'بيتي كاش', (P(c.pid) || {}).short || '', moneyReq(c.amt), 'petty']))
+    .concat(q.vos.slice(0, 3).map(v => ['edit', v.no || 'VO', 'Variation Order', (P(v.pid) || {}).short || '', money(v.amt), 'p-' + v.pid]))
+    .concat(q.projs.slice(0, 3).map(p => ['proj', p.code || '', 'مشروع جديد', p.short, '—', 'p-' + p.id]));
+  h += '<div class="dg2"><div class="card"><div class="ch"><h2>آخر النشاطات</h2></div><ul class="act">' + (ev.length ? ev.map(e => '<li><span class="ai ki ' + e[2] + '">' + ico(e[1]) + '</span><a class="tx" href="#' + e[5] + '" style="color:inherit;text-decoration:none"><b>' + esc(e[3]) + '</b><small>' + esc(e[4]) + '</small></a><time>' + ago(e[0]) + '</time></li>').join('') : '<li class="muted small">لا يوجد نشاط بعد</li>') + '</ul></div>' +
+    '<div class="card"><div class="ch"><h2>بانتظار إجرائي <span class="pill p-warn">' + q.n + '</span></h2><a class="lnk" href="#inbox">عرض الكل</a></div>' +
+    (qRows.length ? '<div class="tbl"><table><thead><tr><th>المرجع</th><th>النوع</th><th>المشروع</th><th class="n">المبلغ (ر.ع)</th><th></th></tr></thead><tbody>' + qRows.map(r => '<tr class="click" data-go="' + r[5] + '"><td><b class="num">' + esc(r[1]) + '</b></td><td><span class="tag">' + r[2] + '</span></td><td>' + esc(r[3]) + '</td><td class="n">' + r[4] + '</td><td class="n"><span class="btn sm">مراجعة</span></td></tr>').join('') + '</tbody></table></div>' : '<div class="empty">ما عندك شي ينتظر إجراءك الحين.</div>') + '</div></div>';
   if (attn.length) h += '<div class="card"><div class="ch"><h2>تحتاج تركيزك الآن</h2></div><div class="attn">' + attn.map(({ p, h: hh }) => '<div class="ac' + (hh.k === 'risk' ? ' warn' : '') + '" data-go="p-' + p.id + '" tabindex="0" role="link"><div class="ch"><b>' + esc(p.short) + '</b><span class="pill ' + hh.c + '">' + hh.l + '</span></div><span class="why">' + esc(hh.why) + '</span><div class="barrow">' + bar(progress(p), hh.k === 'late' ? 'bad' : 'warn', timePct(p)) + '<span>' + Math.round(progress(p)) + '%</span></div></div>').join('') + '</div></div>';
   h += '<div class="card"><div class="ch"><h2>كل المشاريع</h2><span class="muted small">الخط الأسود على شريط الإنجاز = الوقت المنقضي من مدة المشروع</span></div>' + projTable(all) + '</div>';
   return h;
 }
 function projTable(list) {
   if (!list.length) return '<div class="empty">لا توجد مشاريع.</div>';
-  return '<div class="tbl"><table><thead><tr><th>المشروع</th><th>النوع</th><th>الأقسام</th><th>الإنجاز</th>' + (canMoney() ? '<th>الصرف من القيمة</th>' : '') + '<th class="n">المتبقي للتسليم</th><th>الحالة</th></tr></thead><tbody>' +
+  return '<div class="tbl"><table class="dt" data-name="projects"><thead><tr><th>المشروع</th><th>النوع</th><th>الأقسام</th><th>الإنجاز</th>' + (canMoney() ? '<th>الصرف من القيمة</th>' : '') + '<th class="n">المتبقي للتسليم</th><th>الحالة</th></tr></thead><tbody>' +
     list.map(p => {
       const hh = health(p), pr = progress(p), b = budget(p), s = spent(p), dl = daysLeft(p);
       return '<tr class="click" data-go="p-' + p.id + '"><td><b>' + esc(p.short) + '</b><div class="muted small"><span class="num">' + esc(p.code || '') + '</span>' + (p.client ? ' · ' + esc(p.client) : '') + (p.wil || p.gov ? ' · ' + esc(p.wil || p.gov) : '') + '</div></td>' +
@@ -442,13 +501,13 @@ function vProject(id) {
 const atCell = a => a ? '<b>' + esc(whoNames(a.ppl)) + '</b><div class="muted">' + ago(a.since) + '</div>' : '<span class="muted">—</span>';
 function reqTable(list, showProj) {
   if (!list.length) return '<div class="empty">لا توجد طلبات.</div>';
-  return '<div class="tbl"><table><thead><tr><th>رقم الطلب</th>' + (showProj ? '<th>المشروع</th>' : '') + '<th>المواد</th><th>البند</th><th class="n">المبلغ</th><th>التاريخ</th><th>الحالة</th><th>عند مين الحين</th></tr></thead><tbody>' +
+  return '<div class="tbl"><table class="dt" data-name="requests"><thead><tr><th>رقم الطلب</th>' + (showProj ? '<th>المشروع</th>' : '') + '<th>المواد</th><th>البند</th><th class="n">المبلغ</th><th>التاريخ</th><th>الحالة</th><th>عند مين الحين</th></tr></thead><tbody>' +
     list.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).map(r => { const si = stageInfo(r), p = P(r.pid); return '<tr class="click" data-go="r-' + r.id + '"><td class="num small"><b>' + esc(r.no) + '</b></td>' + (showProj ? '<td>' + esc(pName(p)) + '</td>' : '') + '<td>' + esc(r.items[0] ? r.items[0].d : '') + (r.items.length > 1 ? ' <span class="muted small">+' + (r.items.length - 1) + '</span>' : '') + '</td><td class="num small">' + (r.boq ? esc(r.boq) : '<span style="color:var(--warn)">خارج BOQ</span>') + '</td><td class="n">' + (reqAmt(r) ? moneyReq(reqAmt(r)) : '<span class="muted">—</span>') + '</td><td class="small">' + fd(r.date) + '</td><td><span class="pill ' + si.c + '">' + si.l + '</span></td><td class="small">' + atCell(reqAt(r)) + '</td></tr>'; }).join('') + '</tbody></table></div>';
 }
 function pettyTable(list, showProj) {
   if (!list.length) return '<div class="empty">لا توجد طلبات بيتي كاش.</div>';
   const gm = can('pc.approve');
-  return '<div class="tbl"><table><thead><tr><th>الرقم</th>' + (showProj ? '<th>المشروع</th>' : '') + '<th>التفاصيل</th><th class="n">المبلغ</th><th>مقدم الطلب</th><th>الحالة</th>' + (me.role === 'admin' ? '<th></th>' : '') + '</tr></thead><tbody>' +
+  return '<div class="tbl"><table class="dt" data-name="petty"><thead><tr><th>الرقم</th>' + (showProj ? '<th>المشروع</th>' : '') + '<th>التفاصيل</th><th class="n">المبلغ</th><th>مقدم الطلب</th><th>الحالة</th>' + (me.role === 'admin' ? '<th></th>' : '') + '</tr></thead><tbody>' +
     list.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).map(c => '<tr><td class="num small"><b>' + esc(c.no) + '</b><div class="muted">' + fd(c.date) + '</div></td>' + (showProj ? '<td><a href="#p-' + c.pid + '">' + esc(pName(P(c.pid))) + '</a></td>' : '') + '<td>' + esc(c.d) + '<div class="muted small">' + (c.boq ? 'بند ' + esc(c.boq) : 'مصروف عام للمشروع') + ' ' + fileLink(c.file, 'مرفق الطلب') + '</div>' + (c.note ? '<div class="small">ملاحظة المدير: ' + esc(c.note) + '</div>' : '') + '</td><td class="n">' + (c.byId === me.id ? moneyRaw : money)(c.amt) + '</td><td class="small">' + esc(c.by) + '</td><td>' +
       (c.status === 'pending' ? (gm ? '<div class="actions"><button class="btn sm ok" data-act="pcOk" data-v="' + c.id + '">اعتماد</button><button class="btn sm bad" data-act="pcNo" data-v="' + c.id + '">رفض</button></div>' : '<span class="pill p-warn">بانتظار الموافقة</span>') : c.status === 'approved' ? (c.inv ? '<span class="pill p-ok">معتمد · الفاتورة مرفقة</span>' + fileLink(c.inv, 'الفاتورة') : c.byId === me.id || me.role === 'admin' ? '<span class="pill p-warn">معتمد · بانتظار الفاتورة</span><div class="actions" style="margin-top:6px"><button class="btn sm pri" data-act="pcInv" data-v="' + c.id + '">ارفق الفاتورة</button></div>' : '<span class="pill p-warn">معتمد · بانتظار فاتورة ' + esc(c.by) + '</span>') : '<span class="pill p-bad">مرفوض</span>') + '</td>' + (me.role === 'admin' ? '<td>' + '<button class="x" data-act="adminDel" data-t="petty_cash" data-v="' + c.id + '" data-l="' + esc('بيتي كاش ' + c.no) + '" title="حذف (مدير النظام)" aria-label="حذف">🗑</button>' + '</td>' : '') + '</tr>').join('') + '</tbody></table></div>';
 }
@@ -551,7 +610,7 @@ function vSuppliers() {
   const qy = (ui.supQ || '').trim().toLowerCase(), list = S.suppliers.filter(x => !qy || (x.name + ' ' + x.cr + ' ' + (x.act || '')).toLowerCase().includes(qy));
   let h = '<div class="head"><div class="t"><h1>الموردين</h1><span class="muted">الموردين المسجلين في الشركة. المشتريات تختار المورّد من هذي القائمة فقط.</span></div><div class="actions">' + (canEditSup() ? '<button class="btn pri" data-act="supNew">+ تسجيل مورّد</button>' : '') + '</div></div>';
   h += '<div class="card"><div class="ch" style="margin-bottom:8px"><input id="sup-q" placeholder="بحث بالاسم أو السجل التجاري أو النشاط" value="' + esc(ui.supQ || '') + '" style="max-width:360px"><span class="muted small">' + S.suppliers.filter(x => x.active).length + ' مورّد فعّال</span></div>' +
-    (list.length ? '<div class="tbl"><table><thead><tr><th>المورّد</th><th>السجل التجاري</th><th>التواصل</th><th>البيانات البنكية</th><th>الحالة</th>' + (canEditSup() ? '<th></th>' : '') + '</tr></thead><tbody>' + list.map(x => '<tr><td><b>' + esc(x.name) + '</b>' + (x.act ? '<div class="small muted">' + esc(x.act) + '</div>' : '') + '</td><td class="num">' + esc(x.cr) + '<div>' + fileLink(x.crPath, 'نسخة السجل') + '</div></td><td class="small">' + esc(x.contact || '') + '<div dir="ltr" style="text-align:end">' + esc(x.phone) + '</div>' + (x.email ? '<div dir="ltr" style="text-align:end">' + esc(x.email) + '</div>' : '') + '</td><td class="small">' + (x.bank || x.iban || x.acc ? esc(x.bank || '') + (x.accName ? '<div>' + esc(x.accName) + '</div>' : '') + (x.acc ? '<div class="num">' + esc(x.acc) + '</div>' : '') + (x.iban ? '<div class="num" dir="ltr" style="text-align:end">' + esc(x.iban) + '</div>' : '') : '<span style="color:var(--warn)">ناقصة</span>') + '</td><td>' + (x.active ? '<span class="pill p-ok">فعّال</span>' : '<span class="pill p-idle">موقوف</span>') + '</td>' + (canEditSup() ? '<td><div class="actions"><button class="btn sm" data-act="supEdit" data-v="' + x.id + '">تعديل</button>' + (me.role === 'admin' ? '<button class="x" data-act="adminDel" data-t="suppliers" data-v="' + x.id + '" data-l="' + esc('المورّد ' + x.name) + '" title="حذف (مدير النظام)" aria-label="حذف">🗑</button>' : '') + '</div></td>' : '') + '</tr>').join('') + '</tbody></table></div>' : '<div class="empty">' + (S.suppliers.length ? 'ما في نتائج.' : 'ما في موردين مسجلين بعد.') + '</div>') + '</div>';
+    (list.length ? '<div class="tbl"><table class="dt" data-name="suppliers"><thead><tr><th>المورّد</th><th>السجل التجاري</th><th>التواصل</th><th>البيانات البنكية</th><th>الحالة</th>' + (canEditSup() ? '<th></th>' : '') + '</tr></thead><tbody>' + list.map(x => '<tr><td><b>' + esc(x.name) + '</b>' + (x.act ? '<div class="small muted">' + esc(x.act) + '</div>' : '') + '</td><td class="num">' + esc(x.cr) + '<div>' + fileLink(x.crPath, 'نسخة السجل') + '</div></td><td class="small">' + esc(x.contact || '') + '<div dir="ltr" style="text-align:end">' + esc(x.phone) + '</div>' + (x.email ? '<div dir="ltr" style="text-align:end">' + esc(x.email) + '</div>' : '') + '</td><td class="small">' + (x.bank || x.iban || x.acc ? esc(x.bank || '') + (x.accName ? '<div>' + esc(x.accName) + '</div>' : '') + (x.acc ? '<div class="num">' + esc(x.acc) + '</div>' : '') + (x.iban ? '<div class="num" dir="ltr" style="text-align:end">' + esc(x.iban) + '</div>' : '') : '<span style="color:var(--warn)">ناقصة</span>') + '</td><td>' + (x.active ? '<span class="pill p-ok">فعّال</span>' : '<span class="pill p-idle">موقوف</span>') + '</td>' + (canEditSup() ? '<td><div class="actions"><button class="btn sm" data-act="supEdit" data-v="' + x.id + '">تعديل</button>' + (me.role === 'admin' ? '<button class="x" data-act="adminDel" data-t="suppliers" data-v="' + x.id + '" data-l="' + esc('المورّد ' + x.name) + '" title="حذف (مدير النظام)" aria-label="حذف">🗑</button>' : '') + '</div></td>' : '') + '</tr>').join('') + '</tbody></table></div>' : '<div class="empty">' + (S.suppliers.length ? 'ما في نتائج.' : 'ما في موردين مسجلين بعد.') + '</div>') + '</div>';
   return h;
 }
 function supForm(id) {
@@ -582,7 +641,7 @@ function vExpenses() {
     '<div class="kpi' + (noInv.length ? ' alert' : '') + '"><span class="l">بيتي كاش بدون فاتورة</span><span class="v">' + noInv.length + '</span><span class="s">' + money(noInv.reduce((a, c) => a + c.amt, 0)) + ' ر.ع</span></div>' +
     '<div class="kpi"><span class="l">إجمالي المصروف</span><span class="v">' + money(sumPo + sumPc) + ' <small>ر.ع</small></span><span class="s">&nbsp;</span></div></div>';
   h += '<div class="card"><h2>بيتي كاش</h2>' + pettyTable(pcs, !pid) + '</div>';
-  h += '<div class="card"><h2>أوامر الشراء</h2>' + (reqs.length ? '<div class="tbl"><table><thead><tr><th>أمر الشراء</th>' + (pid ? '' : '<th>المشروع</th>') + '<th>المواد والأسعار</th><th>المورّد</th><th class="n">المبلغ</th></tr></thead><tbody>' +
+  h += '<div class="card"><h2>أوامر الشراء</h2>' + (reqs.length ? '<div class="tbl"><table class="dt" data-name="po"><thead><tr><th>أمر الشراء</th>' + (pid ? '' : '<th>المشروع</th>') + '<th>المواد والأسعار</th><th>المورّد</th><th class="n">المبلغ</th></tr></thead><tbody>' +
     reqs.slice().sort((a, b) => String(b.po.date).localeCompare(String(a.po.date))).map(r => { const q = selQuote(r); return '<tr class="click" data-go="r-' + r.id + '"><td class="num small"><b>' + esc(r.po.no) + '</b><div class="muted">' + fd(r.po.date) + ' · طلب ' + esc(r.no) + '</div></td>' + (pid ? '' : '<td>' + esc(pName(P(r.pid))) + '</td>') + '<td class="small">' + r.items.map(i => esc(i.d) + ' · ' + i.q + ' ' + esc(i.u) + (i.pr != null ? ' × ' + money(i.pr) : '')).join('<br>') + '</td><td class="small">' + (q ? esc(q.sup) : '—') + '</td><td class="n">' + money(reqAmt(r)) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">ما فيه أوامر شراء.</div>') + '</div>';
   h += '<div class="card"><h2>Variation Orders المعتمدة (منفصلة عن قيمة العقد)</h2>' + (vos.length ? voTable(vos, !pid) : '<div class="empty">ما فيه أعمال إضافية معتمدة.</div>') + '</div>';
   return h;
@@ -597,7 +656,7 @@ function voTab(p, vos) {
     '<div class="kpi"><span class="l">المرفوضة</span><span class="v">' + money(v.no) + ' <small>ر.ع</small></span><span class="s">' + (v.n - v.nOk - v.nWait) + ' أمر</span></div></div>');
 }
 function voTable(list, showProj) {
-  return '<div class="tbl"><table><thead><tr><th>الرقم</th><th>العمل الإضافي</th>' + (showProj ? '<th>المشروع</th>' : '') + '<th class="n">القيمة</th><th>موافقة الوزارة / العميل</th><th>الاعتماد</th><th>التاريخ</th>' + (me.role === 'admin' ? '<th></th>' : '') + '</tr></thead><tbody>' +
+  return '<div class="tbl"><table class="dt" data-name="vo"><thead><tr><th>الرقم</th><th>العمل الإضافي</th>' + (showProj ? '<th>المشروع</th>' : '') + '<th class="n">القيمة</th><th>موافقة الوزارة / العميل</th><th>الاعتماد</th><th>التاريخ</th>' + (me.role === 'admin' ? '<th></th>' : '') + '</tr></thead><tbody>' +
     list.map(v => { const p = P(v.pid);
       return '<tr><td class="num small">' + esc(v.no) + '</td><td><b>' + esc(v.title) + '</b><div class="muted small">' + esc(v.d) + '</div><div class="muted small">طلبه ' + esc(v.by) + '</div></td>' + (showProj ? '<td class="small"><a href="#p-' + v.pid + '">' + esc(pName(p)) + '</a></td>' : '') + '<td class="n">' + ((v.byId === me.id ? moneyRaw : money))(v.amt) + '</td>' +
         '<td class="small">' + (v.file ? fileLink(v.file, 'عرض الموافقة') : ((v.byId === me.id || isAdmin()) ? '<button class="btn sm" data-act="voApprove" data-v="' + v.id + '">إرفاق الموافقة</button>' : '<span class="pill p-warn">ما انرفقت</span>')) + '</td>' +
@@ -613,7 +672,7 @@ function recKpis(t) {
 }
 function invTable(list, showProj) {
   if (!list.length) return '<div class="empty">ما في فواتير مسلمة للعميل بعد.</div>';
-  return '<div class="tbl"><table><thead><tr><th>رقم الفاتورة</th>' + (showProj ? '<th>المشروع</th>' : '') + '<th>التاريخ</th><th>العمل المنجز</th><th class="n">مبلغ الفاتورة</th><th class="n">المستلم</th><th class="n">الباقي</th><th>الحالة</th><th></th></tr></thead><tbody>' +
+  return '<div class="tbl"><table class="dt" data-name="invoices"><thead><tr><th>رقم الفاتورة</th>' + (showProj ? '<th>المشروع</th>' : '') + '<th>التاريخ</th><th>العمل المنجز</th><th class="n">مبلغ الفاتورة</th><th class="n">المستلم</th><th class="n">الباقي</th><th>الحالة</th><th></th></tr></thead><tbody>' +
     list.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).map(x => { const pd = invPaid(x.id), rest = x.amt - pd;
       return '<tr><td class="num"><b>' + esc(x.no) + '</b></td>' + (showProj ? '<td class="small"><a href="#p-' + x.pid + '">' + esc(pName(P(x.pid))) + '</a></td>' : '') + '<td class="small">' + fd(x.date) + '</td><td class="small">' + esc(x.desc || '—') + (x.pct != null ? '<div class="muted">نسبة الإنجاز ' + x.pct + '%</div>' : '') + '</td><td class="n">' + money(x.amt) + '</td><td class="n">' + money(pd) + '</td><td class="n">' + money(rest) + '</td><td>' +
         (rest <= 0.0005 ? '<span class="pill p-ok">مستلمة بالكامل</span>' : pd > 0 ? '<span class="pill p-warn">مستلمة جزئياً</span>' : '<span class="pill p-idle">بانتظار الدفع</span>') + '</td><td class="small">' + fileLink(x.file, 'الفاتورة') +
@@ -627,7 +686,7 @@ function payLink(x) {
 }
 function payTable(list, showProj) {
   if (!list.length) return '<div class="empty">ما في مبالغ مستلمة بعد.</div>';
-  return '<div class="tbl"><table><thead><tr><th>تاريخ الاستلام</th>' + (showProj ? '<th>المشروع</th>' : '') + '<th class="n">المبلغ</th><th>مقابل الفاتورة</th><th>طريقة الدفع</th><th>المرجع</th><th>سجّله</th><th></th></tr></thead><tbody>' +
+  return '<div class="tbl"><table class="dt" data-name="payments"><thead><tr><th>تاريخ الاستلام</th>' + (showProj ? '<th>المشروع</th>' : '') + '<th class="n">المبلغ</th><th>مقابل الفاتورة</th><th>طريقة الدفع</th><th>المرجع</th><th>سجّله</th><th></th></tr></thead><tbody>' +
     list.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).map(x => { const iv = S.cinv.find(i => i.id === x.inv);
       return '<tr><td class="small"><b>' + fd(x.date) + '</b></td>' + (showProj ? '<td class="small"><a href="#p-' + x.pid + '">' + esc(pName(P(x.pid))) + '</a></td>' : '') + '<td class="n"><b>' + money(x.amt) + '</b></td><td class="num small">' + (iv ? esc(iv.no) : payLink(x)) + '</td><td class="small">' + (PAYM[x.method] || '—') + '</td><td class="small">' + esc(x.ref || '') + (x.note ? '<div class="muted">' + esc(x.note) + '</div>' : '') + '</td><td class="small">' + esc(nameOf(x.byId)) + '</td><td class="small">' + fileLink(x.file, 'الإيصال') +
         (me.role === 'admin' ? ' <button class="x" data-act="adminDel" data-t="client_payments" data-v="' + x.id + '" data-l="' + esc('مبلغ ' + money(x.amt) + ' ر.ع') + '" title="حذف (مدير النظام)" aria-label="حذف">🗑</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
@@ -642,7 +701,7 @@ function vReceipts() {
   const ps = S.projects.map(p => Object.assign({ p }, recStats(p)));
   const tot = ps.reduce((a, x) => ({ value: a.value + x.value, invoiced: a.invoiced + x.invoiced, received: a.received + x.received, due: a.due + x.due, last: [a.last, x.last].filter(Boolean).sort().pop() || null }), { value: 0, invoiced: 0, received: 0, due: 0, last: null });
   let h = '<div class="head"><div class="t"><h1>المبالغ المستلمة</h1><span class="muted">من العملاء لكل المشاريع. اضغط على أي مشروع تشوف تفاصيل فواتيره ومبالغه.</span></div></div>' + recKpis(tot);
-  h += '<div class="card"><h2>حسب المشروع</h2><div class="tbl"><table><thead><tr><th>المشروع</th><th class="n">قيمة العقد + VO</th><th class="n">المفوتر</th><th class="n">المستلم</th><th>نسبة المستلم</th><th class="n">باقي عند العميل</th><th>آخر مبلغ</th></tr></thead><tbody>' +
+  h += '<div class="card"><h2>حسب المشروع</h2><div class="tbl"><table class="dt" data-name="receipts"><thead><tr><th>المشروع</th><th class="n">قيمة العقد + VO</th><th class="n">المفوتر</th><th class="n">المستلم</th><th>نسبة المستلم</th><th class="n">باقي عند العميل</th><th>آخر مبلغ</th></tr></thead><tbody>' +
     ps.sort((a, b) => b.received - a.received).map(x => '<tr class="click" data-go="p-' + x.p.id + '" data-tab="rec"><td><b>' + esc(pName(x.p)) + '</b><div class="muted small">' + KIND[x.p.kind] + '</div></td><td class="n">' + money(x.value) + '</td><td class="n">' + money(x.invoiced) + '</td><td class="n" style="color:var(--ok)"><b>' + money(x.received) + '</b></td><td style="min-width:120px"><div class="barrow">' + bar(x.value ? x.received / x.value * 100 : 0, '') + '<span>' + (x.value ? Math.round(x.received / x.value * 100) : 0) + '%</span></div></td><td class="n"' + (x.due > 0 ? ' style="color:var(--warn)"' : '') + '>' + money(x.due) + '</td><td class="small">' + (x.last ? fd(x.last) : '—') + '</td></tr>').join('') + '</tbody></table></div></div>';
   h += '<div class="card"><h2>آخر المبالغ المستلمة</h2>' + payTable(S.cpay.slice(), true) + '</div>';
   return h;
@@ -673,7 +732,7 @@ function docsTab(p) {
   const cl = p.cIdFile ? '<tr><td><b>' + (p.kind === 'company' ? 'نسخة السجل التجاري' : 'نسخة البطاقة الشخصية') + '</b><div class="small muted">' + esc(p.client || '') + '</div></td><td><span class="tag">مستندات العميل</span></td><td class="small">—</td><td class="small">' + fd(p.start) + '</td><td>' + fileLink(p.cIdFile, 'فتح') + '</td></tr>' : '';
   if (!ds.length && !cl) return h + '<div class="empty">ما في مستندات لهذا المشروع بعد.</div>';
   h += '<p class="muted small" style="margin:0 0 8px">🧊 تقدر تشوف المبنى ثلاثي الأبعاد وتمشي داخله: ارفع نموذج IFC (من Revit أو Archicad) أو GLB (من SketchUp)، أو مخطط AutoCAD بصيغة DWG أو DXF أو PDF، أو حتى صورة المخطط (PNG / JPG)، ويتحول 3D تلقائياً. إذا المخطط مرسوم بأسلوب ما يقراه البرنامج، يقراه الـ AI بنفسه أول ما تفتحه.</p>';
-  return h + '<div class="tbl"><table><thead><tr><th>المستند</th><th>النوع</th><th>رفعه</th><th>التاريخ</th><th></th></tr></thead><tbody>' + cl + ds.map(d => '<tr><td><b>' + esc(d.title) + '</b></td><td><span class="tag">' + (DOCK[d.kind] || d.kind) + '</span></td><td class="small">' + esc(nameOf(d.byId)) + '</td><td class="small">' + fd(d.date) + '</td><td>' + (isAiDoc(d) ? '' : fileLink(d.path, 'فتح')) + (ext3dDoc(d) ? ' <a class="btn sm pri" href="#v3d-' + d.id + '">🧊 عرض 3D</a>' : '') + (me.role === 'admin' ? ' <button class="linkbtn small" style="color:var(--bad)" data-act="docDel" data-v="' + d.id + '">حذف</button>' : '') + '</td></tr>').join('') + '</tbody></table></div>';
+  return h + '<div class="tbl"><table class="dt" data-name="docs"><thead><tr><th>المستند</th><th>النوع</th><th>رفعه</th><th>التاريخ</th><th></th></tr></thead><tbody>' + cl + ds.map(d => '<tr><td><b>' + esc(d.title) + '</b></td><td><span class="tag">' + (DOCK[d.kind] || d.kind) + '</span></td><td class="small">' + esc(nameOf(d.byId)) + '</td><td class="small">' + fd(d.date) + '</td><td>' + (isAiDoc(d) ? '' : fileLink(d.path, 'فتح')) + (ext3dDoc(d) ? ' <a class="btn sm pri" href="#v3d-' + d.id + '">🧊 عرض 3D</a>' : '') + (me.role === 'admin' ? ' <button class="linkbtn small" style="color:var(--bad)" data-act="docDel" data-v="' + d.id + '">حذف</button>' : '') + '</td></tr>').join('') + '</tbody></table></div>';
 }
 /* ---------- 3D viewer ---------- */
 const ext3d = path => { const m = /\.(ifc|glb|gltf|dxf|dwg|fbx|obj|dae|3ds|layout)$/i.exec(path || ''); return m ? m[1].toLowerCase() : null; };
@@ -1027,9 +1086,9 @@ function logDetails(r) {
 }
 function logTable(rows, showProj) {
   if (!rows.length) return '<div class="empty">ما في نشاط مسجل بهذي الفلاتر.</div>';
-  return '<div class="tbl"><table class="logt"><thead><tr><th>الوقت</th><th>الشخص</th><th>العملية</th><th>على</th>' + (showProj ? '<th>المشروع</th>' : '') + '<th>التفاصيل</th><th>الجهاز والموقع</th></tr></thead><tbody>' +
+  return '<div class="tbl"><table class="logt dt" data-name="log" data-size="20"><thead><tr><th>الوقت</th><th>الشخص</th><th>العملية</th><th>على</th>' + (showProj ? '<th>المشروع</th>' : '') + '<th>التفاصيل</th><th>الجهاز والموقع</th></tr></thead><tbody>' +
     rows.map(r => { const a = LOG_A[r.action] || [r.action, 'p-idle'], pj = r.project_id ? P(r.project_id) : null;
-      return '<tr><td class="small num" style="white-space:nowrap">' + ftime(r.at) + '</td><td><b>' + esc(r.user_name || (r.user_id ? nameOf(r.user_id) : 'النظام')) + '</b><div class="muted small">' + esc(ROLES[r.user_role] || r.user_role || '') + '</div></td><td><span class="pill ' + a[1] + '">' + a[0] + '</span></td>' +
+      return '<tr><td class="small num" style="white-space:nowrap">' + ftime(r.at) + '</td><td><div class="who">' + avatar(r.user_name || nameOf(r.user_id), 1) + '<div><b>' + esc(r.user_name || (r.user_id ? nameOf(r.user_id) : 'النظام')) + '</b><div class="muted small">' + esc(ROLES[r.user_role] || r.user_role || '') + '</div></div></div></td><td><span class="pill ' + a[1] + '">' + a[0] + '</span></td>' +
         '<td class="small">' + (r.table_name ? esc(LOG_T[r.table_name] || r.table_name) + (r.record_label ? '<div><b>' + esc(r.record_label) + '</b></div>' : '') : '—') + '</td>' + (showProj ? '<td class="small">' + (pj ? '<a href="#p-' + pj.id + '">' + esc(pName(pj)) + '</a>' : '—') + '</td>' : '') +
         '<td class="small">' + logDetails(r) + '</td><td class="small"><span dir="ltr" class="num">' + esc(r.ip || '—') + '</span><div class="muted">' + esc([r.city, r.country].filter(Boolean).join('، ')) + '</div><div class="muted">' + esc(logDevice(r.user_agent)) + '</div></td></tr>'; }).join('') + '</tbody></table></div>';
 }
@@ -1049,7 +1108,13 @@ function vLog() {
   const f = ui.logF || (ui.logF = { user: '', act: '', tbl: '', proj: '', from: '', to: '' });
   if (!ui.logRows && !ui.logBusy) { ui.logBusy = true; loadLog(); }
   const opt = (v, l, cur) => '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(l) + '</option>';
-  let h = '<div class="head"><div class="t"><h1>سجل النشاط</h1><span class="muted">كل دخول وكل إضافة وتعديل وحذف في البرنامج، مع الشخص والوقت والـ IP والموقع التقريبي</span></div><div class="actions"><button class="btn" data-act="logReload">تحديث</button></div></div>';
+  let h = '<div class="head"><div class="t"><h1>سجل النشاط</h1><span class="muted">كل دخول وكل إضافة وتعديل وحذف في البرنامج، مع الشخص والوقت والـ IP والموقع التقريبي</span></div><div class="actions"><button class="btn" data-act="logReload">' + ico('log') + 'تحديث</button></div></div>';
+  if (ui.logRows) {
+    const rows = ui.logRows, td = iso(new Date()), isT = r => iso(new Date(r.at)) === td, tr = rows.filter(isT), c = (l, a) => l.filter(r => a.includes(r.action)).length;
+    h += '<div class="kpis k6">' + kpiC('log', 'k', 'عمليات اليوم', tr.length, rows.length + ' في الفترة المعروضة') + kpiC('login', 'b', 'تسجيلات الدخول اليوم', c(tr, ['login', 'session']), c(rows, ['login']) + ' دخول في الفترة') +
+      kpiC('plus', 'g', 'إضافات', c(rows, ['insert']), c(tr, ['insert']) + ' اليوم') + kpiC('edit', 'y', 'تعديلات', c(rows, ['update']), c(tr, ['update']) + ' اليوم') +
+      kpiC('trash', 'r', 'عمليات حذف', c(rows, ['delete']), c(tr, ['delete']) + ' اليوم') + kpiC('users', 'v', 'المستخدمين النشطين', new Set(rows.map(r => r.user_id).filter(Boolean)).size, new Set(tr.map(r => r.user_id).filter(Boolean)).size + ' اليوم') + '</div>';
+  }
   h += '<div class="card"><div class="fr logf">' +
     '<label class="fld"><span>الشخص</span><select data-logf="user">' + opt('', 'الكل', f.user) + S.profiles.map(u => opt(u.id, u.full_name, f.user)).join('') + '</select></label>' +
     '<label class="fld"><span>العملية</span><select data-logf="act">' + opt('', 'الكل', f.act) + opt('auth', 'الدخول والخروج', f.act) + opt('insert', 'إضافة', f.act) + opt('update', 'تعديل', f.act) + opt('delete', 'حذف', f.act) + '</select></label>' +
@@ -1069,7 +1134,7 @@ function vUsers() {
     '<div class="fr"><label class="fld"><span>كلمة المرور</span><input id="nu-pass" type="text" required minlength="6" dir="ltr" autocomplete="off"></label><label class="fld"><span>الدور</span><select id="nu-role" required>' + roleOpts('site') + '</select></label></div>' +
     '<div class="fld"><span>الأقسام اللي يمسكها (تقدر تختار أكثر من قسم)</span>' + '<div id="nu-dwrap">' + deptChecks('nu-dept', [], 'site') + '</div>' + '</div><div class="fr"><div class="fld" style="justify-content:flex-end"><button class="btn pri" type="submit">إضافة الموظف</button></div></div>' +
     '<span class="hint">أعطِ الموظف بريده وكلمة المرور، ويقدر يدخل مباشرة. رئيس القسم يعتمد طلبات أقسامه فقط، واتركه بدون أقسام إذا يعتمد كل الأقسام.</span></form></div>';
-  h += '<div class="card"><div class="tbl"><table><thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th>الأقسام</th><th></th></tr></thead><tbody>' +
+  h += '<div class="card"><div class="tbl"><table class="dt" data-name="users"><thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th>الأقسام</th><th></th></tr></thead><tbody>' +
     S.profiles.map(u => '<tr><td><b>' + esc(u.full_name) + '</b>' + (u.role === 'pending' ? ' <span class="pill p-idle">موقوف</span>' : '') + '</td><td class="small" dir="ltr" style="text-align:end">' + esc(u.email) + '</td><td><select id="ur-' + u.id + '" aria-label="الدور"' + (u.id === me.id ? ' disabled' : '') + '>' + roleOpts(u.role) + '</select></td><td>' + deptChecks('ud-' + u.id, myDepts(u), u.role) + '</td><td><div class="actions"><button class="btn sm" data-act="saveUser" data-v="' + u.id + '">حفظ</button>' +
       (sysAdmin ? '<button class="btn sm" data-act="resetPass" data-v="' + u.id + '">كلمة مرور جديدة</button>' + (u.id !== me.id ? '<button class="btn sm bad" data-act="delUser" data-v="' + u.id + '">حذف</button>' : '') : '') + '</div></td></tr>').join('') + '</tbody></table></div></div>';
   return h;
@@ -1608,6 +1673,8 @@ const A = {
   reqFilter: d => { ui.reqFilter = d.v; render(); },
   authMode: () => { ui.authMode = ui.authMode === 'login' ? 'signup' : 'login'; ui.authErr = ''; render(); },
   lgBack: () => { ui.lgStep = 'email'; ui.authErr = ''; render(); },
+  sidenav: () => document.querySelector('.app').classList.toggle('navopen'),
+  umenu: () => { const m = document.getElementById('ump'); if (m) m.hidden = !m.hidden; },
   togglePass: () => { const i = document.getElementById('a-pass'); if (i) { i.type = i.type === 'password' ? 'text' : 'password'; i.focus(); } },
   lang: () => window.setLang(window.LANG === 'en' ? 'ar' : 'en'),
   logout: async () => { try { await sb.rpc('log_event', { p_action: 'logout' }); } catch (e) { } await sb.auth.signOut(); },
@@ -1857,6 +1924,92 @@ document.addEventListener('submit', async e => {
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); if (session && me && Date.now() - (S.loadedAt || 0) > 20000) refresh(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && session && me && Date.now() - (S.loadedAt || 0) > 20000) refresh(); });
 
+
+/* ---------- global search (top bar) ---------- */
+function gsResults(qs) {
+  const t = String(qs || '').trim().toLowerCase(); if (t.length < 2) return [];
+  const has = (...xs) => xs.some(x => String(x || '').toLowerCase().includes(t));
+  const out = [];
+  S.projects.concat(S.pending).filter(p => has(p.name, p.short, p.code, p.client, p.wil, p.gov)).slice(0, 6).forEach(p => out.push(['proj', 'المشاريع', pName(p), p.client || '', 'p-' + p.id]));
+  S.requests.filter(r => has(r.no, r.by, r.items.map(i => i.d).join(' '), (P(r.pid) || {}).short)).slice(0, 6).forEach(r => out.push(['req', 'طلبات المواد', r.no, (P(r.pid) || {}).short || '', 'r-' + r.id]));
+  if (canSeeSup()) S.suppliers.filter(x => has(x.name, x.cr, x.contact, x.phone)).slice(0, 4).forEach(x => out.push(['sup', 'الموردين', x.name, x.cr || '', 'suppliers']));
+  S.petty.filter(c => has(c.no, c.d, c.by)).slice(0, 4).forEach(c => out.push(['cash', 'بيتي كاش', c.no, c.d || '', 'petty']));
+  S.profiles.filter(u => me.role === 'admin' && has(u.full_name, u.email)).slice(0, 4).forEach(u => out.push(['users', 'المستخدمين', u.full_name, ROLES[u.role] || '', 'users']));
+  return out;
+}
+function gsShow() {
+  const inp = document.getElementById('gsearch'), box = document.getElementById('gs-res'); if (!inp || !box) return;
+  const rs = gsResults(inp.value);
+  if (inp.value.trim().length < 2) { box.hidden = true; return; }
+  let g = ''; box.innerHTML = rs.length ? rs.map((r, i) => (r[1] !== g ? '<div class="gs-g">' + (g = r[1]) + '</div>' : '') + '<a href="#' + r[4] + '" class="gs-it' + (i === 0 ? ' on' : '') + '">' + ico(r[0]) + '<span><b>' + esc(r[2]) + '</b><small>' + esc(r[3]) + '</small></span></a>').join('') : '<div class="gs-none">لا توجد نتائج</div>';
+  box.hidden = false;
+}
+document.addEventListener('input', e => { if (e.target.id === 'gsearch') gsShow(); });
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { const i = document.getElementById('gsearch'); if (i) { e.preventDefault(); i.focus(); i.select(); } }
+  if (e.target.id === 'gsearch') {
+    const box = document.getElementById('gs-res'), its = box ? [...box.querySelectorAll('.gs-it')] : [], k = its.findIndex(x => x.classList.contains('on'));
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!its.length) return; its.forEach(x => x.classList.remove('on')); its[(k + (e.key === 'ArrowDown' ? 1 : -1) + its.length) % its.length].classList.add('on'); }
+    if (e.key === 'Enter' && its[k]) { e.preventDefault(); location.hash = its[k].getAttribute('href').slice(1); }
+    if (e.key === 'Escape') { e.target.value = ''; if (box) box.hidden = true; e.target.blur(); }
+  }
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('.gs')) { const b = document.getElementById('gs-res'); if (b) b.hidden = true; }
+  if (!e.target.closest('.um')) { const m = document.getElementById('ump'); if (m) m.hidden = true; }
+  if (e.target.closest('.side a')) { const a = document.querySelector('.app'); if (a) a.classList.remove('navopen'); }
+}, true);
+
+/* ---------- data tables: search, sort, pages, Excel and PDF export ----------
+   Any <table class="dt" data-name="..."> gets a tool bar. State is kept per table name so a re-render keeps it. */
+const DT = {};
+const cellText = td => (td.innerText || td.textContent || '').replace(/\s+/g, ' ').trim();
+function enhanceTables() {
+  document.querySelectorAll('table.dt:not([data-dt])').forEach(tb => {
+    tb.dataset.dt = '1';
+    const key = tb.dataset.name || 'table', st = DT[key] || (DT[key] = { q: '', col: -1, dir: 1, page: 0, size: +(tb.dataset.size || 15) });
+    const wrap = tb.closest('.tbl') || tb;
+    const bar = document.createElement('div'); bar.className = 'dtbar noprint';
+    bar.innerHTML = '<label class="dts">' + ico('search') + '<input type="search" placeholder="بحث في الجدول…" value="' + esc(st.q) + '"></label><span class="dtc"></span><span class="sp"></span>' +
+      '<button type="button" class="btn sm" data-x="xls">' + ico('dl') + 'Excel</button><button type="button" class="btn sm" data-x="pdf">' + ico('print') + 'PDF</button>';
+    wrap.parentNode.insertBefore(bar, wrap);
+    const pager = document.createElement('div'); pager.className = 'dtpg noprint'; wrap.parentNode.insertBefore(pager, wrap.nextSibling);
+    const body = tb.tBodies[0]; if (!body) return;
+    const rows = [...body.rows];
+    const ths = tb.tHead ? [...tb.tHead.rows[0].cells] : [];
+    ths.forEach((th, i) => { if (!cellText(th) || th.classList.contains('nosort')) return; th.classList.add('srt'); th.tabIndex = 0; th.addEventListener('click', () => { st.dir = st.col === i ? -st.dir : 1; st.col = i; st.page = 0; draw(); }); });
+    const val = (r, i) => { const c = r.cells[i]; if (!c) return ''; const t = cellText(c), n = t.replace(/[,%\s]|OMR|ر\.ع/g, ''); return /^-?\d+(\.\d+)?$/.test(n) ? +n : /^\d{2}\/\d{2}\/\d{4}/.test(t) ? t.slice(6, 10) + t.slice(3, 5) + t.slice(0, 2) + t.slice(10) : t.toLowerCase(); };
+    function vis() { const q = st.q.toLowerCase(); let l = rows.filter(r => !q || cellText(r).toLowerCase().includes(q)); if (st.col >= 0) l = l.slice().sort((a, b) => { const x = val(a, st.col), y = val(b, st.col); return (x > y ? 1 : x < y ? -1 : 0) * st.dir; }); return l; }
+    function draw() {
+      const l = vis(), n = Math.max(1, Math.ceil(l.length / st.size)); if (st.page >= n) st.page = n - 1;
+      rows.forEach(r => { r.hidden = true; }); l.forEach((r, i) => { body.appendChild(r); r.hidden = !(i >= st.page * st.size && i < (st.page + 1) * st.size); });
+      ths.forEach((th, i) => { th.classList.toggle('asc', st.col === i && st.dir > 0); th.classList.toggle('desc', st.col === i && st.dir < 0); });
+      bar.querySelector('.dtc').textContent = l.length + ' / ' + rows.length;
+      pager.innerHTML = n > 1 ? '<span>' + (st.page * st.size + 1) + '–' + Math.min(l.length, (st.page + 1) * st.size) + ' من ' + l.length + '</span><span class="sp"></span><button type="button" class="btn sm" data-p="-1"' + (st.page ? '' : ' disabled') + '>‹</button>' +
+        Array.from({ length: n }, (_, i) => i).filter(i => n <= 7 || Math.abs(i - st.page) < 3 || i === 0 || i === n - 1).map(i => '<button type="button" class="btn sm' + (i === st.page ? ' on' : '') + '" data-g="' + i + '">' + (i + 1) + '</button>').join('') +
+        '<button type="button" class="btn sm" data-p="1"' + (st.page < n - 1 ? '' : ' disabled') + '>›</button>' : '';
+    }
+    bar.querySelector('input').addEventListener('input', e => { st.q = e.target.value; st.page = 0; draw(); });
+    pager.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.p) st.page += +b.dataset.p; else st.page = +b.dataset.g; draw(); });
+    bar.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; b.dataset.x === 'xls' ? dtExcel(tb, key, vis()) : dtPdf(tb, key, vis()); });
+    draw();
+  });
+}
+function dtCols(tb) { return tb.tHead ? [...tb.tHead.rows[0].cells].map((c, i) => [i, cellText(c)]).filter(x => x[1]) : []; }
+function dtExcel(tb, key, rows) {
+  const cols = dtCols(tb), q = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const csv = [cols.map(c => q(c[1])).join(',')].concat(rows.map(r => cols.map(([i]) => q(r.cells[i] ? cellText(r.cells[i]) : '')).join(','))).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })); a.download = 'Carbon-ERP-' + key + '-' + iso(new Date()) + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function dtPdf(tb, key, rows) {
+  const cols = dtCols(tb), rtl = document.documentElement.dir === 'rtl', title = (document.querySelector('.head h1') || {}).textContent || 'Carbon ERP';
+  const w = window.open('', '_blank'); if (!w) return toast('اسمح بالنوافذ المنبثقة لطباعة الجدول', true);
+  w.document.write('<!doctype html><html dir="' + (rtl ? 'rtl' : 'ltr') + '"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>body{font:12px "IBM Plex Sans Arabic",Inter,Arial,sans-serif;margin:24px;color:#111}h1{font-size:18px;margin:0 0 4px}p{color:#666;margin:0 0 16px}table{width:100%;border-collapse:collapse}th{background:#1F2328;color:#fff;text-align:start;padding:7px 8px;font-weight:600}td{padding:6px 8px;border-bottom:1px solid #ddd}tr:nth-child(even) td{background:#f7f7f5}.bar{height:4px;display:flex;margin-bottom:14px}.bar i{flex:1}</style></head><body>' +
+    '<div class="bar"><i style="background:#B82039"></i><i style="background:#DDC762;flex:2"></i><i style="background:#146698"></i></div><h1>' + esc(title) + '</h1><p>Carbon Engineering Design · ' + fd(iso(new Date())) + ' · ' + rows.length + '</p><table><thead><tr>' + cols.map(c => '<th>' + esc(c[1]) + '</th>').join('') + '</tr></thead><tbody>' +
+    rows.map(r => '<tr>' + cols.map(([i]) => '<td>' + esc(r.cells[i] ? cellText(r.cells[i]) : '') + '</td>').join('') + '</tr>').join('') + '</tbody></table><script>setTimeout(function(){print()},300)<\/script></body></html>');
+  w.document.close();
+}
+
 /* ---------- shell ---------- */
 function render() {
   const root = document.getElementById('root');
@@ -1865,19 +2018,28 @@ function render() {
   if (me.role === 'pending') { root.innerHTML = vPending(); return; }
   const q = myQueue(); const h = location.hash.slice(1) || 'dashboard';
   const sec = h.startsWith('p-') || h.startsWith('sr-') || h === 'new-project' ? 'projects' : h.startsWith('r-') ? 'requests' : h.startsWith('rep-') ? 'reports' : h.startsWith('v3d-') ? 'projects' : h;
-  const items = [['dashboard', 'لوحة المتابعة', 'dash', 'المتابعة'], ['projects', 'المشاريع', 'proj', 'المشاريع'], ['requests', 'طلبات المواد', 'req', 'الطلبات'], ['petty', 'بيتي كاش', 'cash', 'بيتي كاش'], ['mine', 'طلباتي', 'req', 'طلباتي'], ['inbox', 'بانتظار إجرائي', 'inbox', 'إجرائي']];
-  if (canFinance()) items.splice(4, 0, ['expenses', 'المصروفات', 'cash', 'المصروفات']);
-  if (canSeeSup()) items.splice(3, 0, ['suppliers', 'الموردين', 'users', 'الموردين']);
-  if (canSeeRec()) items.splice(items.findIndex(x => x[0] === 'petty'), 0, ['receipts', 'المبالغ المستلمة', 'cash', 'المستلم']);
-  if (canReports()) items.splice(items.findIndex(x => x[0] === 'inbox'), 0, ['reports', 'التقارير', 'rep', 'التقارير']);
-  if (me.role === 'admin') items.push(['users', 'المستخدمين', 'users', 'المستخدمين'], ['perms', 'الصلاحيات', 'users', 'الصلاحيات'], ['log', 'سجل النشاط', 'inbox', 'السجل']);
+  const G = [
+    ['', [['dashboard', 'لوحة المتابعة', 'dash', 'الرئيسية'], ['projects', 'المشاريع', 'proj', 'المشاريع'], ['inbox', 'بانتظار إجرائي', 'inbox', 'إجرائي']]],
+    ['المشتريات', [['requests', 'طلبات المواد', 'req', 'الطلبات'], canSeeSup() && ['suppliers', 'الموردين', 'sup', 'الموردين'], ['mine', 'طلباتي', 'mine', 'طلباتي']]],
+    ['المالية', [canSeeRec() && ['receipts', 'المبالغ المستلمة', 'recv', 'المستلم'], ['petty', 'بيتي كاش', 'cash', 'بيتي كاش'], canFinance() && ['expenses', 'المصروفات', 'exp', 'المصروفات']]],
+    ['التحليلات', [canReports() && ['reports', 'التقارير', 'rep', 'التقارير']]],
+    ['الإدارة', me.role === 'admin' ? [['users', 'المستخدمين', 'users', 'المستخدمين'], ['perms', 'الصلاحيات', 'perms', 'الصلاحيات'], ['log', 'سجل النشاط', 'log', 'السجل']] : []]
+  ].map(([t, l]) => [t, l.filter(Boolean)]).filter(g => g[1].length);
+  const items = G.flatMap(g => g[1]);
   const pendUsers = me.role === 'admin' ? S.profiles.filter(u => u.role === 'pending').length : 0;
   const badge = k => k === 'inbox' && q.n ? '<span class="badge">' + q.n + '</span>' : k === 'users' && pendUsers ? '<span class="badge">' + pendUsers + '</span>' : '';
-  root.innerHTML = '<div class="app"><aside class="side"><div class="brand"><img src="assets/mark.png" alt="شعار كربون"><div><b>CARBON</b><span>إدارة المشاريع</span></div></div><nav class="nav">' +
-    items.map(([k, l, i]) => '<a href="#' + k + '" class="' + (sec === k ? 'on' : '') + '">' + ico(i) + l + badge(k) + '</a>').join('') +
-    '</nav><div class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="rolebox" style="margin-top:0"><div class="me"><b>' + esc(me.full_name) + '</b><span class="muted">' + ROLES[me.role] + (myDepts().length ? ' · ' + deptNames() : '') + '</span></div><div class="rbtns"><button type="button" data-act="logout">تسجيل خروج</button>' + langBtn() + '</div></div></aside>' +
-    '<main><div class="wrap"><div class="mrole"><img src="assets/mark.png" alt=""><span class="small"><b>' + esc(me.full_name) + '</b> · ' + ROLES[me.role] + '</span><span style="flex:1"></span><button class="linkbtn small" data-act="logout">خروج</button> ' + langBtn() + '</div>' + greet() + views() + '</div></main>' +
-    '<nav class="bnav">' + items.filter(x => x[0] !== 'users' && x[0] !== 'perms').map(([k, l, i, s]) => '<a href="#' + k + '" class="' + (sec === k ? 'on' : '') + '">' + ico(i) + '<span>' + s + '</span>' + badge(k) + '</a>').join('') + '</nav></div>';
+  const cur = items.find(x => x[0] === sec);
+  root.innerHTML = '<div class="app"><div class="scrim" data-act="sidenav"></div><aside class="side"><div class="brand"><img src="assets/mark-light.svg" alt="Carbon"><div><b class="notr">CARBON</b><span class="notr">ERP</span></div></div><nav class="nav">' +
+    G.map(([t, l]) => (t ? '<div class="ng">' + t + '</div>' : '') + l.map(([k, lb, i]) => '<a href="#' + k + '" class="' + (sec === k ? 'on' : '') + '">' + ico(i) + '<span>' + lb + '</span>' + badge(k) + '</a>').join('')).join('') +
+    '</nav><div class="sfoot">' + avatar(me.full_name) + '<div class="me"><b>' + esc(me.full_name) + '</b><span>' + ROLES[me.role] + '</span></div><button type="button" class="ibtn" data-act="logout" title="تسجيل خروج">' + ico('out') + '</button></div></aside>' +
+    '<div class="mainc"><header class="top"><button type="button" class="ibtn hamb" data-act="sidenav" title="القائمة"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="tt"><b>' + (cur ? cur[1] : '') + '</b></div>' +
+      '<div class="gs"><span class="gs-i">' + ico('search') + '</span><input id="gsearch" type="search" autocomplete="off" placeholder="ابحث عن مشروع أو طلب أو مورّد…"><kbd class="notr">Ctrl K</kbd><div class="gs-res" id="gs-res" hidden></div></div>' +
+      '<div class="tr">' + langBtn('tlang') + '<a class="ibtn" href="#inbox" title="بانتظار إجرائي">' + ico('bell') + (q.n ? '<span class="dot">' + q.n + '</span>' : '') + '</a>' +
+      '<div class="um"><button type="button" class="umb" data-act="umenu">' + avatar(me.full_name, 1) + '<span class="umn"><b>' + esc(String(me.full_name || '').split(/\s+/)[0]) + '</b><small>' + ROLES[me.role] + '</small></span>' + ico('down') + '</button>' +
+      '<div class="ump" id="ump" hidden><div class="umh">' + avatar(me.full_name) + '<div><b>' + esc(me.full_name) + '</b><span>' + esc(me.email || '') + '</span><span>' + ROLES[me.role] + (myDepts().length ? ' · ' + deptNames() : '') + '</span></div></div><a href="#mine">' + ico('mine') + 'طلباتي</a><button type="button" data-act="lang">' + ico('globe') + '<span class="notr">' + (window.LANG === 'en' ? 'عربي' : 'English') + '</span></button><button type="button" data-act="logout">' + ico('out') + 'تسجيل خروج</button></div></div></div></header>' +
+    '<main><div class="wrap">' + views() + '</div></main></div>' +
+    '<nav class="bnav">' + [['dashboard', 'dash', 'الرئيسية'], ['projects', 'proj', 'المشاريع'], ['requests', 'req', 'الطلبات'], ['inbox', 'inbox', 'إجرائي'], ['petty', 'cash', 'بيتي كاش']].map(([k, i, s2]) => '<a href="#' + k + '" class="' + (sec === k ? 'on' : '') + '">' + ico(i) + '<span>' + s2 + '</span>' + badge(k) + '</a>').join('') + '</nav></div>';
+  enhanceTables();
   mount3d();
 }
 
