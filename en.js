@@ -1828,5 +1828,7 @@ window.EN = {
   "اعتماد العميل": "Client approval",
   "الموافقة": "Approval",
   "ما يحتاج": "Not needed",
-  "اعتماد المادة غير صالح لهذا المشروع": "That material approval doesn't belong to this project"
+  "اعتماد المادة غير صالح لهذا المشروع": "That material approval doesn't belong to this project",
+  "موافقة العميل على المواد قبل الشراء، مربوطة ببند BOQ أو خارج BOQ مع السبب.": "The client's approval of materials before purchase, linked to a BOQ item or marked outside the BOQ with the reason.",
+  "ما في اعتمادات مواد لهذا المشروع بعد.": "No material approvals for this project yet."
 };

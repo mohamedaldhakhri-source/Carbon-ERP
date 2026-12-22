@@ -476,7 +476,7 @@ function vProject(id) {
     (rs ? '<button type="button" class="kpi kbtn" data-act="tab" data-v="rec" title="تفاصيل المبالغ المستلمة"><span class="l">المستلم من العميل</span><span class="v">' + money(rs.received) + ' <small>ر.ع</small></span><span class="s">' + (rs.value > 0 ? Math.round(rs.received / rs.value * 100) + '% من القيمة' : 'آخر مبلغ ' + fd(rs.last)) + (rs.due > 0.0005 ? ' · باقي من الفواتير ' + money(rs.due) : '') + '</span></button>' : '') +
     '<div class="kpi"><span class="l">نسبة الإنجاز</span><span class="v">' + Math.round(pr) + '%</span><span class="s">الوقت المنقضي ' + Math.round(timePct(p)) + '%</span></div>' +
     '<div class="kpi' + (dl < 0 && p.status === 'active' ? ' alert' : '') + '"><span class="l">موعد التسليم</span><span class="v">' + fd(p.end) + '</span><span class="s">' + (ended(p) ? 'المشروع مغلق' : dl < 0 ? 'متأخر ' + (-dl) + ' يوم' : 'باقي ' + dl + ' يوم') + ' · البداية ' + fd(p.start) + '</span></div></div>';
-  const tabs = [['boq', 'بنود BOQ', p.boq.length], ['time', 'الجدول الزمني', planN(p)], ['req', 'طلبات المواد', reqs.length], ['pc', 'بيتي كاش', pcs.length], ['vo', 'Variation Orders', vos.length], ['docs', 'المستندات', S.docs.filter(x => x.pid === p.id).length + (p.cIdFile ? 1 : 0)]].concat(canSeeRec() ? [['rec', 'المبالغ المستلمة', S.cpay.filter(x => x.pid === p.id).length]] : []).concat(me.role === 'admin' ? [['log', 'السجل', '']] : []);
+  const tabs = [['boq', 'بنود BOQ', p.boq.length], ['time', 'الجدول الزمني', planN(p)], ['req', 'طلبات المواد', reqs.length], ['ma', 'اعتمادات المواد', S.mas.filter(a => a.pid === p.id).length], ['pc', 'بيتي كاش', pcs.length], ['vo', 'Variation Orders', vos.length], ['docs', 'المستندات', S.docs.filter(x => x.pid === p.id).length + (p.cIdFile ? 1 : 0)]].concat(canSeeRec() ? [['rec', 'المبالغ المستلمة', S.cpay.filter(x => x.pid === p.id).length]] : []).concat(me.role === 'admin' ? [['log', 'السجل', '']] : []);
   const showTime = planN(p) || isAdmin() || canDates(p) || (ui.ted && ui.ted.pid === p.id);
   if (!showTime && ui.tab === 'time') ui.tab = 'boq';
   h += '<div class="card" style="padding-top:4px"><div class="tabs" role="tablist">' + tabs.filter(t => t[0] !== 'time' || showTime).map(([k, l, n]) => '<button role="tab" data-act="tab" data-v="' + k + '" class="' + (ui.tab === k ? 'on' : '') + '">' + l + '<span class="c num">' + n + '</span>' + (k === 'time' && planN(p) && p.sched.status !== 'approved' ? '<span class="dot-w" title="بانتظار الاعتماد"></span>' : '') + '</button>').join('') + '</div><div style="padding-top:14px">';
@@ -509,6 +509,9 @@ function vProject(id) {
     }
   } else if (ui.tab === 'time') h += timeTab(p);
   else if (ui.tab === 'req') h += reqTable(reqs, false);
+  else if (ui.tab === 'ma') { const l = S.mas.filter(a => a.pid === p.id).slice().reverse();
+    h += '<div class="ch" style="margin-bottom:8px"><span class="muted small">موافقة العميل على المواد قبل الشراء، مربوطة ببند BOQ أو خارج BOQ مع السبب.</span><span class="actions"><button class="btn pri" data-act="newMa" data-v="' + p.id + '">+ اعتماد مادة جديد</button></span></div>' +
+      (l.length ? maTable(l, false) : '<div class="empty">ما في اعتمادات مواد لهذا المشروع بعد.</div>'); }
   else if (ui.tab === 'pc') h += pettyTable(pcs, false);
   else if (ui.tab === 'vo') h += voTab(p, vos) + (vos.length ? voTable(vos, false) : '<div class="empty">لا توجد Variation Orders لهذا المشروع.</div>') + '<p class="muted small">العمل الإضافي (خارج العقد) يحتاج مرفق موافقة الوزارة أو العميل، وبعدها ينعتمد ويُضاف لقيمة المشروع وميزانيته.</p>';
   else if (ui.tab === 'docs') h += docsTab(p);
@@ -1050,16 +1053,19 @@ function vApprovals() {
   h += '<div class="kpis k5">' + kpiC('check', 'k', 'كل الاعتمادات', list.length, '') + kpiC('check', 'g', 'معتمد', c('approved'), '') + kpiC('alert', 'y', 'معتمد مع ملاحظات', c('approved_notes'), '') + kpiC('alert', 'r', 'مرفوض', c('rejected'), '') + kpiC('proj', 'b', 'خارج BOQ', list.filter(a => a.out).length, '') + '</div>';
   h += '<div class="card"><div class="ch" style="margin-bottom:10px"><label class="fld" style="max-width:360px"><span>المشروع</span><select id="ma-filter"><option value="">كل المشاريع</option>' + S.projects.map(p => '<option value="' + p.id + '"' + (p.id === pid ? ' selected' : '') + '>' + esc(pName(p)) + '</option>').join('') + '</select></label></div>';
   if (!list.length) return h + '<div class="empty">ما في اعتمادات مواد بعد. اضغط "+ اعتماد مادة جديد" وارفق موافقة العميل.</div></div>';
-  h += '<div class="tbl"><table class="dt" data-name="material-approvals"><thead><tr><th class="srt">الرقم</th><th class="srt">المشروع</th><th class="srt">المادة</th><th>بند BOQ</th><th class="srt">قرار العميل</th><th class="srt">التاريخ</th><th>أضافه</th><th></th></tr></thead><tbody>' +
-    list.map(a => { const p = P(a.pid), b = a.boqId ? boqItem(a.boqId) : null, d = MA_DEC[a.dec] || MA_DEC.approved;
-      return '<tr><td class="small" dir="ltr">' + esc(a.no) + '</td><td><a href="#p-' + a.pid + '">' + esc(p ? pName(p) : '—') + '</a></td><td><b>' + esc(a.t) + '</b>' + (a.spec ? '<div class="small muted">' + esc(a.spec) + '</div>' : '') + '</td>' +
-        '<td>' + (a.out ? '<span class="pill p-acc">خارج BOQ</span><div class="small muted">' + esc(a.why || '') + '</div>' : b ? '<b class="small">' + esc(b.c) + '</b> <span class="small">' + esc(String(b.d || '').slice(0, 60)) + '</span>' : '<span class="muted small">' + esc(a.boq || '—') + '</span>') + '</td>' +
-        '<td><span class="pill ' + d[1] + '">' + d[0] + '</span>' + (a.notes ? '<div class="small muted">' + esc(a.notes) + '</div>' : '') + '</td><td>' + fd(a.date) + '</td><td class="small">' + esc(a.by) + '</td>' +
-        '<td><div class="actions">' + fileLink(a.file, 'موافقة العميل') + (me.role === 'admin' ? '<button class="x" data-act="adminDel" data-t="material_approvals" data-v="' + a.id + '" data-l="' + esc('الاعتماد ' + a.no) + '" title="حذف (مدير النظام)" aria-label="حذف">🗑</button>' : '') + '</div></td></tr>'; }).join('') + '</tbody></table></div></div>';
+  h += maTable(list, true) + '</div>';
   return h;
 }
-function newMaForm() {
-  const p = P(ui.maP) || curProject(); if (!p) return toast('لا توجد مشاريع جارية', true);
+function maTable(list, withP) {
+  return '<div class="tbl"><table class="dt" data-name="material-approvals"><thead><tr><th class="srt">الرقم</th>' + (withP ? '<th class="srt">المشروع</th>' : '') + '<th class="srt">المادة</th><th>بند BOQ</th><th class="srt">قرار العميل</th><th class="srt">التاريخ</th><th>أضافه</th><th></th></tr></thead><tbody>' +
+    list.map(a => { const p = P(a.pid), b = a.boqId ? boqItem(a.boqId) : null, d = MA_DEC[a.dec] || MA_DEC.approved;
+      return '<tr><td class="small" dir="ltr">' + esc(a.no) + '</td>' + (withP ? '<td><a href="#p-' + a.pid + '">' + esc(p ? pName(p) : '—') + '</a></td>' : '') + '<td><b>' + esc(a.t) + '</b>' + (a.spec ? '<div class="small muted">' + esc(a.spec) + '</div>' : '') + '</td>' +
+        '<td>' + (a.out ? '<span class="pill p-acc">خارج BOQ</span><div class="small muted">' + esc(a.why || '') + '</div>' : b ? '<b class="small">' + esc(b.c) + '</b> <span class="small">' + esc(String(b.d || '').slice(0, 60)) + '</span>' : '<span class="muted small">' + esc(a.boq || '—') + '</span>') + '</td>' +
+        '<td><span class="pill ' + d[1] + '">' + d[0] + '</span>' + (a.notes ? '<div class="small muted">' + esc(a.notes) + '</div>' : '') + '</td><td>' + fd(a.date) + '</td><td class="small">' + esc(a.by) + '</td>' +
+        '<td><div class="actions">' + fileLink(a.file, 'موافقة العميل') + (me.role === 'admin' ? '<button class="x" data-act="adminDel" data-t="material_approvals" data-v="' + a.id + '" data-l="' + esc('الاعتماد ' + a.no) + '" title="حذف (مدير النظام)" aria-label="حذف">🗑</button>' : '') + '</div></td></tr>'; }).join('') + '</tbody></table></div>';
+}
+function newMaForm(pid) {
+  const p = P(pid) || P(ui.maP) || curProject(); if (!p) return toast('لا توجد مشاريع جارية', true);
   modal('اعتماد مادة جديد', '<form class="f" data-form="ma"><div class="fr"><label class="fld"><span>المشروع</span><select id="ma-p">' + projOptions(p.id) + '</select></label><label class="fld"><span>تاريخ اعتماد العميل</span><input id="ma-date" type="date" value="' + iso(today) + '" required></label></div>' +
     '<div class="fr"><label class="fld"><span>المادة</span><input id="ma-t" required placeholder="مثال: بلاط بورسلان 60×60"></label><label class="fld"><span>المواصفات / الماركة / المورّد (اختياري)</span><input id="ma-spec" placeholder="مثال: RAK Ceramics، لون رمادي فاتح"></label></div>' +
     '<label class="mfa-rem"><input type="checkbox" id="ma-out"> المادة خارج BOQ</label>' +
@@ -1763,7 +1769,7 @@ const A = {
   lang: () => window.setLang(window.LANG === 'en' ? 'ar' : 'en'),
   logout: async () => { try { await sb.rpc('log_event', { p_action: 'logout' }); } catch (e) { } await sb.auth.signOut(); },
   reloadPage: () => location.reload(),
-  newMa: () => newMaForm(),
+  newMa: d => newMaForm(d.v),
   newReq: d => newReqForm(d.p), newPetty: d => newPettyForm(d.p), newVO: d => newVOForm(d.p), projStatus: d => projStatusForm(d.p),
   close: closeModal, closeOv: (d, el, e) => { if (e.target === el) closeModal(); },
   file: d => openFile(d.v),
@@ -1948,7 +1954,7 @@ document.addEventListener('submit', async e => {
       if (!fileOf('ma-f')) return toast('ارفق موافقة العميل', true);
       const path = await upload(fileOf('ma-f'), 'material-approvals'); if (!path) return;
       const r = await run(sb.from('material_approvals').insert({ project_id: v('ma-p'), title: v('ma-t').trim(), spec: v('ma-spec').trim() || null, boq_item_id: out ? null : v('ma-b'), outside_boq: out, outside_reason: out ? v('ma-why').trim() : null, client_ok_path: path, decision: v('ma-dec'), client_notes: v('ma-notes').trim() || null, approved_on: v('ma-date'), created_by: me.id }).select().single());
-      closeModal(); ui.maP = r.project_id; location.hash = 'approvals'; await refresh(); toast('انحفظ الاعتماد ' + r.no);
+      closeModal(); if (!location.hash.startsWith('#p-')) { ui.maP = r.project_id; location.hash = 'approvals'; } await refresh(); toast('انحفظ الاعتماد ' + r.no);
     } else if (kind === 'req') {
       const pr = isProc();
       const items = [...f.querySelectorAll('#nr-lines .line')].map(l => Object.assign({ description: l.querySelector('.l-d').value.trim(), qty: +l.querySelector('.l-q').value, unit: '' }, pr ? { unit_price: +l.querySelector('.l-p').value } : {})).filter(i => i.description);
