@@ -720,3 +720,4 @@ th.asc::after{content:"â†‘";opacity:1;color:var(--ink)}th.desc::after{content:"â
 .mfa-rem input{width:auto;flex:none;margin:0;accent-color:var(--char)}
 .btn.lg-go{display:inline-flex;align-items:center;justify-content:center}
 .lg .lg-act{align-items:center}
+table.perm tr.hl td{background:#FFF8DB}

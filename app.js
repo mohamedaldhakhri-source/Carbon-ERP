@@ -80,8 +80,11 @@ const daysBetween = (a, b) => Math.round((b - a) / 864e5);
 const langBtn = cls => '<button type="button" class="linkbtn small notr ' + (cls || '') + '" data-act="lang" title="' + (window.LANG === 'en' ? 'عربي' : 'English') + '">' + (window.LANG === 'en' ? 'عربي' : 'English') + '</button>';
 const P = id => S.projects.find(p => p.id === id) || S.pending.find(p => p.id === id);
 // What each role may do comes from role_perms, edited by the system admin on #perms. The admin may do everything.
-const can = k => !!me && (me.role === 'admin' || (S.perms[k] || []).includes(me.role));
-const stepOn = k => (S.perms[k] || []).length > 0;
+// A person can also be given a permission, or have one taken away, on top of their role (user_perms).
+const roleCan = (u, k) => (S.perms[k] || []).includes(u.role);
+const userCan = (u, k) => { if (!u) return false; if (u.role === 'admin') return true; const o = ((S.uperm || {})[u.id] || {})[k]; return o != null ? o : roleCan(u, k); };
+const can = k => !!me && userCan(me, k);
+const stepOn = k => (S.perms[k] || []).length > 0 || S.profiles.some(u => u.role !== 'pending' && ((S.uperm || {})[u.id] || {})[k] === true);
 const permWho = k => (S.perms[k] || []).map(r => ROLES[r]).join(' أو ') || ROLES.admin;
 const canNewProject = () => can('proj.create') || can('proj.request');
 const DOCK = { contract: 'العقد', boq: 'جدول الكميات BOQ', cad: 'مخطط معماري (AutoCAD)', municipality: 'مخطط معتمد من البلدية', drawing: 'مخططات أخرى', model3d: 'نموذج 3D (IFC / GLB / DXF)', ministry: 'موافقة الوزارة / العميل', other: 'مستند آخر' };
@@ -172,8 +175,7 @@ function stageInfo(r) {
 /* ---------- who has a request now, and since when ---------- */
 // the people who hold a permission (heads and site engineers only for their departments); nobody → the system admin
 function holders(perm, dept) {
-  const rs = S.perms[perm] || [];
-  let l = S.profiles.filter(u => rs.includes(u.role) && (!dept || !['head', 'site'].includes(u.role) || !myDepts(u).length || myDepts(u).includes(dept)));
+  let l = S.profiles.filter(u => u.role !== 'admin' && u.role !== 'pending' && userCan(u, perm) && (!dept || !['head', 'site'].includes(u.role) || !myDepts(u).length || myDepts(u).includes(dept)));
   if (!l.length) l = S.profiles.filter(u => u.role === 'admin');
   return l;
 }
@@ -262,10 +264,11 @@ async function loadAll() {
   const q = t => sb.from(t).select('*');
   const res = await Promise.all([q('projects').order('created_at'), q('boq_sections').order('sort'), q('boq_items').order('sort'), q('tasks').order('sort'),
     q('material_requests').order('created_at'), q('request_items'), q('quotes').order('created_at'), q('request_history').order('created_at'),
-    q('petty_cash').order('created_at'), q('variations').order('created_at'), q('profiles').order('created_at'), sb.from('project_docs').select('id,project_id,kind,title,path,uploaded_by,created_at').order('created_at'), q('suppliers').order('name'), q('client_invoices').order('invoice_date'), q('client_payments').order('received_on'), q('role_perms')]);
+    q('petty_cash').order('created_at'), q('variations').order('created_at'), q('profiles').order('created_at'), sb.from('project_docs').select('id,project_id,kind,title,path,uploaded_by,created_at').order('created_at'), q('suppliers').order('name'), q('client_invoices').order('invoice_date'), q('client_payments').order('received_on'), q('role_perms'), q('user_perms')]);
   const bad = res.find(r => r.error); if (bad) throw bad.error; S.loadedAt = Date.now();
-  const [pr, secs, items, tasks, reqs, ritems, quotes, hist, petty, vars, profs, docs, sups, cinv, cpay, perms] = res.map(r => r.data);
+  const [pr, secs, items, tasks, reqs, ritems, quotes, hist, petty, vars, profs, docs, sups, cinv, cpay, perms, uperms] = res.map(r => r.data);
   S.perms = {}; (perms || []).forEach(x => { (S.perms[x.perm] = S.perms[x.perm] || []).push(x.role); });
+  S.uperm = {}; (uperms || []).forEach(x => { if (x.allow != null) (S.uperm[x.user_id] = S.uperm[x.user_id] || {})[x.perm] = x.allow; });
   S.cinv = (cinv || []).map(x => ({ id: x.id, pid: x.project_id, no: x.invoice_no, date: x.invoice_date, amt: +x.amount, desc: x.work_desc, pct: x.work_pct == null ? null : +x.work_pct, file: x.file_path, byId: x.created_by }));
   S.cpay = (cpay || []).map(x => ({ id: x.id, pid: x.project_id, inv: x.invoice_id, amt: +x.amount, date: x.received_on, method: x.method, ref: x.reference, note: x.note, file: x.file_path, byId: x.created_by }));
   S.suppliers = (sups || []).map(x => ({ id: x.id, name: x.name, cr: x.cr_no, crPath: x.cr_path, act: x.activity, contact: x.contact_name, phone: x.phone, email: x.email, addr: x.address, bank: x.bank_name, accName: x.account_name, acc: x.bank_account, iban: x.iban, notes: x.notes, active: x.active }));
@@ -357,6 +360,7 @@ function views() {
   if (h === 'inbox') return vInbox();
   if (h === 'users') return vUsers();
   if (h === 'perms') return vPerms();
+  if (h.startsWith('uperm-')) return vUserPerms(h.slice(6));
   if (h === 'mine') return vMine();
   if (h === 'log') return vLog();
   return vDash();
@@ -1003,7 +1007,7 @@ const PERM_ROLES = ['owner', 'gm', 'head', 'site', 'procurement', 'qs', 'finance
 function vPerms() {
   if (me.role !== 'admin') return '<div class="empty">الصلاحيات لمدير النظام فقط.</div>';
   const KN = { any: 'يكفي واحد', all: 'لازم الكل يوافقون', step: 'خطوة' };
-  let h = '<div class="head"><div class="t"><h1>الصلاحيات</h1><span class="muted">حدد لكل دور شو يقدر يسوي في البرنامج. التغيير يشتغل على طول لكل المستخدمين. مدير النظام يقدر يسوي كل شي دايماً.</span></div></div>';
+  let h = '<div class="head"><div class="t"><h1>الصلاحيات</h1><span class="muted">حدد لكل دور شو يقدر يسوي في البرنامج. التغيير يشتغل على طول لكل المستخدمين. مدير النظام يقدر يسوي كل شي دايماً.</span><span class="muted small">تبغى تعطي شخص واحد صلاحية زيادة أو تشيلها منه؟ من صفحة المستخدمين اضغط "الصلاحيات" جنب اسمه.</span></div></div>';
   h += '<div class="card"><p class="muted small" style="margin-top:0">• <b>يكفي واحد</b>: أي دور محدد يقدر يعتمد لحاله. • <b>لازم الكل يوافقون</b>: كل دور محدد لازم يوافق. • <b>خطوة</b>: إذا ما حددت أي دور، الخطوة تنشال من مسار الطلب.</p>';
   PERMS.forEach(([g, list]) => {
     h += '<h2 style="margin:18px 0 8px">' + g + '</h2><div class="tbl"><table class="perm"><thead><tr><th>الصلاحية</th>' + PERM_ROLES.map(r => '<th class="c">' + ROLES[r] + '</th>').join('') + '<th class="c">' + ROLES.admin + '</th></tr></thead><tbody>' +
@@ -1013,6 +1017,26 @@ function vPerms() {
           '<td class="c"><input type="checkbox" checked disabled aria-label="مدير النظام"></td></tr>'; }).join('') + '</tbody></table></div>';
   });
   return h + '</div>';
+}
+// One person's permissions: each one follows the role, or is allowed / taken away for this person only.
+function vUserPerms(id) {
+  if (me.role !== 'admin') return '<div class="empty">الصلاحيات لمدير النظام فقط.</div>';
+  const u = S.profiles.find(x => x.id === id);
+  if (!u) return '<div class="empty">المستخدم غير موجود.</div>';
+  const o = (S.uperm || {})[u.id] || {};
+  let h = '<div class="head"><div class="t"><a class="muted small" href="#users">← المستخدمين</a><h1>صلاحيات ' + esc(u.full_name) + '</h1><span class="muted">' + (ROLES[u.role] || '') + '</span><span class="muted">اللي تختاره هنا يخص هذا الشخص فقط، وباقي اللي بنفس الدور ما يتأثرون.</span></div></div>';
+  if (u.role === 'admin') return h + '<div class="card"><p class="muted">مدير النظام يقدر يسوي كل شي دايماً.</p></div>';
+  h += '<div class="card"><p class="muted small" style="margin-top:0"><b>حسب الدور</b> <span>ياخذ صلاحية دوره.</span> · <b>سماح</b> <span>يعطيه الصلاحية حتى لو دوره ما عنده.</span> · <b>منع</b> <span>يشيلها منه حتى لو دوره عنده.</span></p>';
+  PERMS.forEach(([g, list]) => {
+    const rows = list.filter(([k]) => k !== 'boq.approve');
+    if (!rows.length) return;
+    h += '<h2 style="margin:18px 0 8px">' + g + '</h2><div class="tbl"><table class="perm"><thead><tr><th>الصلاحية</th><th class="c">دوره</th><th class="c">لهذا الشخص</th><th class="c">النتيجة</th></tr></thead><tbody>' +
+      rows.map(([k, l]) => { const st = o[k] === true ? 'allow' : o[k] === false ? 'deny' : 'role', rc = roleCan(u, k), fin = userCan(u, k);
+        return '<tr' + (st !== 'role' ? ' class="hl"' : '') + '><td><b>' + l + '</b></td><td class="c">' + (rc ? '<span class="pill p-ok">عنده</span>' : '<span class="pill p-idle">ما عنده</span>') + '</td>' +
+          '<td class="c"><select data-uperm="' + k + '" data-user="' + u.id + '" aria-label="' + esc(l) + '"><option value="role"' + (st === 'role' ? ' selected' : '') + '>حسب الدور</option><option value="allow"' + (st === 'allow' ? ' selected' : '') + '>سماح</option><option value="deny"' + (st === 'deny' ? ' selected' : '') + '>منع</option></select></td>' +
+          '<td class="c">' + (fin ? '<span class="pill p-ok">يقدر</span>' : '<span class="pill p-bad">ما يقدر</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  });
+  return h + '<p class="hint">موافقة البنود المضافة للـ BOQ تبقى حسب الدور، لأن كل دور محدد لازم يوافق.</p></div>';
 }
 /* ---------- my requests: everything I sent, where it is and with whom ---------- */
 function vMine() {
@@ -1153,8 +1177,8 @@ function vUsers() {
     '<div class="fld"><span>الأقسام اللي يمسكها (تقدر تختار أكثر من قسم)</span>' + '<div id="nu-dwrap">' + deptChecks('nu-dept', [], 'site') + '</div>' + '</div><div class="fr"><div class="fld" style="justify-content:flex-end"><button class="btn pri" type="submit">إضافة الموظف</button></div></div>' +
     '<span class="hint">أعطِ الموظف اسم المستخدم وكلمة المرور، ويقدر يدخل مباشرة. رئيس القسم يعتمد طلبات أقسامه فقط، واتركه بدون أقسام إذا يعتمد كل الأقسام.</span></form></div>';
   h += '<div class="card"><div class="tbl"><table class="dt" data-name="users"><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الدور الوظيفي</th><th>الأقسام</th><th></th></tr></thead><tbody>' +
-    S.profiles.map(u => '<tr><td><b>' + esc(u.full_name) + '</b>' + (u.role === 'pending' ? ' <span class="pill p-idle">موقوف</span>' : '') + '</td><td><input id="un-' + u.id + '" class="uname" value="' + esc(u.username || '') + '" dir="ltr" aria-label="اسم المستخدم" autocapitalize="none" spellcheck="false">' + (u.email ? '<div class="small muted" dir="ltr">' + esc(u.email) + '</div>' : '') + '</td><td><select id="ur-' + u.id + '" aria-label="الدور الوظيفي"' + (u.id === me.id ? ' disabled' : '') + '>' + roleOpts(u.role) + '</select></td><td>' + deptChecks('ud-' + u.id, myDepts(u), u.role) + '</td><td><div class="actions"><button class="btn sm" data-act="saveUser" data-v="' + u.id + '">حفظ</button>' +
-      (sysAdmin ? '<button class="btn sm" data-act="resetPass" data-v="' + u.id + '">كلمة مرور جديدة</button><button class="btn sm" data-act="resetMfa" data-v="' + u.id + '">إعادة ضبط التحقق</button>' + (u.id !== me.id ? '<button class="btn sm bad" data-act="delUser" data-v="' + u.id + '">حذف</button>' : '') : '') + '</div></td></tr>').join('') + '</tbody></table></div></div>';
+    S.profiles.map(u => '<tr><td><b>' + esc(u.full_name) + '</b>' + (u.role === 'pending' ? ' <span class="pill p-idle">موقوف</span>' : '') + (Object.keys((S.uperm || {})[u.id] || {}).length ? '<div><span class="pill p-acc">صلاحيات خاصة: ' + Object.keys(S.uperm[u.id]).length + '</span></div>' : '') + '</td><td><input id="un-' + u.id + '" class="uname" value="' + esc(u.username || '') + '" dir="ltr" aria-label="اسم المستخدم" autocapitalize="none" spellcheck="false">' + (u.email ? '<div class="small muted" dir="ltr">' + esc(u.email) + '</div>' : '') + '</td><td><select id="ur-' + u.id + '" aria-label="الدور الوظيفي"' + (u.id === me.id ? ' disabled' : '') + '>' + roleOpts(u.role) + '</select></td><td>' + deptChecks('ud-' + u.id, myDepts(u), u.role) + '</td><td><div class="actions"><button class="btn sm" data-act="saveUser" data-v="' + u.id + '">حفظ</button>' +
+      (sysAdmin ? '<button class="btn sm" data-act="resetPass" data-v="' + u.id + '">كلمة مرور جديدة</button><a class="btn sm" href="#uperm-' + u.id + '">الصلاحيات</a><button class="btn sm" data-act="resetMfa" data-v="' + u.id + '">إعادة ضبط التحقق</button>' + (u.id !== me.id ? '<button class="btn sm bad" data-act="delUser" data-v="' + u.id + '">حذف</button>' : '') : '') + '</div></td></tr>').join('') + '</tbody></table></div></div>';
   return h;
 }
 function npState() {
@@ -1774,6 +1798,7 @@ document.addEventListener('change', async e => {
   if (e.target.id === 'exp-p') { ui.expP = e.target.value; render(); return; }
   if (e.target.id === 'sup-q') { ui.supQ = e.target.value; render(); return; }
   const t = e.target;
+  if (t.dataset.uperm) { t.disabled = true; try { await run(sb.rpc('set_user_perm', { p_user: t.dataset.user, p_perm: t.dataset.uperm, p_allow: t.value === 'role' ? null : t.value === 'allow' }), 'انحفظت الصلاحية'); } catch (x) { } t.disabled = false; refresh(); return; }
   if (t.dataset.perm) { t.disabled = true; try { await run(sb.rpc('set_role_perm', { p_perm: t.dataset.perm, p_role: t.dataset.role, p_on: t.checked }), 'انحفظت الصلاحية'); } catch (x) { t.checked = !t.checked; } t.disabled = false; refresh(); return; }
   if (t.dataset.payinv) { if (t.value) { try { await run(sb.from('client_payments').update({ invoice_id: t.value }).eq('id', t.dataset.payinv), 'انربط المبلغ بالفاتورة'); } catch (x) { } refresh(); } return; }
   if (t.dataset.prog) { try { await run(sb.rpc('set_progress', { p_item: t.dataset.prog, p_progress: Math.round(+t.value || 0) }), 'تم تحديث الإنجاز'); } catch (x) { } refresh(); return; }
