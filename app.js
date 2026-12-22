@@ -302,12 +302,12 @@ function vAuth() {
   const pass = ui.lgStep === 'pass' && ui.lgEmail;
   const body = !pass
     ? '<h1>تسجيل الدخول</h1><p class="lg-sub">للمتابعة إلى نظام كربون للمشاريع</p>' + (ui.authErr ? '<div class="lg-err">' + esc(ui.authErr) + '</div>' : '') +
-      '<form class="f" data-form="lgnext"><input id="a-email" class="lg-line" type="email" required autocomplete="username" dir="ltr" placeholder="البريد الإلكتروني" value="' + esc(ui.lgEmail || '') + '" autofocus>' +
+      '<form class="f" data-form="lgnext"><input id="a-email" class="lg-line" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" placeholder="اسم المستخدم" value="' + esc(ui.lgEmail || '') + '" autofocus>' +
       '<p class="lg-help">ما عندك حساب؟ مدير النظام يضيفك.</p>' +
       '<div class="lg-act"><button class="btn pri lg-go" type="submit">التالي</button></div></form>'
     : '<button type="button" class="lg-who" data-act="lgBack"><span aria-hidden="true">←</span><bdi dir="ltr">' + esc(ui.lgEmail) + '</bdi></button>' +
       '<h1>أدخل كلمة المرور</h1>' + (ui.authErr ? '<div class="lg-err">' + esc(ui.authErr) + '</div>' : '') +
-      '<form class="f" data-form="login"><input id="a-email" type="email" autocomplete="username" value="' + esc(ui.lgEmail) + '" hidden>' +
+      '<form class="f" data-form="login"><input id="a-email" type="text" autocomplete="username" value="' + esc(ui.lgEmail) + '" hidden>' +
       '<span class="lg-pw"><input id="a-pass" class="lg-line" type="password" required minlength="6" autocomplete="current-password" dir="ltr" placeholder="كلمة المرور" autofocus>' +
       '<button type="button" class="lg-eye" data-act="togglePass" title="إظهار كلمة المرور">' + ico('M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z') + '</button></span>' +
       '<p class="lg-help">نسيت كلمة المرور؟ تواصل مع مدير النظام.</p>' +
@@ -315,6 +315,23 @@ function vAuth() {
   return '<div class="lg"><div class="lg-bg" aria-hidden="true"></div>' +
     '<main class="lg-card"><div class="lg-brand"><img src="assets/mark.svg" alt=""><span class="notr">CARBON<small>ENGINEERING DESIGN</small></span></div>' + body + '</main>' +
     '<footer class="lg-ft"><span>© ' + new Date().getFullYear() + ' Carbon Engineering Design</span><span class="lg-dot">·</span><span>مسقط، سلطنة عُمان</span><span class="lg-sp"></span>' + langBtn() + '</footer></div>';
+}
+// Second sign-in step: set up an authenticator app once, then enter its 6-digit code.
+function vMfa() {
+  const m = ui.mfa, enroll = m.mode === 'enroll';
+  const body = (enroll
+    ? '<h1>فعّل التحقق بخطوتين</h1><p class="lg-sub">امسح الرمز بتطبيق المصادقة في جوالك (Google Authenticator أو Microsoft Authenticator)، وبعدها اكتب الرمز اللي يطلع لك.</p>' +
+      '<div class="mfa-qr"><img src="' + esc(m.qr) + '" alt="QR"></div>' +
+      '<p class="lg-help">ما تقدر تمسح؟ أدخل هذا المفتاح في التطبيق: <bdi class="mfa-key notr" dir="ltr">' + esc(m.secret) + '</bdi></p>'
+    : '<h1>التحقق بخطوتين</h1><p class="lg-sub">اكتب الرمز المكوّن من 6 أرقام من تطبيق المصادقة في جوالك.</p>') +
+    (m.err ? '<div class="lg-err">' + esc(m.err) + '</div>' : '') +
+    '<form class="f" data-form="mfa"><input id="mfa-code" class="lg-line mfa-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required dir="ltr" placeholder="000000" autofocus>' +
+    '<label class="mfa-rem"><input type="checkbox" id="mfa-rem" checked> تذكّر هذا الجهاز لمدة 30 يوم</label>' +
+    '<div class="lg-act"><button type="button" class="btn" data-act="logout">خروج</button><button class="btn pri lg-go" type="submit">تحقق</button></div></form>' +
+    '<p class="lg-help">ضاع جوالك؟ تواصل مع مدير النظام يعيد ضبط التحقق لحسابك.</p>';
+  return '<div class="lg"><div class="lg-bg" aria-hidden="true"></div>' +
+    '<main class="lg-card"><div class="lg-brand"><img src="assets/mark.svg" alt=""><span class="notr">CARBON<small>ENGINEERING DESIGN</small></span></div>' + body + '</main>' +
+    '<footer class="lg-ft"><span>© ' + new Date().getFullYear() + ' Carbon Engineering Design</span><span class="lg-sp"></span>' + langBtn() + '</footer></div>';
 }
 function vPending() {
   return '<div class="auth"><div class="box">' + LOGO + '<div class="inner"><h1>حسابك بانتظار التفعيل</h1><p class="muted">أهلاً ' + esc(me.full_name) + '. يحتاج مدير النظام يفعّل حسابك ويحدد دورك وقسمك. بعدها حدّث الصفحة.</p><div class="actions"><button class="btn pri" data-act="reloadPage">تحديث</button><button class="btn" data-act="logout">خروج</button> ' + langBtn() + '</div></div></div></div>';
@@ -1130,13 +1147,14 @@ function vUsers() {
   const roleOpts = sel => Object.entries(ROLES).filter(([k]) => k !== 'pending' || sel === 'pending').map(([k, l]) => '<option value="' + k + '"' + (sel === k ? ' selected' : '') + '>' + (k === 'pending' ? 'موقوف' : l) + '</option>').join('');
   // Several departments per person: ticked boxes; none ticked = all departments.
   let h = '<div class="head"><div class="t"><h1>المستخدمين</h1><span class="muted">' + S.profiles.length + ' مستخدم</span></div></div>';
-  if (sysAdmin) h += '<div class="card"><h2>إضافة موظف</h2><form class="f" data-form="newUser"><div class="fr"><label class="fld"><span>الاسم الكامل</span><input id="nu-name" required></label><label class="fld"><span>البريد الإلكتروني (للدخول)</span><input id="nu-email" type="email" required dir="ltr"></label></div>' +
-    '<div class="fr"><label class="fld"><span>كلمة المرور</span><input id="nu-pass" type="text" required minlength="6" dir="ltr" autocomplete="off"></label><label class="fld"><span>الدور</span><select id="nu-role" required>' + roleOpts('site') + '</select></label></div>' +
+  if (sysAdmin) h += '<div class="card"><h2>إضافة موظف</h2><form class="f" data-form="newUser"><div class="fr"><label class="fld"><span>الاسم الكامل</span><input id="nu-name" required></label><label class="fld"><span>اسم المستخدم (للدخول)</span><input id="nu-user" required pattern="[A-Za-z0-9._\-]{3,30}" title="3 إلى 30 حرف إنجليزي أو رقم بدون مسافات" dir="ltr" autocapitalize="none" spellcheck="false" autocomplete="off"></label></div>' +
+    '<div class="fr"><label class="fld"><span>البريد الإلكتروني (اختياري)</span><input id="nu-email" type="email" dir="ltr"></label>' +
+    '<label class="fld"><span>كلمة المرور</span><input id="nu-pass" type="text" required minlength="6" dir="ltr" autocomplete="off"></label></div><div class="fr"><label class="fld"><span>الدور الوظيفي</span><select id="nu-role" required>' + roleOpts('site') + '</select></label></div>' +
     '<div class="fld"><span>الأقسام اللي يمسكها (تقدر تختار أكثر من قسم)</span>' + '<div id="nu-dwrap">' + deptChecks('nu-dept', [], 'site') + '</div>' + '</div><div class="fr"><div class="fld" style="justify-content:flex-end"><button class="btn pri" type="submit">إضافة الموظف</button></div></div>' +
-    '<span class="hint">أعطِ الموظف بريده وكلمة المرور، ويقدر يدخل مباشرة. رئيس القسم يعتمد طلبات أقسامه فقط، واتركه بدون أقسام إذا يعتمد كل الأقسام.</span></form></div>';
-  h += '<div class="card"><div class="tbl"><table class="dt" data-name="users"><thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th>الأقسام</th><th></th></tr></thead><tbody>' +
-    S.profiles.map(u => '<tr><td><b>' + esc(u.full_name) + '</b>' + (u.role === 'pending' ? ' <span class="pill p-idle">موقوف</span>' : '') + '</td><td class="small" dir="ltr" style="text-align:end">' + esc(u.email) + '</td><td><select id="ur-' + u.id + '" aria-label="الدور"' + (u.id === me.id ? ' disabled' : '') + '>' + roleOpts(u.role) + '</select></td><td>' + deptChecks('ud-' + u.id, myDepts(u), u.role) + '</td><td><div class="actions"><button class="btn sm" data-act="saveUser" data-v="' + u.id + '">حفظ</button>' +
-      (sysAdmin ? '<button class="btn sm" data-act="resetPass" data-v="' + u.id + '">كلمة مرور جديدة</button>' + (u.id !== me.id ? '<button class="btn sm bad" data-act="delUser" data-v="' + u.id + '">حذف</button>' : '') : '') + '</div></td></tr>').join('') + '</tbody></table></div></div>';
+    '<span class="hint">أعطِ الموظف اسم المستخدم وكلمة المرور، ويقدر يدخل مباشرة. رئيس القسم يعتمد طلبات أقسامه فقط، واتركه بدون أقسام إذا يعتمد كل الأقسام.</span></form></div>';
+  h += '<div class="card"><div class="tbl"><table class="dt" data-name="users"><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الدور الوظيفي</th><th>الأقسام</th><th></th></tr></thead><tbody>' +
+    S.profiles.map(u => '<tr><td><b>' + esc(u.full_name) + '</b>' + (u.role === 'pending' ? ' <span class="pill p-idle">موقوف</span>' : '') + '</td><td><input id="un-' + u.id + '" class="uname" value="' + esc(u.username || '') + '" dir="ltr" aria-label="اسم المستخدم" autocapitalize="none" spellcheck="false">' + (u.email ? '<div class="small muted" dir="ltr">' + esc(u.email) + '</div>' : '') + '</td><td><select id="ur-' + u.id + '" aria-label="الدور الوظيفي"' + (u.id === me.id ? ' disabled' : '') + '>' + roleOpts(u.role) + '</select></td><td>' + deptChecks('ud-' + u.id, myDepts(u), u.role) + '</td><td><div class="actions"><button class="btn sm" data-act="saveUser" data-v="' + u.id + '">حفظ</button>' +
+      (sysAdmin ? '<button class="btn sm" data-act="resetPass" data-v="' + u.id + '">كلمة مرور جديدة</button><button class="btn sm" data-act="resetMfa" data-v="' + u.id + '">إعادة ضبط التحقق</button>' + (u.id !== me.id ? '<button class="btn sm bad" data-act="delUser" data-v="' + u.id + '">حذف</button>' : '') : '') + '</div></td></tr>').join('') + '</tbody></table></div></div>';
   return h;
 }
 function npState() {
@@ -1725,7 +1743,14 @@ const A = {
   delUser: d => { const u = S.profiles.find(x => x.id === d.v); modal('حذف ' + u.full_name, '<p>بيتم حذف حساب <b>' + esc(u.full_name) + '</b> نهائياً وما يقدر يدخل النظام. إذا عنده طلبات مسجلة، الأفضل توقف حسابه بتغيير دوره إلى "موقوف" بدل الحذف.</p><div class="actions"><button class="btn bad" data-act="delUserGo" data-v="' + u.id + '">حذف نهائي</button><button class="btn" data-act="close">إلغاء</button></div>'); },
   delUserGo: async d => { if (await callFn({ action: 'delete', id: d.v }, 'تم حذف الحساب')) { closeModal(); refresh(); } },
   ...A2,
-  saveUser: async d => { const ds = checkedDepts('ud-' + d.v); if (!ds) { toast('اختر قسم واحد على الأقل أو الكل', true); return; } await run(sb.rpc('set_user_role', { p_user: d.v, p_role: document.getElementById('ur-' + d.v).value, p_dept: ds[0] || '' })); await run(sb.rpc('set_user_depts', { p_user: d.v, p_depts: ds }), 'تم الحفظ'); refresh(); },
+  resetMfa: async d => {
+    const u = S.profiles.find(x => x.id === d.v) || {};
+    if (!confirm('إعادة ضبط التحقق بخطوتين لـ ' + (u.full_name || '') + '؟ بيطلب منه يربط تطبيق المصادقة من جديد عند الدخول الجاي.')) return;
+    await callFn({ action: 'resetMfa', id: d.v }, 'تمت إعادة ضبط التحقق');
+  },
+  saveUser: async d => { const ds = checkedDepts('ud-' + d.v); if (!ds) { toast('اختر قسم واحد على الأقل أو الكل', true); return; }
+    const un = (document.getElementById('un-' + d.v) || {}).value; const cur = (S.profiles.find(x => x.id === d.v) || {}).username || '';
+    if (un != null && un.trim().toLowerCase() !== cur) { await run(sb.rpc('set_username', { p_user: d.v, p_username: un })); } await run(sb.rpc('set_user_role', { p_user: d.v, p_role: document.getElementById('ur-' + d.v).value, p_dept: ds[0] || '' })); await run(sb.rpc('set_user_depts', { p_user: d.v, p_depts: ds }), 'تم الحفظ'); refresh(); },
   pcInv: d => { const c = S.petty.find(x => x.id === d.v); modal('إرفاق فاتورة ' + c.no, '<form class="f" data-form="pcInv" data-v="' + c.id + '"><p class="muted">' + esc(c.d) + ' · ' + moneyRaw(c.amt) + ' ر.ع</p><label class="fld"><span>الفاتورة (صورة أو PDF)</span><input id="pi-f" type="file" accept="image/*,.pdf" required></label><div class="actions"><button class="btn pri" type="submit">إرفاق</button></div></form>'); }
 };
 document.addEventListener('click', e => {
@@ -1787,17 +1812,33 @@ document.addEventListener('submit', async e => {
   try {
     const kind = f.dataset.form;
     if (kind === 'lgnext') { ui.lgEmail = v('a-email').trim(); ui.lgStep = 'pass'; ui.authErr = ''; render(); setTimeout(() => { const p = document.getElementById('a-pass'); if (p) p.focus(); }, 30); }
+    else if (kind === 'mfa') {
+      const m = ui.mfa, code = v('mfa-code').trim(), rem = document.getElementById('mfa-rem').checked;
+      const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: m.factorId, code });
+      if (error) { m.err = /invalid|expired/i.test(error.message) ? 'الرمز غير صحيح أو انتهت صلاحيته. جرّب الرمز الجديد.' : error.message; render(); return; }
+      if (rem) {
+        const a = new Uint8Array(32); crypto.getRandomValues(a);
+        const tok = [...a].map(b => b.toString(16).padStart(2, '0')).join('');
+        try { await run(sb.rpc('mfa_remember', { p_token: tok })); localStorage.setItem('mfa-dev-' + session.user.id, tok); } catch (e) { }
+      }
+      const { data: s2 } = await sb.auth.getSession();
+      boot(s2.session);
+    }
     else if (kind === 'login') {
-      const { error } = await sb.auth.signInWithPassword({ email: v('a-email').trim(), password: v('a-pass') });
+      // Sign in by username; an email still works for accounts that have one.
+      const id = v('a-email').trim();
+      let email = id;
+      if (!id.includes('@')) { const r = await sb.rpc('login_email', { p_username: id }); email = r.data || ''; }
+      const { error } = await sb.auth.signInWithPassword({ email, password: v('a-pass') });
       if (!error) ui.justLoggedIn = true;
-      if (error) { ui.authErr = error.message === 'Invalid login credentials' ? 'البريد أو كلمة المرور غير صحيحة' : error.message === 'Email not confirmed' ? 'أكّد بريدك من الرسالة اللي وصلتك أولاً' : error.message; render(); }
+      if (error) { ui.authErr = error.message === 'Invalid login credentials' ? 'اسم المستخدم أو كلمة المرور غير صحيحة' : error.message === 'Email not confirmed' ? 'أكّد بريدك من الرسالة اللي وصلتك أولاً' : error.message; render(); }
     } else if (kind === 'signup') {
       const { data, error } = await sb.auth.signUp({ email: v('a-email').trim(), password: v('a-pass'), options: { data: { full_name: v('a-name').trim() }, emailRedirectTo: location.origin + location.pathname } });
       if (error) { ui.authErr = error.message; render(); }
       else if (!data.session) { ui.authMode = 'login'; ui.authErr = ''; render(); toast('أرسلنا رسالة تأكيد لبريدك. أكّده ثم سجّل دخول.'); }
     } else if (kind === 'newUser') {
       const ds = checkedDepts('nu-dept'); if (!ds) { toast('اختر قسم واحد على الأقل أو الكل', true); return; }
-      const res = await callFn({ action: 'create', full_name: v('nu-name'), email: v('nu-email'), password: v('nu-pass'), role: v('nu-role'), dept: ds[0] || '' }, 'أُضيف الموظف ويقدر يدخل الحين');
+      const res = await callFn({ action: 'create', full_name: v('nu-name'), username: v('nu-user').trim().toLowerCase(), email: v('nu-email').trim(), password: v('nu-pass'), role: v('nu-role'), dept: ds[0] || '' }, 'أُضيف الموظف ويقدر يدخل الحين');
       if (res) { if (res.id && (ds.length > 1 || !ds.length)) await run(sb.rpc('set_user_depts', { p_user: res.id, p_depts: ds })); f.reset(); refresh(); }
     } else if (kind === 'secRename') {
       await run(sb.rpc('rename_section', { p_project: f.dataset.p, p_code: f.dataset.v, p_name: v('sr-n') }), 'تم تعديل اسم القسم'); closeModal(); refresh();
@@ -1934,7 +1975,7 @@ function gsResults(qs) {
   S.requests.filter(r => has(r.no, r.by, r.items.map(i => i.d).join(' '), (P(r.pid) || {}).short)).slice(0, 6).forEach(r => out.push(['req', 'طلبات المواد', r.no, (P(r.pid) || {}).short || '', 'r-' + r.id]));
   if (canSeeSup()) S.suppliers.filter(x => has(x.name, x.cr, x.contact, x.phone)).slice(0, 4).forEach(x => out.push(['sup', 'الموردين', x.name, x.cr || '', 'suppliers']));
   S.petty.filter(c => has(c.no, c.d, c.by)).slice(0, 4).forEach(c => out.push(['cash', 'بيتي كاش', c.no, c.d || '', 'petty']));
-  S.profiles.filter(u => me.role === 'admin' && has(u.full_name, u.email)).slice(0, 4).forEach(u => out.push(['users', 'المستخدمين', u.full_name, ROLES[u.role] || '', 'users']));
+  S.profiles.filter(u => me.role === 'admin' && has(u.full_name, u.email, u.username)).slice(0, 4).forEach(u => out.push(['users', 'المستخدمين', u.full_name, ROLES[u.role] || '', 'users']));
   return out;
 }
 function gsShow() {
@@ -2014,6 +2055,7 @@ function dtPdf(tb, key, rows) {
 function render() {
   const root = document.getElementById('root');
   if (!session) { root.innerHTML = vAuth(); return; }
+  if (ui.mfa) { root.innerHTML = vMfa(); return; }
   if (!me) { root.innerHTML = '<div class="loading">جاري التحميل...</div>'; return; }
   if (me.role === 'pending') { root.innerHTML = vPending(); return; }
   const q = myQueue(); const h = location.hash.slice(1) || 'dashboard';
@@ -2036,7 +2078,7 @@ function render() {
       '<div class="gs"><span class="gs-i">' + ico('search') + '</span><input id="gsearch" type="search" autocomplete="off" placeholder="ابحث عن مشروع أو طلب أو مورّد…"><kbd class="notr">Ctrl K</kbd><div class="gs-res" id="gs-res" hidden></div></div>' +
       '<div class="tr">' + langBtn('tlang') + '<a class="ibtn" href="#inbox" title="بانتظار إجرائي">' + ico('bell') + (q.n ? '<span class="dot">' + q.n + '</span>' : '') + '</a>' +
       '<div class="um"><button type="button" class="umb" data-act="umenu">' + avatar(me.full_name, 1) + '<span class="umn"><b>' + esc(String(me.full_name || '').split(/\s+/)[0]) + '</b><small>' + ROLES[me.role] + '</small></span>' + ico('down') + '</button>' +
-      '<div class="ump" id="ump" hidden><div class="umh">' + avatar(me.full_name) + '<div><b>' + esc(me.full_name) + '</b><span>' + esc(me.email || '') + '</span><span>' + ROLES[me.role] + (myDepts().length ? ' · ' + deptNames() : '') + '</span></div></div><a href="#mine">' + ico('mine') + 'طلباتي</a><button type="button" data-act="lang">' + ico('globe') + '<span class="notr">' + (window.LANG === 'en' ? 'عربي' : 'English') + '</span></button><button type="button" data-act="logout">' + ico('out') + 'تسجيل خروج</button></div></div></div></header>' +
+      '<div class="ump" id="ump" hidden><div class="umh">' + avatar(me.full_name) + '<div><b>' + esc(me.full_name) + '</b><span>' + esc(me.email || me.username || '') + '</span><span>' + ROLES[me.role] + (myDepts().length ? ' · ' + deptNames() : '') + '</span></div></div><a href="#mine">' + ico('mine') + 'طلباتي</a><button type="button" data-act="lang">' + ico('globe') + '<span class="notr">' + (window.LANG === 'en' ? 'عربي' : 'English') + '</span></button><button type="button" data-act="logout">' + ico('out') + 'تسجيل خروج</button></div></div></div></header>' +
     '<main><div class="wrap">' + views() + '</div></main></div>' +
     '<nav class="bnav">' + [['dashboard', 'dash', 'الرئيسية'], ['projects', 'proj', 'المشاريع'], ['requests', 'req', 'الطلبات'], ['inbox', 'inbox', 'إجرائي'], ['petty', 'cash', 'بيتي كاش']].map(([k, i, s2]) => '<a href="#' + k + '" class="' + (sec === k ? 'on' : '') + '">' + ico(i) + '<span>' + s2 + '</span>' + badge(k) + '</a>').join('') + '</nav></div>';
   enhanceTables();
@@ -2057,9 +2099,31 @@ async function logVisit() {
   try { const c = new AbortController(); setTimeout(() => c.abort(), 3000); const g = await (await fetch('https://ipwho.is/?fields=city,country', { signal: c.signal })).json(); city = g.city || null; country = g.country || null; } catch (e) { }
   try { await sb.rpc('log_event', { p_action: k, p_city: city, p_country: country }); } catch (e) { }
 }
+// True when this session passed the second step (code entered, or a remembered device).
+// Otherwise sets ui.mfa to the set-up or code screen. The database enforces the same rule.
+async function mfaGate() {
+  const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal && aal.currentLevel === 'aal2') return true;
+  const { data: f, error: fe } = await sb.auth.mfa.listFactors();
+  if (fe) throw fe;
+  const ok = (f.totp || []).find(x => x.status === 'verified');
+  const key = 'mfa-dev-' + session.user.id;
+  if (ok) {
+    const tok = localStorage.getItem(key);
+    if (tok) { const r = await sb.rpc('mfa_use_device', { p_token: tok }); if (r.data === true) return true; localStorage.removeItem(key); }
+    ui.mfa = { mode: 'verify', factorId: ok.id };
+    return false;
+  }
+  for (const x of (f.all || []).filter(x => x.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: x.id });
+  const { data: en, error } = await sb.auth.mfa.enroll({ factorType: 'totp', issuer: 'Carbon ERP', friendlyName: 'Carbon ERP ' + new Date().toISOString().slice(0, 16) });
+  if (error) throw error;
+  ui.mfa = { mode: 'enroll', factorId: en.id, qr: en.totp.qr_code, secret: en.totp.secret };
+  return false;
+}
 async function boot(sess) {
-  session = sess; me = null; render();
+  session = sess; me = null; ui.mfa = null; render();
   if (!session) return;
+  try { if (!(await mfaGate())) { render(); return; } } catch (e) { toast(errMsg(e), true); return; }
   const { data, error } = await sb.from('profiles').select('*').eq('id', session.user.id).single();
   if (error) { toast(errMsg(error), true); return; }
   me = data;

@@ -1,4 +1,4 @@
-// Lets the system admin create employees, reset their passwords, and delete them.
+// Lets the system admin create employees, reset their passwords or two-step sign-in, and delete them.
 // Runs with the service role so it can use the auth admin API; the caller must be an admin.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
@@ -24,24 +24,37 @@ Deno.serve(async (req) => {
     if (whoErr || !who?.user) return json({ error: "سجّل دخول أولاً" }, 401);
     const { data: me } = await admin.from("profiles").select("role").eq("id", who.user.id).single();
     if (!me || me.role !== "admin") return json({ error: "هذه العملية لمدير النظام فقط" }, 403);
+    // The admin's own session must have passed two-step sign-in (migration 037).
+    const asUser = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      auth: { persistSession: false }, global: { headers: { Authorization: "Bearer " + token } },
+    });
+    const { data: mfaOk } = await asUser.rpc("mfa_ok");
+    if (mfaOk !== true) return json({ error: "أكمل التحقق بخطوتين أولاً" }, 403);
 
     const body = await req.json();
     if (body.action === "create") {
-      const email = String(body.email || "").trim().toLowerCase();
+      // Sign-in is by username; the email is optional (Mohamed 2026-12-22).
+      const username = String(body.username || "").trim().toLowerCase();
+      const realEmail = String(body.email || "").trim().toLowerCase();
       const password = String(body.password || "");
       const full_name = String(body.full_name || "").trim();
       const role = String(body.role || "");
       const dept = body.dept ? String(body.dept) : null;
-      if (!email || !full_name) return json({ error: "الاسم والبريد مطلوبين" }, 400);
+      if (!username || !full_name) return json({ error: "الاسم واسم المستخدم مطلوبين" }, 400);
+      if (!/^[a-z0-9._-]{3,30}$/.test(username)) return json({ error: "اسم المستخدم من 3 إلى 30 حرف إنجليزي أو رقم بدون مسافات" }, 400);
+      if (realEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(realEmail)) return json({ error: "البريد غير صحيح" }, 400);
       if (password.length < 6) return json({ error: "كلمة المرور لازم تكون 6 أحرف أو أكثر" }, 400);
       if (!ROLES.includes(role)) return json({ error: "اختر دور الموظف" }, 400);
       if (dept && !DEPTS.includes(dept)) return json({ error: "قسم غير معروف" }, 400);
+      const { data: taken } = await admin.from("profiles").select("id").eq("username", username).maybeSingle();
+      if (taken) return json({ error: "اسم المستخدم مستخدم من قبل" }, 400);
+      const email = realEmail || username + "@users.carbon.local";
       const { data, error } = await admin.auth.admin.createUser({
-        email, password, email_confirm: true, user_metadata: { full_name },
+        email, password, email_confirm: true, user_metadata: { full_name, username },
       });
       if (error) return json({ error: /already/i.test(error.message) ? "هذا البريد مسجل من قبل" : error.message }, 400);
-      const { error: pErr } = await admin.from("profiles").update({ role, dept, full_name }).eq("id", data.user.id);
-      if (pErr) return json({ error: pErr.message }, 400);
+      const { error: pErr } = await admin.from("profiles").update({ role, dept, full_name, username, email: realEmail || null }).eq("id", data.user.id);
+      if (pErr) { await admin.auth.admin.deleteUser(data.user.id); return json({ error: pErr.message }, 400); }
       return json({ id: data.user.id });
     }
     if (body.action === "password") {
@@ -49,6 +62,19 @@ Deno.serve(async (req) => {
       if (password.length < 6) return json({ error: "كلمة المرور لازم تكون 6 أحرف أو أكثر" }, 400);
       const { error } = await admin.auth.admin.updateUserById(String(body.id), { password });
       if (error) return json({ error: error.message }, 400);
+      return json({ ok: true });
+    }
+    if (body.action === "resetMfa") {
+      // Lost phone: remove the user's authenticator so they set it up again at next sign-in.
+      const id = String(body.id);
+      const { data: fs, error: le } = await admin.auth.admin.mfa.listFactors({ userId: id });
+      if (le) return json({ error: le.message }, 400);
+      for (const f of fs?.factors || []) {
+        const { error } = await admin.auth.admin.mfa.deleteFactor({ id: f.id, userId: id });
+        if (error) return json({ error: error.message }, 400);
+      }
+      await admin.from("mfa_devices").delete().eq("user_id", id);
+      await admin.from("mfa_trusted_sessions").delete().eq("user_id", id);
       return json({ ok: true });
     }
     if (body.action === "delete") {

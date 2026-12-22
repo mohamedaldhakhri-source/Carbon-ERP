@@ -709,3 +709,14 @@ th.asc::after{content:"â†‘";opacity:1;color:var(--ink)}th.desc::after{content:"â
 .dg2 td b.num{white-space:nowrap}
 @media (max-width:900px){.kc{flex-direction:column;gap:10px}.kc .ki{width:34px;height:34px}.kpi{padding:14px}.kpi .v{font-size:1.3rem}.kpi .s{font-size:.74rem}.dhead h1{font-size:1.35rem}.head .actions{width:100%}.head .actions .btn.pri{margin-inline-start:auto}}
 .bnav{background:#fff}.bnav a.on{color:var(--char)}.bnav a.on .i{color:var(--char)}
+
+/* two-step sign-in */
+.mfa-qr{display:flex;justify-content:center;margin:8px 0 4px}
+.mfa-qr img{width:180px;height:180px;border:1px solid var(--line);border-radius:10px;padding:8px;background:#fff}
+.mfa-key{font-family:ui-monospace,Consolas,monospace;font-size:12px;letter-spacing:.06em;word-break:break-all;background:#F3F3EF;padding:2px 6px;border-radius:4px;user-select:all}
+.lg .mfa-code{font-size:24px;letter-spacing:.5em;text-align:center}
+.mfa-rem{display:flex;align-items:center;gap:8px;font-size:13px;margin:14px 0 4px;color:var(--ink)}
+.lg .lg-act .btn:not(.lg-go){margin-inline-end:auto}
+.mfa-rem input{width:auto;flex:none;margin:0;accent-color:var(--char)}
+.btn.lg-go{display:inline-flex;align-items:center;justify-content:center}
+.lg .lg-act{align-items:center}
