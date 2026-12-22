@@ -264,9 +264,9 @@ async function loadAll() {
   const q = t => sb.from(t).select('*');
   const res = await Promise.all([q('projects').order('created_at'), q('boq_sections').order('sort'), q('boq_items').order('sort'), q('tasks').order('sort'),
     q('material_requests').order('created_at'), q('request_items'), q('quotes').order('created_at'), q('request_history').order('created_at'),
-    q('petty_cash').order('created_at'), q('variations').order('created_at'), q('profiles').order('created_at'), sb.from('project_docs').select('id,project_id,kind,title,path,uploaded_by,created_at').order('created_at'), q('suppliers').order('name'), q('client_invoices').order('invoice_date'), q('client_payments').order('received_on'), q('role_perms'), q('user_perms')]);
+    q('petty_cash').order('created_at'), q('variations').order('created_at'), q('profiles').order('created_at'), sb.from('project_docs').select('id,project_id,kind,title,path,uploaded_by,created_at').order('created_at'), q('suppliers').order('name'), q('client_invoices').order('invoice_date'), q('client_payments').order('received_on'), q('role_perms'), q('user_perms'), q('material_approvals').order('created_at')]);
   const bad = res.find(r => r.error); if (bad) throw bad.error; S.loadedAt = Date.now();
-  const [pr, secs, items, tasks, reqs, ritems, quotes, hist, petty, vars, profs, docs, sups, cinv, cpay, perms, uperms] = res.map(r => r.data);
+  const [pr, secs, items, tasks, reqs, ritems, quotes, hist, petty, vars, profs, docs, sups, cinv, cpay, perms, uperms, mas] = res.map(r => r.data);
   S.perms = {}; (perms || []).forEach(x => { (S.perms[x.perm] = S.perms[x.perm] || []).push(x.role); });
   S.uperm = {}; (uperms || []).forEach(x => { if (x.allow != null) (S.uperm[x.user_id] = S.uperm[x.user_id] || {})[x.perm] = x.allow; });
   S.cinv = (cinv || []).map(x => ({ id: x.id, pid: x.project_id, no: x.invoice_no, date: x.invoice_date, amt: +x.amount, desc: x.work_desc, pct: x.work_pct == null ? null : +x.work_pct, file: x.file_path, byId: x.created_by }));
@@ -285,10 +285,11 @@ async function loadAll() {
     boq: items.filter(b => b.project_id === p.id && (b.approval || 'approved') === 'approved').map(b => ({ id: b.id, c: b.code, s: b.section_code, d: b.description, q: +b.qty, u: b.unit, r: +b.rate, t: +b.total, p: b.progress, sp: +b.prior_spent, dept: b.dept, ps: b.start_date, pe: b.end_date })),
     tasks: tasks.filter(t => t.project_id === p.id).map(t => ({ id: t.id, n: t.name, s: t.start_date, e: t.end_date, ph: t.is_phase, dept: t.dept }))
   }));
+  S.mas = (mas || []).map(a => ({ id: a.id, no: a.no, pid: a.project_id, t: a.title, spec: a.spec, boqId: a.boq_item_id, boq: a.boq_item_id ? codeOf[a.boq_item_id] : null, out: a.outside_boq, why: a.outside_reason, file: a.client_ok_path, dec: a.decision, notes: a.client_notes, date: a.approved_on, byId: a.created_by, by: nameOf(a.created_by) }));
   S.projects = allP.filter(p => p.approval === 'approved');
   S.pending = allP.filter(p => p.approval !== 'approved' && (can('proj.approve') || p.reqBy === me.id));
   S.requests = reqs.map(r => ({
-    id: r.id, no: r.no, pid: r.project_id, boqId: r.boq_item_id, boq: r.boq_item_id ? codeOf[r.boq_item_id] : null, clientOk: r.client_ok_path || null, dept: r.dept, byId: r.requested_by, by: nameOf(r.requested_by),
+    id: r.id, no: r.no, pid: r.project_id, boqId: r.boq_item_id, boq: r.boq_item_id ? codeOf[r.boq_item_id] : null, clientOk: r.client_ok_path || null, maId: r.approval_id || null, dept: r.dept, byId: r.requested_by, by: nameOf(r.requested_by),
     date: r.created_at, need: r.need_by, note: r.note, stage: r.stage, clarify: r.clarify, clarifyBy: r.clarify_by || 'gm', po: r.po_no ? { no: r.po_no, date: r.po_date } : null,
     items: ritems.filter(i => i.request_id === r.id).map(i => ({ id: i.id, d: i.description, q: +i.qty, u: i.unit, pr: i.unit_price == null ? null : +i.unit_price })),
     quotes: quotes.filter(x => x.request_id === r.id).map(x => ({ id: x.id, sup: x.supplier, amt: +x.amount, terms: x.terms, days: x.delivery_days, sel: x.selected, file: x.file_path, supId: x.supplier_id })),
@@ -362,6 +363,7 @@ function views() {
   if (h === 'perms') return vPerms();
   if (h.startsWith('uperm-')) return vUserPerms(h.slice(6));
   if (h === 'mine') return vMine();
+  if (h === 'approvals') return vApprovals();
   if (h === 'log') return vLog();
   return vDash();
 }
@@ -554,7 +556,7 @@ function vRequest(id) {
   if (!(r.stage === 'procurement' && canActOn(r))) h += '<div class="card"><h2>المواد المطلوبة</h2><div class="tbl"><table><thead><tr><th>#</th><th>الوصف</th><th class="n">الكمية</th><th>الوحدة</th>' + (priced ? '<th class="n">سعر الوحدة</th><th class="n">الإجمالي</th>' : '') + '</tr></thead><tbody>' + r.items.map((it, i) => '<tr><td class="num">' + (i + 1) + '</td><td>' + esc(it.d) + '</td><td class="n">' + it.q + '</td><td>' + esc(it.u) + '</td>' + (priced ? '<td class="n">' + (it.pr != null ? moneyReq(it.pr) : '—') + '</td><td class="n">' + (it.pr != null ? moneyReq(it.pr * it.q) : '—') + '</td>' : '') + '</tr>').join('') + (priced ? '<tr class="sec"><td></td><td>إجمالي المواد</td><td></td><td></td><td></td><td class="n">' + moneyReq(itot) + '</td></tr>' : '') + '</tbody></table></div>' + (r.note ? '<p class="muted small" style="margin:10px 0 0">ملاحظة: ' + esc(r.note) + '</p>' : '') + '</div>';
   if (r.quotes.length && !(r.stage === 'procurement' && canActOn(r))) h += '<div class="card"><h2>عروض الأسعار</h2>' + quotesTable(r, false) + '</div>';
   if (r.po) h += canMoney() || can('mr.price') || can('mr.po') ? poDoc(r, p) : '<div class="card"><h2>أمر الشراء</h2><p class="muted">صدر أمر الشراء رقم <b class="num">' + esc(r.po.no) + '</b> بتاريخ ' + fd(r.po.date) + '.</p></div>';
-  h += '</div><div style="display:flex;flex-direction:column;gap:18px;min-width:0"><div class="card"><h2>تفاصيل الطلب</h2><dl class="dl"><dt>المشروع</dt><dd><a href="#p-' + p.id + '">' + esc(pName(p)) + '</a></dd><dt>بند BOQ</dt><dd>' + (bi ? esc(bi.c + ' ' + bi.d) : '<span style="color:var(--warn)">خارج BOQ</span>') + '</dd>' + (r.boqId || r.clientOk ? '<dt>موافقة العميل</dt><dd>' + (r.clientOk ? fileLink(r.clientOk, 'عرض موافقة العميل') : '<span class="muted">ما انرفقت (طلب قديم)</span>') + '</dd>' : '') + '<dt>القسم</dt><dd>' + DEPTS[r.dept] + '</dd><dt>مقدم الطلب</dt><dd>' + esc(r.by) + '</dd><dt>تاريخ الطلب</dt><dd>' + fd(r.date) + '</dd><dt>مطلوب قبل</dt><dd>' + fd(r.need) + '</dd></dl></div>' +
+  h += '</div><div style="display:flex;flex-direction:column;gap:18px;min-width:0"><div class="card"><h2>تفاصيل الطلب</h2><dl class="dl"><dt>المشروع</dt><dd><a href="#p-' + p.id + '">' + esc(pName(p)) + '</a></dd><dt>بند BOQ</dt><dd>' + (bi ? esc(bi.c + ' ' + bi.d) : '<span style="color:var(--warn)">خارج BOQ</span>') + '</dd>' + '<dt>اعتماد العميل</dt><dd>' + (r.maId && S.mas.find(a => a.id === r.maId) ? (a => '<a href="#approvals">' + esc(a.no + ' · ' + a.t) + '</a> ' + fileLink(a.file, 'الموافقة'))(S.mas.find(a => a.id === r.maId)) : r.clientOk ? fileLink(r.clientOk, 'عرض موافقة العميل') : '<span class="muted">ما يحتاج</span>') + '</dd>' + '<dt>القسم</dt><dd>' + DEPTS[r.dept] + '</dd><dt>مقدم الطلب</dt><dd>' + esc(r.by) + '</dd><dt>تاريخ الطلب</dt><dd>' + fd(r.date) + '</dd><dt>مطلوب قبل</dt><dd>' + fd(r.need) + '</dd></dl></div>' +
     '<div class="card"><h2>سجل الإجراءات</h2><ul class="log">' + r.hist.map(x => '<li class="' + (/رفض/.test(x.a) ? 'r' : '') + '"><div><b>' + esc(x.a) + '</b><div class="muted small">' + esc(x.by) + ' · ' + ftime(x.t) + '</div>' + (x.note ? '<div class="small">' + esc(x.note) + '</div>' : '') + '</div></li>').join('') + '</ul></div></div></div>';
   return h;
 }
@@ -1038,6 +1040,46 @@ function vUserPerms(id) {
   });
   return h + '<p class="hint">موافقة البنود المضافة للـ BOQ تبقى حسب الدور، لأن كل دور محدد لازم يوافق.</p></div>';
 }
+/* ---------- material approvals: the client's approval of a material, per project ---------- */
+const MA_DEC = { approved: ['معتمد', 'p-ok'], approved_notes: ['معتمد مع ملاحظات', 'p-warn'], rejected: ['مرفوض', 'p-bad'] };
+const boqItem = id => { for (const p of S.projects.concat(S.pending)) { const b = p.boq.find(x => x.id === id); if (b) return b; } return null; };
+function vApprovals() {
+  const pid = ui.maP || '', list = S.mas.filter(a => !pid || a.pid === pid).slice().reverse();
+  const c = k => list.filter(a => a.dec === k).length;
+  let h = '<div class="head"><div class="t"><h1>اعتمادات المواد</h1><span class="muted">موافقة العميل على المواد قبل الشراء، لكل مشروع، مربوطة ببند BOQ أو خارج BOQ مع السبب.</span></div><div class="actions"><button class="btn pri" data-act="newMa">+ اعتماد مادة جديد</button></div></div>';
+  h += '<div class="kpis k5">' + kpiC('check', 'k', 'كل الاعتمادات', list.length, '') + kpiC('check', 'g', 'معتمد', c('approved'), '') + kpiC('alert', 'y', 'معتمد مع ملاحظات', c('approved_notes'), '') + kpiC('alert', 'r', 'مرفوض', c('rejected'), '') + kpiC('proj', 'b', 'خارج BOQ', list.filter(a => a.out).length, '') + '</div>';
+  h += '<div class="card"><div class="ch" style="margin-bottom:10px"><label class="fld" style="max-width:360px"><span>المشروع</span><select id="ma-filter"><option value="">كل المشاريع</option>' + S.projects.map(p => '<option value="' + p.id + '"' + (p.id === pid ? ' selected' : '') + '>' + esc(pName(p)) + '</option>').join('') + '</select></label></div>';
+  if (!list.length) return h + '<div class="empty">ما في اعتمادات مواد بعد. اضغط "+ اعتماد مادة جديد" وارفق موافقة العميل.</div></div>';
+  h += '<div class="tbl"><table class="dt" data-name="material-approvals"><thead><tr><th class="srt">الرقم</th><th class="srt">المشروع</th><th class="srt">المادة</th><th>بند BOQ</th><th class="srt">قرار العميل</th><th class="srt">التاريخ</th><th>أضافه</th><th></th></tr></thead><tbody>' +
+    list.map(a => { const p = P(a.pid), b = a.boqId ? boqItem(a.boqId) : null, d = MA_DEC[a.dec] || MA_DEC.approved;
+      return '<tr><td class="small" dir="ltr">' + esc(a.no) + '</td><td><a href="#p-' + a.pid + '">' + esc(p ? pName(p) : '—') + '</a></td><td><b>' + esc(a.t) + '</b>' + (a.spec ? '<div class="small muted">' + esc(a.spec) + '</div>' : '') + '</td>' +
+        '<td>' + (a.out ? '<span class="pill p-acc">خارج BOQ</span><div class="small muted">' + esc(a.why || '') + '</div>' : b ? '<b class="small">' + esc(b.c) + '</b> <span class="small">' + esc(String(b.d || '').slice(0, 60)) + '</span>' : '<span class="muted small">' + esc(a.boq || '—') + '</span>') + '</td>' +
+        '<td><span class="pill ' + d[1] + '">' + d[0] + '</span>' + (a.notes ? '<div class="small muted">' + esc(a.notes) + '</div>' : '') + '</td><td>' + fd(a.date) + '</td><td class="small">' + esc(a.by) + '</td>' +
+        '<td><div class="actions">' + fileLink(a.file, 'موافقة العميل') + (me.role === 'admin' ? '<button class="x" data-act="adminDel" data-t="material_approvals" data-v="' + a.id + '" data-l="' + esc('الاعتماد ' + a.no) + '" title="حذف (مدير النظام)" aria-label="حذف">🗑</button>' : '') + '</div></td></tr>'; }).join('') + '</tbody></table></div></div>';
+  return h;
+}
+function newMaForm() {
+  const p = P(ui.maP) || curProject(); if (!p) return toast('لا توجد مشاريع جارية', true);
+  modal('اعتماد مادة جديد', '<form class="f" data-form="ma"><div class="fr"><label class="fld"><span>المشروع</span><select id="ma-p">' + projOptions(p.id) + '</select></label><label class="fld"><span>تاريخ اعتماد العميل</span><input id="ma-date" type="date" value="' + iso(today) + '" required></label></div>' +
+    '<div class="fr"><label class="fld"><span>المادة</span><input id="ma-t" required placeholder="مثال: بلاط بورسلان 60×60"></label><label class="fld"><span>المواصفات / الماركة / المورّد (اختياري)</span><input id="ma-spec" placeholder="مثال: RAK Ceramics، لون رمادي فاتح"></label></div>' +
+    '<label class="mfa-rem"><input type="checkbox" id="ma-out"> المادة خارج BOQ</label>' +
+    '<div class="fr" id="ma-boqw"><label class="fld"><span>بند BOQ</span><select id="ma-b" required>' + boqOptions(p, '', false) + '</select></label></div>' +
+    '<label class="fld" id="ma-whyw" hidden><span>ليش المادة خارج BOQ؟</span><textarea id="ma-why" placeholder="اكتب السبب"></textarea></label>' +
+    '<div class="fr"><label class="fld"><span>قرار العميل</span><select id="ma-dec">' + Object.entries(MA_DEC).map(([k, [l]]) => '<option value="' + k + '">' + l + '</option>').join('') + '</select></label><label class="fld"><span>موافقة العميل (الملف إلزامي)</span><input id="ma-f" type="file" accept="image/*,.pdf" required></label></div>' +
+    '<label class="fld"><span>ملاحظات العميل (اختياري)</span><input id="ma-notes"></label>' +
+    '<div class="actions"><button class="btn pri" type="submit">حفظ الاعتماد</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>', 'wide');
+}
+// Material request form: offer the client approvals recorded for the chosen BOQ item (optional).
+function reqMaFill() {
+  const pe = document.getElementById('nr-p'), be = document.getElementById('nr-b'), me2 = document.getElementById('nr-ma'); if (!pe || !be || !me2) return;
+  const pid = pe.value, bid = be.value, ok = S.mas.filter(a => a.pid === pid && a.dec !== 'rejected');
+  const mine = bid ? ok.filter(a => a.boqId === bid) : [], other = ok.filter(a => !mine.includes(a));
+  const opt = a => '<option value="' + a.id + '">' + esc(a.no + ' · ' + a.t) + (a.dec === 'approved_notes' ? ' (مع ملاحظات)' : '') + '</option>';
+  me2.innerHTML = '<option value="">ما تحتاج اعتماد العميل</option>' + (mine.length ? '<optgroup label="اعتمادات هذا البند">' + mine.map(opt).join('') + '</optgroup>' : '') + (other.length ? '<optgroup label="اعتمادات أخرى في المشروع">' + other.map(opt).join('') + '</optgroup>' : '') + '<option value="upload">رفع موافقة العميل الحين</option>';
+  me2.value = mine.length ? mine[0].id : '';
+  reqMaShow();
+}
+function reqMaShow() { const s = document.getElementById('nr-ma'), w = document.getElementById('nr-okf'); if (s && w) w.hidden = s.value !== 'upload'; }
 /* ---------- my requests: everything I sent, where it is and with whom ---------- */
 function vMine() {
   const all = ui.mineAll, rows = [];
@@ -1665,7 +1707,7 @@ function newReqForm(pid) {
   const p = curProject(pid); if (!p) return toast('لا توجد مشاريع جارية', true);
   const pr = isProc();
   modal('طلب مواد جديد', '<form class="f" data-form="req"><div class="fr"><label class="fld"><span>المشروع</span><select id="nr-p">' + projOptions(p.id) + '</select></label><label class="fld"><span>القسم</span><select id="nr-d">' + deptOptions(p) + '</select></label></div>' +
-    '<div class="fr"><label class="fld"><span>بند BOQ (بنود القسم المختار)</span><select id="nr-b"></select></label><label class="fld" id="nr-okw"><span>موافقة العميل على المادة (إلزامي لبنود BOQ)</span><input id="nr-ok" type="file" accept="image/*,.pdf"></label></div>' +
+    '<div class="fr"><label class="fld"><span>بند BOQ (بنود القسم المختار)</span><select id="nr-b"></select></label><label class="fld" id="nr-okw"><span>اعتماد العميل للمادة</span><select id="nr-ma"></select></label></div><label class="fld" id="nr-okf" hidden><span>ملف موافقة العميل</span><input id="nr-ok" type="file" accept="image/*,.pdf"></label>' +
     '<div class="fld"><span>المواد المطلوبة</span><div class="line lh small muted' + (pr ? ' pr' : '') + '"><span>اسم المادة</span><span>الكمية</span>' + (pr ? '<span>سعر الوحدة (ر.ع)</span><span>الإجمالي</span>' : '') + '<span></span></div><div class="lines" id="nr-lines">' + lineRow(pr) + '</div><div><button type="button" class="btn sm" data-act="addLine">+ مادة أخرى</button></div></div>' +
     (pr ? '<div class="sub-card"><b>عرض المورّد (الكوتيشن)</b><div class="fr"><label class="fld"><span>المورّد (من قائمة الموردين)</span><select id="nr-sup" required>' + supOptions() + '</select></label><label class="fld"><span>طريقة الدفع</span><select id="nr-terms"><option value="credit30">آجل 30 يوم (كردت)</option><option value="advance">دفعة مقدّمة</option></select></label></div><div class="fr"><label class="fld"><span>مدة التوريد (يوم)</span><input id="nr-days" type="number" min="0" value="3"></label><label class="fld"><span>ملف الكوتيشن (PDF أو صورة، إلزامي)</span><input id="nr-qf" type="file" accept="image/*,.pdf" required></label></div><div class="qtot"><span>إجمالي العرض</span><b class="num" id="nr-tot">0.000 ر.ع</b></div></div>' : '') +
     '<div class="fr"><label class="fld"><span>مطلوب قبل</span><input id="nr-need" type="date" value="' + iso(new Date(today.getTime() + 5 * 864e5)) + '"></label><label class="fld"><span>ملاحظة</span><input id="nr-note" placeholder="مثال: للطابق الأرضي"></label></div>' +
@@ -1679,7 +1721,7 @@ function reqTotals() {
   const e = document.getElementById('nr-tot'); if (e) e.textContent = moneyReq(t) + ' ر.ع';
 }
 // The BOQ list in a material request shows only the items of the chosen department.
-function reqBoqFill() { const pe = document.getElementById('nr-p'), de = document.getElementById('nr-d'), be = document.getElementById('nr-b'); if (!pe || !de || !be) return; const p = P(pe.value), d = de.value; const n = p.boq.filter(b => b.dept === d).length; be.innerHTML = boqOptions(p, '', true, d) + (n ? '' : '<option value="" disabled>ما في بنود BOQ لقسم ' + (DEPTS[d] || '') + ' في هذا المشروع</option>'); }
+function reqBoqFill() { const pe = document.getElementById('nr-p'), de = document.getElementById('nr-d'), be = document.getElementById('nr-b'); if (!pe || !de || !be) return; const p = P(pe.value), d = de.value; const n = p.boq.filter(b => b.dept === d).length; be.innerHTML = boqOptions(p, '', true, d) + (n ? '' : '<option value="" disabled>ما في بنود BOQ لقسم ' + (DEPTS[d] || '') + ' في هذا المشروع</option>'); reqMaFill(); }
 function lineRow(pr) { return '<div class="line' + (pr ? ' pr' : '') + '"><input placeholder="وصف المادة" class="l-d" required aria-label="وصف المادة"><input type="number" min="0" step="any" placeholder="الكمية" class="l-q" required aria-label="الكمية">' + (pr ? '<input type="number" min="0" step="0.001" placeholder="سعر الوحدة" class="l-p" required aria-label="سعر الوحدة"><span class="l-t num">—</span>' : '') + '<button type="button" class="x" data-act="delLine" aria-label="حذف">×</button></div>'; }
 function newPettyForm(pid) {
   const p = curProject(pid); if (!p) return toast('لا توجد مشاريع جارية', true);
@@ -1721,12 +1763,13 @@ const A = {
   lang: () => window.setLang(window.LANG === 'en' ? 'ar' : 'en'),
   logout: async () => { try { await sb.rpc('log_event', { p_action: 'logout' }); } catch (e) { } await sb.auth.signOut(); },
   reloadPage: () => location.reload(),
+  newMa: () => newMaForm(),
   newReq: d => newReqForm(d.p), newPetty: d => newPettyForm(d.p), newVO: d => newVOForm(d.p), projStatus: d => projStatusForm(d.p),
   close: closeModal, closeOv: (d, el, e) => { if (e.target === el) closeModal(); },
   file: d => openFile(d.v),
   adminDel: d => modal('حذف نهائي', '<p>بيتم حذف <b>' + esc(d.l) + '</b> نهائياً' + (d.t === 'material_requests' ? ' مع مواده وعروض الأسعار وسجل إجراءاته' : '') + '. ما يمكن التراجع عن الحذف، لكن العملية تنسجل في سجل النشاط.</p><div class="actions"><button class="btn bad" data-act="adminDelGo" data-t="' + d.t + '" data-v="' + d.v + '">حذف نهائي</button><button class="btn" data-act="close">إلغاء</button></div>'),
   adminDelGo: async (d, el) => {
-    if (!['petty_cash', 'variations', 'material_requests', 'suppliers', 'client_invoices', 'client_payments'].includes(d.t) || me.role !== 'admin') return;
+    if (!['petty_cash', 'variations', 'material_requests', 'suppliers', 'client_invoices', 'client_payments', 'material_approvals'].includes(d.t) || me.role !== 'admin') return;
     el.disabled = true;
     try { await run(sb.from(d.t).delete().eq('id', d.v), 'تم الحذف'); } catch (e) { el.disabled = false; return; }
     closeModal(); if (d.t === 'material_requests' && location.hash.startsWith('#r-')) location.hash = 'requests'; refresh();
@@ -1804,6 +1847,11 @@ document.addEventListener('change', async e => {
   if (t.dataset.prog) { try { await run(sb.rpc('set_progress', { p_item: t.dataset.prog, p_progress: Math.round(+t.value || 0) }), 'تم تحديث الإنجاز'); } catch (x) { } refresh(); return; }
   if (t.id === 'nr-p') { const p = P(t.value); document.getElementById('nr-d').innerHTML = deptOptions(p); reqBoqFill(); }
   if (t.id === 'nr-d') reqBoqFill();
+  if (t.id === 'nr-b') reqMaFill();
+  if (t.id === 'nr-ma') reqMaShow();
+  if (t.id === 'ma-filter') { ui.maP = t.value; render(); return; }
+  if (t.id === 'ma-out') { const o = t.checked; document.getElementById('ma-boqw').hidden = o; document.getElementById('ma-b').required = !o; document.getElementById('ma-whyw').hidden = !o; document.getElementById('ma-why').required = o; }
+  if (t.id === 'ma-p') { const p = P(t.value); if (p) document.getElementById('ma-b').innerHTML = boqOptions(p, '', false); }
   if (t.id === 'pc-p') document.getElementById('pc-b').innerHTML = boqOptions(P(t.value), '', true);
   if (t.id === 'ps-g') document.getElementById('ps-w').innerHTML = wilOpts(t.value, '');
   if (t.dataset.npd != null && ui.np) { npSync(); ui.np.items[+t.dataset.npd][t.dataset.k] = t.value; render(); return; }
@@ -1893,15 +1941,25 @@ document.addEventListener('submit', async e => {
       await run(sb.rpc('attach_petty_invoice', { p_id: f.dataset.v, p_path: path }), 'انرفقت الفاتورة وتقفل الطلب'); closeModal(); refresh();
     } else if (kind === 'resetPass') {
       if (await callFn({ action: 'password', id: f.dataset.v, password: v('rp') }, 'تم تغيير كلمة المرور')) closeModal();
+    } else if (kind === 'ma') {
+      const out = document.getElementById('ma-out').checked;
+      if (out && !v('ma-why').trim()) return toast('اكتب ليش المادة خارج BOQ', true);
+      if (!out && !v('ma-b')) return toast('اختر بند BOQ أو علّم إن المادة خارج BOQ', true);
+      if (!fileOf('ma-f')) return toast('ارفق موافقة العميل', true);
+      const path = await upload(fileOf('ma-f'), 'material-approvals'); if (!path) return;
+      const r = await run(sb.from('material_approvals').insert({ project_id: v('ma-p'), title: v('ma-t').trim(), spec: v('ma-spec').trim() || null, boq_item_id: out ? null : v('ma-b'), outside_boq: out, outside_reason: out ? v('ma-why').trim() : null, client_ok_path: path, decision: v('ma-dec'), client_notes: v('ma-notes').trim() || null, approved_on: v('ma-date'), created_by: me.id }).select().single());
+      closeModal(); ui.maP = r.project_id; location.hash = 'approvals'; await refresh(); toast('انحفظ الاعتماد ' + r.no);
     } else if (kind === 'req') {
       const pr = isProc();
       const items = [...f.querySelectorAll('#nr-lines .line')].map(l => Object.assign({ description: l.querySelector('.l-d').value.trim(), qty: +l.querySelector('.l-q').value, unit: '' }, pr ? { unit_price: +l.querySelector('.l-p').value } : {})).filter(i => i.description);
       if (!items.length) return toast('اكتب مادة وحدة على الأقل', true);
       const nsp = pr ? SUP(v('nr-sup')) : null; if (pr && !nsp) return toast('اختر المورّد من القائمة', true);
-      if (v('nr-b') && !fileOf('nr-ok')) { toast('ارفق موافقة العميل على المادة، لأن الطلب ضمن بند BOQ', true); const e = document.getElementById('nr-ok'); if (e) e.focus(); return; }
-      const okPath = v('nr-b') ? await upload(fileOf('nr-ok'), 'client-ok') : null; if (v('nr-b') && !okPath) return;
+      const maSel = v('nr-ma');
+      if (maSel === 'upload' && !fileOf('nr-ok')) { toast('ارفق ملف موافقة العميل', true); const e = document.getElementById('nr-ok'); if (e) e.focus(); return; }
+      const okPath = maSel === 'upload' ? await upload(fileOf('nr-ok'), 'client-ok') : null; if (maSel === 'upload' && !okPath) return;
+      const maId = maSel && maSel !== 'upload' ? maSel : null;
       let qpath = null; if (pr) { if (!fileOf('nr-qf')) return toast('ارفق ملف الكوتيشن', true); qpath = await upload(fileOf('nr-qf'), 'quotes'); if (!qpath) return; }
-      const r = await run(sb.from('material_requests').insert({ project_id: v('nr-p'), boq_item_id: v('nr-b') || null, client_ok_path: okPath, dept: v('nr-d'), need_by: v('nr-need') || null, note: v('nr-note') || null, requested_by: me.id }).select().single());
+      const r = await run(sb.from('material_requests').insert({ project_id: v('nr-p'), boq_item_id: v('nr-b') || null, client_ok_path: okPath, approval_id: maId, dept: v('nr-d'), need_by: v('nr-need') || null, note: v('nr-note') || null, requested_by: me.id }).select().single());
       await run(sb.from('request_items').insert(items.map(i => Object.assign({ request_id: r.id }, i))));
       if (!pr && !stepOn('mr.head')) await run(sb.rpc('start_proc_request', { p_req: r.id }));
       if (pr) {
@@ -2087,7 +2145,7 @@ function render() {
   const sec = h.startsWith('p-') || h.startsWith('sr-') || h === 'new-project' ? 'projects' : h.startsWith('r-') ? 'requests' : h.startsWith('rep-') ? 'reports' : h.startsWith('v3d-') ? 'projects' : h;
   const G = [
     ['', [['dashboard', 'لوحة المتابعة', 'dash', 'الرئيسية'], ['projects', 'المشاريع', 'proj', 'المشاريع'], ['inbox', 'بانتظار إجرائي', 'inbox', 'إجرائي']]],
-    ['المشتريات', [['requests', 'طلبات المواد', 'req', 'الطلبات'], canSeeSup() && ['suppliers', 'الموردين', 'sup', 'الموردين'], ['mine', 'طلباتي', 'mine', 'طلباتي']]],
+    ['المشتريات', [['requests', 'طلبات المواد', 'req', 'الطلبات'], canSeeSup() && ['suppliers', 'الموردين', 'sup', 'الموردين'], ['approvals', 'اعتمادات المواد', 'check', 'الاعتمادات'], ['mine', 'طلباتي', 'mine', 'طلباتي']]],
     ['المالية', [canSeeRec() && ['receipts', 'المبالغ المستلمة', 'recv', 'المستلم'], ['petty', 'بيتي كاش', 'cash', 'بيتي كاش'], canFinance() && ['expenses', 'المصروفات', 'exp', 'المصروفات']]],
     ['التحليلات', [canReports() && ['reports', 'التقارير', 'rep', 'التقارير']]],
     ['الإدارة', me.role === 'admin' ? [['users', 'المستخدمين', 'users', 'المستخدمين'], ['perms', 'الصلاحيات', 'perms', 'الصلاحيات'], ['log', 'سجل النشاط', 'log', 'السجل']] : []]
