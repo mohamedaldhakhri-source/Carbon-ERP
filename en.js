@@ -1987,5 +1987,7 @@ window.EN = {
   "+ مستند إضافي": "+ Extra document",
   "اسم المستند (اختياري)": "Document name (optional)",
   "اكتب اسم المستند": "Write the document name",
-  "الزجاج والألمنيوم": "Glass & aluminium"
+  "الزجاج والألمنيوم": "Glass & aluminium",
+  "كل مستند إضافي يحتاج ملف": "Each extra document needs a file",
+  "مستندات إضافية (اختياري، حتى 5)": "Extra documents (optional, up to 5)"
 };

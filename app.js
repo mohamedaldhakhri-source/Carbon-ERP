@@ -1192,7 +1192,8 @@ function idDocsBlock(nat) {
 // Extra documents (certificates and others) with a name the user writes: up to 5 per employee.
 const EXTRA_MAX = 5;
 const isExtra = d => ['certificate', 'other'].includes(d.kind);
-const extraRow = () => '<div class="fr xdoc"><label class="fld"><span>اسم المستند</span><input class="xd-t" placeholder="مثال: شهادة البكالوريوس"></label><label class="fld"><span>تاريخ الانتهاء (اختياري)</span><input class="xd-e" type="date"></label><label class="fld"><span>الملف</span><input class="xd-f" type="file" accept="image/*,.pdf"></label></div>';
+const XKINDS = ['certificate', 'contract', 'insurance', 'medical', 'driving_license', 'visa', 'labour_card', 'other'];
+const extraRow = () => '<div class="fr xdoc"><label class="fld"><span>نوع المستند</span><select class="xd-k">' + XKINDS.map(k => '<option value="' + k + '">' + EDOC[k] + '</option>').join('') + '</select></label><label class="fld"><span>اسم المستند</span><input class="xd-t" placeholder="مثال: شهادة البكالوريوس"></label><label class="fld"><span>تاريخ الانتهاء (اختياري)</span><input class="xd-e" type="date"></label><label class="fld"><span>الملف</span><input class="xd-f" type="file" accept="image/*,.pdf"></label></div>';
 function empForm(id) {
   const e = id ? EMP(id) : { cat: 'site', status: 'active' };
   const t = (k, l, v, x) => '<label class="fld"><span>' + l + '</span><input id="em-' + k + '" value="' + esc(v || '') + '"' + (x || '') + '></label>';
@@ -2113,14 +2114,14 @@ document.addEventListener('submit', async e => {
       // a new employee comes with the identity documents for their nationality
       const ids = id ? [] : ID_DOCS(row.nationality).map(([kind, k]) => ({ kind, no: g(k + '-no'), exp: g(k + '-exp'), file: fileOf('em-' + k + '-f') }));
       const miss = ids.find(x => !x.no || !x.exp || !x.file); if (miss) return toast('أكمل بيانات ' + EDOC[miss.kind] + ': الرقم وتاريخ الانتهاء والنسخة', true);
-      const xs = id ? [] : [...document.querySelectorAll('#em-xdocs .xdoc')].map(r => ({ t: r.querySelector('.xd-t').value.trim(), exp: r.querySelector('.xd-e').value, file: r.querySelector('.xd-f').files[0] })).filter(x => x.t || x.file);
-      const xbad = xs.find(x => !x.t || !x.file); if (xbad) return toast('كل مستند إضافي يحتاج اسم وملف', true);
+      const xs = id ? [] : [...document.querySelectorAll('#em-xdocs .xdoc')].map(r => ({ k: r.querySelector('.xd-k').value, t: r.querySelector('.xd-t').value.trim(), exp: r.querySelector('.xd-e').value, file: r.querySelector('.xd-f').files[0] })).filter(x => x.t || x.file);
+      const xbad = xs.find(x => !x.file || (!x.t && ['certificate', 'other'].includes(x.k))); if (xbad) return toast(xbad.file ? 'اكتب اسم المستند' : 'كل مستند إضافي يحتاج ملف', true);
       for (const x of ids.concat(xs)) { x.path = await upload(x.file, 'hr/docs'); if (!x.path) return; }
       const idNo = ids.find(x => x.kind !== 'passport'), ppNo = ids.find(x => x.kind === 'passport');
       if (idNo) row.civil_id = idNo.no; if (ppNo) row.passport_no = ppNo.no;
       const ph = fileOf('em-photo'); if (ph) { const pp = await upload(ph, 'hr/photos'); if (!pp) return; row.photo_path = pp; }
       const r = id ? await run(sb.from('employees').update(row).eq('id', id).select().single(), 'انحفظت البيانات') : await run(sb.from('employees').insert(row).select().single(), 'أُضيف الموظف');
-      if (ids.length || xs.length) await run(sb.from('employee_docs').insert(ids.map(x => ({ employee_id: r.id, kind: x.kind, doc_no: x.no, expiry_date: x.exp, file_path: x.path })).concat(xs.map(x => ({ employee_id: r.id, kind: 'other', title: x.t, expiry_date: x.exp || null, file_path: x.path })))));
+      if (ids.length || xs.length) await run(sb.from('employee_docs').insert(ids.map(x => ({ employee_id: r.id, kind: x.kind, doc_no: x.no, expiry_date: x.exp, file_path: x.path })).concat(xs.map(x => ({ employee_id: r.id, kind: x.k, title: x.t || null, expiry_date: x.exp || null, file_path: x.path })))));
       closeModal(); location.hash = 'emp-' + r.id; await refresh();
     } else if (kind === 'edoc') {
       const id = f.dataset.v, renew = f.dataset.renew, path = fileOf('ed-f') ? await upload(fileOf('ed-f'), 'hr/docs') : null; if (fileOf('ed-f') && !path) return;
