@@ -288,10 +288,11 @@ async function loadAll() {
   }));
   S.mas = (mas || []).map(a => ({ id: a.id, no: a.no, pid: a.project_id, t: a.title, spec: a.spec, boqId: a.boq_item_id, boq: a.boq_item_id ? codeOf[a.boq_item_id] : null, out: a.outside_boq, why: a.outside_reason, file: a.client_ok_path, dec: a.decision, notes: a.client_notes, date: a.approved_on, byId: a.created_by, by: nameOf(a.created_by) }));
   S.emps = (emps || []).map(e => ({ id: e.id, no: e.emp_no, name: e.full_name, nameAr: e.name_ar, photo: e.photo_path, nat: e.nationality, gender: e.gender, birth: e.birth_date, marital: e.marital, phone: e.phone, email: e.email, addr: e.address, emName: e.emergency_name, emPhone: e.emergency_phone,
-    job: e.job_title, dept: e.department, cat: e.category, pid: e.project_id, mgr: e.manager_id, profile: e.profile_id, join: e.join_date, ct: e.contract_type, status: e.status, leave: e.leave_date, civil: e.civil_id, passport: e.passport_no, notes: e.notes }));
+    job: e.job_title, dept: e.department, cat: e.category, site: e.site_id, pid: e.project_id, mgr: e.manager_id, profile: e.profile_id, join: e.join_date, ct: e.contract_type, status: e.status, leave: e.leave_date, civil: e.civil_id, passport: e.passport_no, notes: e.notes }));
   S.edocs = (edocs || []).map(d => ({ id: d.id, emp: d.employee_id, kind: d.kind, title: d.title, no: d.doc_no, issue: d.issue_date, exp: d.expiry_date, file: d.file_path, renewed: d.renewed }));
   S.epay = {}; (epay || []).forEach(x => { S.epay[x.employee_id] = { basic: x.basic, housing: x.housing, transport: x.transport, other: x.other, bank: x.bank_name, iban: x.iban }; });
   S.projects = allP.filter(p => p.approval === 'approved');
+  { const w = await sb.from('work_sites').select('*').order('created_at'); S.sites = (w.data || []).map(x => ({ id: x.id, name: x.name, kind: x.kind, city: x.city, lat: x.lat, lng: x.lng, r: x.radius, active: x.active })); }
   if (canHR()) sb.rpc('face_status').then(r => { S.faces = {}; (r.data || []).forEach(x => { S.faces[x.employee_id] = x; }); });
   S.pending = allP.filter(p => p.approval !== 'approved' && (can('proj.approve') || p.reqBy === me.id));
   S.requests = reqs.map(r => ({
@@ -1131,20 +1132,21 @@ const payTotal = p => p ? (+p.basic || 0) + (+p.housing || 0) + (+p.transport ||
 function vHR() {
   if (!canHR()) return '<div class="empty">قسم الموارد البشرية لأصحاب صلاحية HR فقط.</div>';
   const f = ui.hrF || (ui.hrF = { st: 'working', cat: '', pid: '' });
-  const list = S.emps.filter(e => (f.st === 'all' || (f.st === 'working' ? !empLeft(e) : empLeft(e))) && (!f.cat || e.cat === f.cat) && (!f.pid || e.pid === f.pid));
+  const list = S.emps.filter(e => (f.st === 'all' || (f.st === 'working' ? !empLeft(e) : empLeft(e))) && (!f.cat || e.cat === f.cat) && (!f.pid || e.pid === f.pid) && (!f.site || e.site === f.site));
   const work = S.emps.filter(e => !empLeft(e)), due30 = renewDue(30), expired = due30.filter(d => docDays(d) < 0);
   let h = '<div class="head"><div class="t"><h1>الموظفين</h1><span class="muted">' + work.length + ' على رأس العمل · ملفات الموظفين ومستنداتهم وتجديداتها</span></div>' + (hrEdit() ? '<div class="actions"><button class="btn pri" data-act="newEmp">+ موظف جديد</button></div>' : '') + '</div>';
   h += '<div class="kpis k5">' + kpiC('users', 'k', 'على رأس العمل', work.length, '') + kpiC('proj', 'y', 'في المواقع', work.filter(e => e.cat === 'site').length, '') + kpiC('dash', 'b', 'في المكتب', work.filter(e => e.cat === 'office').length, '') +
     '<a class="kpi-link" href="#hr-renew">' + kpiC('clock', 'y', 'تنتهي خلال 30 يوم', due30.length - expired.length, 'مستندات تحتاج تجديد', due30.length - expired.length > 0) + '</a>' +
     '<a class="kpi-link" href="#hr-renew">' + kpiC('alert', 'r', 'مستندات منتهية', expired.length, '', expired.length > 0) + '</a></div>';
   h += '<div class="card"><div class="filters"><div class="seg" role="group" aria-label="الحالة">' + [['working', 'على رأس العمل'], ['left', 'تركوا العمل'], ['all', 'الكل']].map(([k, l]) => '<button data-act="hrSt" data-v="' + k + '" class="' + (f.st === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
+    '<select id="hr-site" aria-label="موقع العمل"><option value="">كل مواقع العمل</option>' + (S.sites || []).map(w => '<option value="' + w.id + '"' + (f.site === w.id ? ' selected' : '') + '>' + esc(siteName(w)) + '</option>').join('') + '</select>' +
     '<select id="hr-cat" aria-label="مكان العمل"><option value="">المكتب والمواقع</option>' + Object.entries(EMP_CAT).map(([k, l]) => '<option value="' + k + '"' + (f.cat === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
     '</div>';
   if (!S.emps.length) return h + '<div class="empty">ما في موظفين مسجلين بعد.' + (hrEdit() ? ' اضغط "+ موظف جديد" وابدأ بإضافة الموظفين.' : '') + '</div></div>';
   h += '<div class="tbl"><table class="dt" data-name="employees" data-size="20"><thead><tr><th class="srt">الموظف</th><th class="srt">الرقم الوظيفي</th><th class="srt">الوظيفة</th><th class="srt">مكان العمل</th><th class="srt">الجنسية</th><th>الهاتف</th><th class="srt">الحالة</th><th>أقرب انتهاء</th></tr></thead><tbody>' +
     list.map(e => { const p = e.pid ? P(e.pid) : null, nx = empNext(e), st = EMP_ST[e.status] || EMP_ST.active;
       return '<tr class="click" data-go="emp-' + e.id + '"><td><div class="who">' + avatar(e.name, true) + '<div><b>' + esc(e.name) + '</b>' + (e.nameAr ? '<div class="small muted">' + esc(e.nameAr) + '</div>' : '') + '</div></div></td><td class="small" dir="ltr">' + esc(e.no) + '</td>' +
-        '<td>' + esc(e.job || '—') + (e.dept ? '<div class="small muted">' + esc(e.dept) + '</div>' : '') + '</td><td>' + (EMP_CAT[e.cat] || '') + (p ? '<div class="small muted">' + esc(pName(p)) + '</div>' : '') + '</td><td>' + esc(e.nat || '—') + '</td><td class="small" dir="ltr">' + esc(e.phone || '') + '</td>' +
+        '<td>' + esc(e.job || '—') + (e.dept ? '<div class="small muted">' + esc(e.dept) + '</div>' : '') + '</td><td>' + (EMP_CAT[e.cat] || '') + (e.site ? '<div class="small muted">' + esc(siteName(SITE(e.site))) + '</div>' : p ? '<div class="small muted">' + esc(pName(p)) + '</div>' : '') + '</td><td>' + esc(e.nat || '—') + '</td><td class="small" dir="ltr">' + esc(e.phone || '') + '</td>' +
         '<td><span class="pill ' + st[1] + '">' + st[0] + '</span></td><td>' + (nx ? '<div class="small">' + EDOC[nx.kind] + '</div>' + docPill(nx) : '<span class="muted small">—</span>') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
   return h;
 }
@@ -1162,7 +1164,7 @@ function vEmp(id) {
     dd('الحالة الاجتماعية', esc(e.marital)) + dd('الرقم المدني', e.civil ? '<bdi dir="ltr">' + esc(e.civil) + '</bdi>' : '') + dd('رقم الجواز', e.passport ? '<bdi dir="ltr">' + esc(e.passport) + '</bdi>' : '') + '</dl></div>' +
     '<div class="card"><h2>التواصل</h2><dl class="dl">' + dd('الهاتف', e.phone ? '<bdi dir="ltr">' + esc(e.phone) + '</bdi>' : '') + dd('البريد', e.email ? '<bdi dir="ltr">' + esc(e.email) + '</bdi>' : '') + dd('العنوان', esc(e.addr)) +
     dd('للطوارئ', esc([e.emName, e.emPhone].filter(Boolean).join(' · '))) + dd('حساب البرنامج', acc ? esc(acc.full_name) + ' <span class="muted small" dir="ltr">' + esc(acc.username || '') + '</span>' : '') + '</dl></div>' +
-    '<div class="card"><h2>العمل</h2><dl class="dl">' + dd('الرقم الوظيفي', '<bdi dir="ltr">' + esc(e.no) + '</bdi>') + dd('الوظيفة', esc(e.job)) + dd('القسم', esc(e.dept)) + dd('مكان العمل', EMP_CAT[e.cat]) +
+    '<div class="card"><h2>العمل</h2><dl class="dl">' + dd('الرقم الوظيفي', '<bdi dir="ltr">' + esc(e.no) + '</bdi>') + dd('الوظيفة', esc(e.job)) + dd('القسم', esc(e.dept)) + dd('مكان العمل', EMP_CAT[e.cat]) + dd('موقع العمل', esc(siteName(SITE(e.site)))) +
     dd('المسؤول المباشر', mgr ? '<a href="#emp-' + mgr.id + '">' + esc(mgr.name) + '</a>' : '') + dd('تاريخ الالتحاق', e.join ? fd(e.join) + ' <span class="muted small">(' + svc(e) + ')</span>' : '') + dd('نوع العقد', EMP_CT[e.ct]) + (empLeft(e) ? dd('تاريخ ترك العمل', e.leave ? fd(e.leave) : '') : '') + '</dl></div></div>';
   const fc = (S.faces || {})[e.id];
   h += '<div class="card"><div class="ch"><h2>بصمة الوجه للحضور</h2>' + (hrEdit() && !empLeft(e) ? '<button class="btn sm' + (fc ? '' : ' pri') + '" data-act="faceEnroll" data-v="' + e.id + '">' + ico('face') + (fc ? ' إعادة التسجيل' : ' تسجيل بصمة الوجه') + '</button>' : '') + '</div>' +
@@ -1226,7 +1228,7 @@ function empForm(id) {
       '<b class="small">مستندات إضافية (اختياري، حتى ' + EXTRA_MAX + ')</b><div id="em-xdocs"></div><div><button type="button" class="btn sm" data-act="addXdoc">+ مستند إضافي</button></div>') +
     '<b class="small">التواصل</b><div class="fr">' + t('phone', 'الهاتف', e.phone, ' dir="ltr" type="tel"') + t('email', 'البريد (اختياري)', e.email, ' dir="ltr" type="email"') + t('addr', 'العنوان', e.addr) + '</div>' +
     '<div class="fr">' + t('emName', 'شخص للطوارئ', e.emName) + t('emPhone', 'هاتف الطوارئ', e.emPhone, ' dir="ltr" type="tel"') + '</div>' +
-    '<b class="small">العمل</b><div class="fr">' + t('no', 'الرقم الوظيفي', id ? e.no : nextEmpNo(), ' required dir="ltr" inputmode="numeric" pattern="[0-9]{4,10}" title="رقم من 4 إلى 10 أرقام"') + '</div><div class="fr">' + t('job', 'الوظيفة', e.job, ' required placeholder="مثال: نجار، مهندس موقع، محاسب"') + sel('dept', 'القسم', withCur(EMP_DEPTS(), e.dept), e.dept, true) + sel('cat', 'مكان العمل', EMP_CAT, e.cat) + '</div>' +
+    '<b class="small">العمل</b><div class="fr">' + t('no', 'الرقم الوظيفي', id ? e.no : nextEmpNo(), ' required dir="ltr" inputmode="numeric" pattern="[0-9]{4,10}" title="رقم من 4 إلى 10 أرقام"') + '</div><div class="fr">' + t('job', 'الوظيفة', e.job, ' required placeholder="مثال: نجار، مهندس موقع، محاسب"') + sel('dept', 'القسم', withCur(EMP_DEPTS(), e.dept), e.dept, true) + sel('cat', 'مكان العمل', EMP_CAT, e.cat) + sel('site', 'موقع العمل', Object.fromEntries((S.sites || []).filter(w => w.active || w.id === e.site).map(w => [w.id, siteName(w)])), e.site, true) + '</div>' +
     '<div class="fr">' + sel('mgr', 'المسؤول المباشر', mgrs, e.mgr, true) + sel('profile', 'حساب البرنامج (إذا عنده)', accs, e.profile, true) + '</div>' +
     '<div class="fr">' + t('join', 'تاريخ الالتحاق', e.join, ' type="date"') + sel('ct', 'نوع العقد', EMP_CT, e.ct, true) + sel('status', 'الحالة', EMP_ST, e.status) + t('leave', 'تاريخ ترك العمل', e.leave, ' type="date"') + '</div>' +
     (id ? '' : '<label class="fld"><span>صورة الموظف (اختياري)</span><input id="em-photo" type="file" accept="image/*"></label>') +
@@ -1343,7 +1345,7 @@ function vPunch() {
   const today = m.me.today || [], last = today[today.length - 1], next = last && last.kind === 'in' ? 'out' : 'in';
   h += '<div class="card punch"><div class="fcam round" id="pc-wrap"' + (m.busy ? '' : ' hidden') + '><video id="pc-v" playsinline muted></video></div><p class="k-msg2" id="pc-msg">' + (m.msg ? esc(m.msg) : '') + '</p>' +
     (m.busy ? '<button class="btn" data-act="punchStop">إلغاء</button>' : '<button class="btn pri big" data-act="punchGo">' + ico('face') + (next === 'in' ? ' تسجيل الحضور' : ' تسجيل الانصراف') + '</button>') + '</div>';
-  h += '<div class="card"><h2>اليوم</h2>' + (today.length ? '<table><tbody>' + today.map(a => '<tr><td>' + (a.kind === 'in' ? 'حضور' : 'انصراف') + '</td><td dir="ltr">' + hm(a.at) + '</td><td class="small">' + esc(pName(P(a.project)) || '') + (a.outside ? ' <span class="pill p-bad">خارج الموقع</span>' : '') + '</td></tr>').join('') + '</tbody></table>' : '<p class="muted">ما سجلت شي اليوم.</p>') + '</div>';
+  h += '<div class="card"><h2>اليوم</h2>' + (today.length ? '<table><tbody>' + today.map(a => '<tr><td>' + (a.kind === 'in' ? 'حضور' : 'انصراف') + '</td><td dir="ltr">' + hm(a.at) + '</td><td class="small">' + esc(placeName(a.project, a.site) || '') + (a.outside ? ' <span class="pill p-bad">خارج الموقع</span>' : '') + '</td></tr>').join('') + '</tbody></table>' : '<p class="muted">ما سجلت شي اليوم.</p>') + '</div>';
   return h;
 }
 async function punchGo() {
@@ -1375,6 +1377,10 @@ const kqSet = a => { try { localStorage.setItem(KQ, JSON.stringify(a.slice(-400)
 const netErr = e => !navigator.onLine || /fetch|network|Load failed|timeout/i.test(String(e && (e.message || e)));
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__installEvt = e; });
+const SITE = id => (S.sites || []).find(x => x.id === id);
+const siteName = w => w ? w.name + (w.city ? ' - ' + w.city : '') : '';
+const placeName = (pid, sid) => pid ? pName(P(pid)) : siteName(SITE(sid));
+const SITE_KIND = { office: 'مكتب', workshop: 'ورشة', store: 'مخزن', other: 'أخرى' };
 const kioskOnly = () => !!me && me.role !== 'admin' && can('att.kiosk');
 function vKiosk() {
   const k = ui.kiosk || (ui.kiosk = { site: JSON.parse(localStorage.getItem('att-site') || 'null'), sites: null });
@@ -1482,23 +1488,23 @@ function vAtt() {
   if (ui.attKey !== key && !ui.attBusy) { ui.attBusy = true; loadAtt(key); }
   const rows = ui.attRows || [], faces = S.faces || {};
   const work = S.emps.filter(e => !empLeft(e) && e.status !== 'suspended');
-  const inP = r => !f.pid || r.project_id === f.pid;
+  const inP = r => !f.pid || r.project_id === f.pid || r.site_id === f.pid;
   let h = '<div class="head"><div class="t"><h1>الحضور</h1><span class="muted">بصمة الوجه من أجهزة المواقع. بصمات الوجه المسجلة: ' + Object.keys(faces).length + ' من ' + work.length + ' موظف</span></div><div class="actions">' +
     (hrEdit() ? '<button class="btn" data-act="attSites">' + ico('proj') + ' مواقع الحضور</button><button class="btn" data-act="attManual">+ تسجيل يدوي</button>' : '') + (can('att.kiosk') ? '<a class="btn pri" href="#kiosk">' + ico('face') + ' شاشة البصمة</a>' : '') + '</div></div>';
   h += '<div class="card"><div class="fr filters"><label class="fld"><span>العرض</span><select id="at-mode"><option value="day"' + (f.mode === 'day' ? ' selected' : '') + '>يومي</option><option value="month"' + (f.mode === 'month' ? ' selected' : '') + '>شهري</option></select></label>' +
     (f.mode === 'day' ? '<label class="fld"><span>التاريخ</span><input id="at-date" type="date" value="' + f.date + '"></label>' : '<label class="fld"><span>الشهر</span><input id="at-month" type="month" value="' + f.month + '"></label>') +
-    '<label class="fld"><span>المشروع</span><select id="at-p"><option value="">كل المشاريع</option>' + projOptions(f.pid) + '</select></label></div></div>';
+    '<label class="fld"><span>المكان</span><select id="at-p"><option value="">كل الأماكن</option><optgroup label="مواقع الشركة">' + (S.sites || []).map(w => '<option value="' + w.id + '"' + (w.id === f.pid ? ' selected' : '') + '>' + esc(siteName(w)) + '</option>').join('') + '</optgroup><optgroup label="المشاريع">' + projOptions(f.pid) + '</optgroup></select></label></div></div>';
   if (ui.attKey !== key) return h + '<div class="loading">جاري التحميل...</div>';
   const by = {}; rows.filter(inP).forEach(r => (by[r.employee_id] = by[r.employee_id] || []).push(r));
   const hours = list => { let s = 0, open = null; list.forEach(r => { if (r.kind === 'in') open = r.at; else if (open) { s += (new Date(r.at) - new Date(open)) / 36e5; open = null; } }); return s; };
   const flags = list => [list.some(r => r.outside) && '<span class="pill p-bad">خارج الموقع</span>', list.some(r => r.offline) && '<span class="pill p-idle">بدون نت</span>', list.some(r => r.source === 'manual') && '<span class="pill p-acc">يدوي</span>'].filter(Boolean).join(' ');
   const who = e => '<a href="#emp-' + e.id + '"><b>' + esc(e.name) + '</b></a><div class="small muted"><bdi dir="ltr">' + esc(e.no) + '</bdi>' + (e.job ? ' · ' + esc(e.job) : '') + '</div>';
   if (f.mode === 'day') {
-    const present = work.filter(e => by[e.id]), absent = f.pid ? [] : work.filter(e => !by[e.id]);
-    h += '<div class="kpis k4">' + kpiC('check', 'g', 'حاضرين', present.length, '') + kpiC('alert', 'r', 'ما بصموا', f.pid ? '—' : absent.length, '') + kpiC('proj', 'y', 'خارج الموقع', present.filter(e => by[e.id].some(r => r.outside)).length, '') + kpiC('face', 'b', 'بصمات مسجلة', Object.keys(faces).length, 'من ' + work.length) + '</div>';
-    h += '<div class="card"><div class="tbl"><table class="dt" data-name="attendance-' + f.date + '"><thead><tr><th>الموظف</th><th>المشروع</th><th>وقت الحضور</th><th>وقت الانصراف</th><th>الساعات</th><th>ملاحظات</th><th>الصور</th></tr></thead><tbody>' +
+    const present = work.filter(e => by[e.id]), absent = work.filter(e => !by[e.id] && (!f.pid || e.site === f.pid));
+    h += '<div class="kpis k4">' + kpiC('check', 'g', 'حاضرين', present.length, '') + kpiC('alert', 'r', 'ما بصموا', f.pid && !SITE(f.pid) ? '—' : absent.length, '') + kpiC('proj', 'y', 'خارج الموقع', present.filter(e => by[e.id].some(r => r.outside)).length, '') + kpiC('face', 'b', 'بصمات مسجلة', Object.keys(faces).length, 'من ' + work.length) + '</div>';
+    h += '<div class="card"><div class="tbl"><table class="dt" data-name="attendance-' + f.date + '"><thead><tr><th>الموظف</th><th>المكان</th><th>وقت الحضور</th><th>وقت الانصراف</th><th>الساعات</th><th>ملاحظات</th><th>الصور</th></tr></thead><tbody>' +
       present.map(e => { const l = by[e.id].sort((a, b) => a.at < b.at ? -1 : 1), fi = l.find(r => r.kind === 'in'), lo = [...l].reverse().find(r => r.kind === 'out'), hs = hours(l);
-        return '<tr><td>' + who(e) + '</td><td class="small">' + esc(pName(P(l[0].project_id)) || '—') + '</td><td dir="ltr">' + (fi ? hm(fi.at) : '—') + '</td><td dir="ltr">' + (lo ? hm(lo.at) : '<span class="muted">لسا ما انصرف</span>') + '</td><td>' + (hs ? hs.toFixed(1) : '—') + '</td><td>' + flags(l) + '</td><td>' +
+        return '<tr><td>' + who(e) + '</td><td class="small">' + esc(placeName(l[0].project_id, l[0].site_id) || '—') + '</td><td dir="ltr">' + (fi ? hm(fi.at) : '—') + '</td><td dir="ltr">' + (lo ? hm(lo.at) : '<span class="muted">لسا ما انصرف</span>') + '</td><td>' + (hs ? hs.toFixed(1) : '—') + '</td><td>' + flags(l) + '</td><td>' +
           l.filter(r => r.photo_path).map(r => '<button class="linkbtn small" data-act="file" data-v="' + esc(r.photo_path) + '">' + (r.kind === 'in' ? 'دخول ' : 'خروج ') + hm(r.at) + '</button>').join(' ') + '</td></tr>'; }).join('') +
       absent.map(e => '<tr class="muted"><td>' + who(e) + '</td><td>—</td><td colspan="3"><span class="pill p-bad">ما بصم</span>' + (e.status === 'leave' ? ' <span class="pill p-idle">إجازة</span>' : '') + (faces[e.id] ? '' : ' <span class="small">(بصمة الوجه غير مسجلة)</span>') + '</td><td></td><td></td></tr>').join('') +
       '</tbody></table></div></div>';
@@ -1521,8 +1527,13 @@ async function loadAtt(key) {
   } catch (e) { toast(errMsg(e), true); ui.attKey = key; ui.attRows = []; }
   ui.attBusy = false; render();
 }
+const wsForm = w => '<form class="f sub-card" data-form="wsite" data-v="' + (w.id || '') + '"><div class="fr"><label class="fld"><span>اسم الموقع</span><input name="n" required value="' + esc(w.name || '') + '" placeholder="مثال: المنجرة"></label><label class="fld"><span>المدينة / الولاية</span><input name="c" value="' + esc(w.city || '') + '"></label>' +
+  '<label class="fld"><span>النوع</span><select name="k">' + Object.entries(SITE_KIND).map(([k, l]) => '<option value="' + k + '"' + ((w.kind || 'office') === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label></div>' +
+  '<div class="fr"><label class="fld"><span>خط العرض</span><input name="lat" dir="ltr" inputmode="decimal" value="' + (w.lat ?? '') + '"></label><label class="fld"><span>خط الطول</span><input name="lng" dir="ltr" inputmode="decimal" value="' + (w.lng ?? '') + '"></label><label class="fld"><span>نصف القطر (متر)</span><input name="r" type="number" min="30" max="5000" value="' + (w.r || 200) + '"></label></div>' +
+  '<div class="actions">' + (w.id ? '<label class="mfa-rem" style="margin:0"><input type="checkbox" name="act"' + (w.active !== false ? ' checked' : '') + '> فعّال</label>' : '') + '<button class="btn sm" type="button" data-act="attHere">موقعي الحالي</button><button class="btn sm pri" type="submit">' + (w.id ? 'حفظ' : 'إضافة') + '</button>' + (w.lat != null ? '<a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + w.lat + ',' + w.lng + '">عرض على الخريطة</a>' : '') + '</div></form>';
 function attSites() {
-  modal('مواقع الحضور', '<p class="small muted">حدد مكان كل مشروع ونصف القطر بالأمتار. البصمة اللي تكون أبعد من هذا تنسجل مع ملاحظة "خارج الموقع". أسهل طريقة: افتح هذي الصفحة وانت في الموقع واضغط "موقعي الحالي".</p>' +
+  modal('مواقع الحضور', '<h3 style="margin:0">مواقع الشركة</h3><p class="small muted" style="margin:0">المكاتب والورش والمخازن. تقدر تحدد لكل موظف موقع عمله منها.</p>' + (S.sites || []).map(wsForm).join('') +
+    '<div id="ws-new"></div><button class="btn sm" type="button" data-act="wsNew">+ إضافة موقع</button><h3 style="margin:16px 0 0">المشاريع</h3><p class="small muted">حدد مكان كل مشروع ونصف القطر بالأمتار. البصمة اللي تكون أبعد من هذا تنسجل مع ملاحظة "خارج الموقع". أسهل طريقة: افتح هذي الصفحة وانت في الموقع واضغط "موقعي الحالي".</p>' +
     S.projects.filter(p => !ended(p)).map(p => '<form class="f sub-card" data-form="attSite" data-v="' + p.id + '"><b>' + esc(pName(p)) + '</b><div class="fr"><label class="fld"><span>خط العرض</span><input name="lat" dir="ltr" inputmode="decimal" value="' + (p.attLat ?? '') + '"></label><label class="fld"><span>خط الطول</span><input name="lng" dir="ltr" inputmode="decimal" value="' + (p.attLng ?? '') + '"></label><label class="fld"><span>نصف القطر (متر)</span><input name="r" type="number" min="30" max="5000" value="' + (p.attR || 300) + '"></label></div>' +
       '<div class="actions"><button class="btn sm" type="button" data-act="attHere">موقعي الحالي</button><button class="btn sm pri" type="submit">حفظ</button>' + (p.attLat != null ? '<a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + p.attLat + ',' + p.attLng + '">عرض على الخريطة</a>' : '') + '</div></form>').join(''), 'wide');
 }
@@ -2235,7 +2246,7 @@ const A = {
   newReq: d => newReqForm(d.p), newPetty: d => newPettyForm(d.p), newVO: d => newVOForm(d.p), projStatus: d => projStatusForm(d.p),
   faceEnroll: d => faceEnroll(d.v), faceRetry: () => { if (ui.enr) { ui.enr = { emp: ui.enr.emp, samples: [] }; document.querySelectorAll('#fc-dots i').forEach(x => x.classList.remove('on')); const b = document.getElementById('fc-save'); if (b) b.disabled = true; enrollRun(); } },
   punchGo: () => punchGo(), punchStop: () => { if (ui.punch) { ui.punch.busy = false; ui.punch.msg = ''; } camStop(); render(); },
-  attSites: () => attSites(), attManual: () => attManual(),
+  attSites: () => attSites(), wsNew: () => { const w = document.getElementById('ws-new'); if (w && !w.innerHTML) w.innerHTML = wsForm({}); }, attManual: () => attManual(),
   attHere: (d, el) => { const f = el.closest('form'); if (!navigator.geolocation) return toast('الجهاز ما يدعم تحديد الموقع', true); toast('جاري تحديد موقعك…');
     navigator.geolocation.getCurrentPosition(p => { f.lat.value = p.coords.latitude.toFixed(6); f.lng.value = p.coords.longitude.toFixed(6); toast('تم (الدقة ±' + Math.round(p.coords.accuracy) + ' م). اضغط حفظ.'); }, () => toast('ما قدرنا نحدد موقعك. فعّل الـ GPS واسمح للمتصفح.', true), { enableHighAccuracy: true, timeout: 15000 }); },
   kioskCfg: () => { if (!localStorage.getItem('att-pin')) return kioskMenu();
@@ -2329,6 +2340,7 @@ document.addEventListener('change', async e => {
   if (t.id === 'ma-filter') { ui.maP = t.value; render(); return; }
   if (['at-mode', 'at-date', 'at-month', 'at-p'].includes(t.id)) { const f = ui.attF; if (t.id === 'at-mode') f.mode = t.value; else if (t.id === 'at-date') f.date = t.value || iso(new Date()); else if (t.id === 'at-month') f.month = t.value || iso(new Date()).slice(0, 7); else f.pid = t.value; render(); return; }
   if (t.id === 'em-nat') { const w = document.getElementById('em-ids'); if (w) w.innerHTML = idDocsBlock(t.value); }
+  if (t.id === 'hr-site') { ui.hrF.site = t.value; render(); return; }
   if (t.id === 'hr-cat' || t.id === 'hr-pid') { ui.hrF[t.id === 'hr-cat' ? 'cat' : 'pid'] = t.value; render(); return; }
   if (t.id === 'ma-out') { const o = t.checked; document.getElementById('ma-boqw').hidden = o; document.getElementById('ma-b').required = !o; document.getElementById('ma-whyw').hidden = !o; document.getElementById('ma-why').required = o; }
   if (t.id === 'ma-p') { const p = P(t.value); if (p) document.getElementById('ma-b').innerHTML = boqOptions(p, '', false); }
@@ -2426,7 +2438,7 @@ document.addEventListener('submit', async e => {
       const no = g('no').trim(); if (!/^\d{4,10}$/.test(no)) return toast('الرقم الوظيفي لازم يكون من 4 إلى 10 أرقام', true);
       if (S.emps.some(x => x.no === no && x.id !== id)) return toast('الرقم الوظيفي ' + no + ' مستخدم لموظف ثاني', true);
       const row = { emp_no: no, full_name: g('name').toUpperCase().replace(/\s+/g, ' '), name_ar: g('nameAr') || null, nationality: g('nat') || null, gender: g('gender') || null, birth_date: g('birth') || null, marital: g('marital') || null,
-        phone: g('phone') || null, email: g('email') || null, address: g('addr') || null, emergency_name: g('emName') || null, emergency_phone: g('emPhone') || null, job_title: g('job') || null, department: g('dept') || null, category: g('cat'),
+        phone: g('phone') || null, email: g('email') || null, address: g('addr') || null, emergency_name: g('emName') || null, emergency_phone: g('emPhone') || null, job_title: g('job') || null, site_id: g('site') || null, department: g('dept') || null, category: g('cat'),
         manager_id: g('mgr') || null, profile_id: g('profile') || null, join_date: g('join') || null, contract_type: g('ct') || null, status: g('status'), leave_date: g('leave') || null, notes: g('notes') || null, updated_at: new Date().toISOString() };
       // a new employee comes with the identity documents for their nationality
       const ids = id ? [] : ID_DOCS(row.nationality).map(([kind, k]) => ({ kind, no: g(k + '-no'), exp: g(k + '-exp'), file: fileOf('em-' + k + '-f') }));
@@ -2459,6 +2471,13 @@ document.addEventListener('submit', async e => {
       const k = ui.kiosk, s2 = (k.sites || []).find(x => x.id === v('ks-p')); if (!s2) return;
       const pin = (document.getElementById('ks-pin') || {}).value; if (pin) localStorage.setItem('att-pin', await pinHash(pin));
       localStorage.setItem('att-site', JSON.stringify(s2)); k.site = s2; render();
+    } else if (kind === 'wsite') {
+      const lat = f.lat.value.trim(), lng = f.lng.value.trim(), row = { name: f.n.value.trim(), city: f.c.value.trim() || null, kind: f.k.value, lat: lat === '' ? null : +lat, lng: lng === '' ? null : +lng, radius: +f.r.value || 200 };
+      if ((row.lat == null) !== (row.lng == null)) return toast('اكتب خط العرض وخط الطول مع بعض', true);
+      if (f.dataset.v) { row.active = f.act ? f.act.checked : true; await run(sb.from('work_sites').update(row).eq('id', f.dataset.v), 'انحفظ الموقع'); }
+      else await run(sb.from('work_sites').insert(row), 'أُضيف الموقع');
+      const w = await sb.from('work_sites').select('*').order('created_at'); S.sites = (w.data || []).map(x => ({ id: x.id, name: x.name, kind: x.kind, city: x.city, lat: x.lat, lng: x.lng, r: x.radius, active: x.active }));
+      attSites();
     } else if (kind === 'attSite') {
       const lat = f.lat.value.trim(), lng = f.lng.value.trim();
       await run(sb.rpc('set_att_site', { p_project: f.dataset.v, p_lat: lat === '' ? null : +lat, p_lng: lng === '' ? null : +lng, p_radius: +f.r.value || 300 }), 'انحفظ موقع الحضور');

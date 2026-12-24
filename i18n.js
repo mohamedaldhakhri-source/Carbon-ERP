@@ -21,6 +21,9 @@
   // phrases whose word order changes, or that span numbers and symbols
   const RULES = [
     [/منتهي من (\d+) يوم/g, 'Expired $1 days ago'],
+    [/^المكتب الرئيسي - مسقط$/g, 'Head office - Muscat'],
+    [/^المنجرة - بركاء$/g, 'Joinery workshop - Barka'],
+    [/^ورشة الزجاج والألمنيوم - الرسيل$/g, 'Glass & aluminium workshop - Rusayl'],
     [/تم تسجيل الحضور (\d\d:\d\d)/g, 'Check-in recorded $1'],
     [/تم تسجيل الانصراف (\d\d:\d\d)/g, 'Check-out recorded $1'],
     [/(حضورك|انصرافك) مسجل قبل شوي (\d\d:\d\d)/g, (m, a, t) => (a === 'حضورك' ? 'Check-in' : 'Check-out') + ' already recorded at ' + t],
