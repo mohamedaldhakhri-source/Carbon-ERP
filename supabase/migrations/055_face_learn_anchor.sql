@@ -1,0 +1,3 @@
+-- 055: face_learn only keeps a new sample if it is also within 0.42 of one of the 5 enrolled samples,
+-- so the learned set can't drift step by step toward another person's face.
+-- (Same body as 053 plus the anchor check; applied live via MCP.)
