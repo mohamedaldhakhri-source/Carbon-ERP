@@ -28,6 +28,7 @@ const STAGES = [
 const TERMS = { advance: 'دفعة مقدّمة', credit30: 'آجل 30 يوم' };
 const today = new Date(); today.setHours(0, 0, 0, 0);
 const ICONS = {
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
   face: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M9 10v1M15 10v1M12 10v3.5h-1M9.5 16.5c1.5 1 3.5 1 5 0"/>',
   dash: '<path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/>',
   proj: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -374,6 +375,7 @@ function views() {
   if (h === 'hr') return vHR();
   if (h === 'att') return vAtt();
   if (h === 'punch') return vPunch();
+  if (h === 'mobile') return vMobile();
   if (h === 'hr-renew') return vRenew();
   if (h.startsWith('emp-')) return vEmp(h.slice(4));
   if (h === 'log') return vLog();
@@ -1375,7 +1377,24 @@ const KQ = 'att-queue';
 const kq = () => { try { return JSON.parse(localStorage.getItem(KQ) || '[]'); } catch (x) { return []; } };
 const kqSet = a => { try { localStorage.setItem(KQ, JSON.stringify(a.slice(-400))); } catch (x) { localStorage.setItem(KQ, JSON.stringify(a.slice(-100).map(z => ({ ...z, img: null })))); } };
 const netErr = e => !navigator.onLine || /fetch|network|Load failed|timeout/i.test(String(e && (e.message || e)));
-const IS_APP = /CarbonERPApp/.test(navigator.userAgent);
+const IS_APP = /CarbonERPApp/.test(navigator.userAgent), IS_ANDROID = /Android/i.test(navigator.userAgent), IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+const APK = 'app/carbon-erp.apk', APK_VER = '1.0';
+const appBanner = () => IS_ANDROID && !IS_APP && location.hash !== '#mobile' && !localStorage.getItem('app-banner-x') ?
+  '<div class="app-ban">' + ico('phone') + '<div><b>تطبيق Carbon للأندرويد</b><span>البصمة بالوجه وكل البرنامج من أيقونة وحدة</span></div><a class="btn sm pri" href="' + APK + '" download>تنزيل</a><button class="x" type="button" data-act="appBanX" aria-label="إغلاق">×</button></div>' : '';
+function vMobile() {
+  const dl = '<a class="btn pri lg" href="' + APK + '" download>' + ico('dl') + 'تنزيل التطبيق</a>';
+  let h = '<div class="head"><div class="t"><h1>تطبيق الجوال</h1><span class="muted">Carbon ERP على جوالك: البصمة بالوجه والطلبات والمتابعة</span></div></div>';
+  h += '<div class="mob"><div class="card mob-dl"><div class="mob-app"><img src="assets/icon-192.png" alt=""><div><b>Carbon ERP</b><span>أندرويد · الإصدار ' + APK_VER + ' · 3 ميجا</span></div></div>' +
+    (IS_ANDROID ? dl + '<p class="small muted">بعد التنزيل افتح الملف من الإشعارات أو من التنزيلات.</p>'
+      : IS_IOS ? '<p>على الآيفون ما يحتاج تنزيل: افتح البرنامج في Safari ← زر المشاركة ← "إضافة إلى الشاشة الرئيسية".</p>'
+      : '<div class="mob-qr"><img src="assets/app-qr.png" alt="QR"><div><b>امسح الرمز بكاميرا الجوال</b><p class="small muted">يفتح رابط التنزيل على الجوال مباشرة.</p><a class="small" href="' + APK + '" download>أو نزّل الملف هنا وانقله للجوال</a></div></div>') + '</div>' +
+    '<div class="card"><h2>التثبيت في 3 خطوات</h2><ol class="mob-steps"><li><b>نزّل التطبيق</b><span>من الزر أو رمز QR.</span></li><li><b>افتح الملف واضغط تثبيت</b><span>إذا طلب الجوال، اسمح بالتثبيت من هذا المصدر (مرة وحدة بس).</span></li><li><b>افتح Carbon وسجل دخول</b><span>وافق على الكاميرا والموقع عشان البصمة تشتغل.</span></li></ol></div>' +
+    '<div class="card"><h2>شو فيه</h2><ul class="mob-feat">' +
+    [['face', 'بصمتي', 'تبصم حضورك وانصرافك بوجهك من الجوال، مع موقعك.'], ['proj', 'جهاز الموقع', 'جوال أو تابلت في الموقع يبصم عليه كل العمال، ويشتغل حتى بدون نت.'], ['bell', 'كل البرنامج', 'الطلبات والموافقات والمشاريع، نفس حسابك.'], ['clock', 'يتحدث بروحه', 'أي تحديث في النظام يوصلك بدون ما تنزله من جديد.']]
+      .map(([i, t, d]) => '<li>' + ico(i) + '<div><b>' + t + '</b><span>' + d + '</span></div></li>').join('') + '</ul></div>' +
+    (!IS_ANDROID && !IS_IOS ? '<div class="card"><h2>على جهاز الكمبيوتر</h2><p class="small muted">تقدر تثبت البرنامج على الكمبيوتر بعد ويفتح من أيقونته.</p><button class="btn" type="button" data-act="install">' + ico('dl') + 'تثبيت على الكمبيوتر</button></div>' : '') + '</div>';
+  return h;
+}
 const isStandalone = () => IS_APP || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__installEvt = e; });
 const SITE = id => (S.sites || []).find(x => x.id === id);
@@ -2229,6 +2248,7 @@ const A = {
   authMode: () => { ui.authMode = ui.authMode === 'login' ? 'signup' : 'login'; ui.authErr = ''; render(); },
   lgBack: () => { ui.lgStep = 'email'; ui.authErr = ''; render(); },
   sidenav: () => document.querySelector('.app').classList.toggle('navopen'),
+  appBanX: () => { localStorage.setItem('app-banner-x', '1'); render(); },
   install: async () => { const m = document.getElementById('ump'); if (m) m.hidden = true;
     if (window.__installEvt) { window.__installEvt.prompt(); const c = await window.__installEvt.userChoice; if (c.outcome === 'accepted') window.__installEvt = null; return; }
     const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -2721,6 +2741,7 @@ function render() {
     ['المالية', [canSeeRec() && ['receipts', 'المبالغ المستلمة', 'recv', 'المستلم'], ['petty', 'بيتي كاش', 'cash', 'بيتي كاش'], canFinance() && ['expenses', 'المصروفات', 'exp', 'المصروفات']]],
     ['الموارد البشرية', canHR() ? [['hr', 'الموظفين', 'users', 'الموظفين'], ['hr-renew', 'التجديدات', 'clock', 'التجديدات'], ['att', 'الحضور', 'face', 'الحضور']] : []],
     ['التحليلات', [canReports() && ['reports', 'التقارير', 'rep', 'التقارير']]],
+    ['الإعدادات', IS_APP ? [] : [['mobile', 'تطبيق الجوال', 'phone', 'التطبيق']]],
     ['الإدارة', me.role === 'admin' ? [['users', 'المستخدمين', 'users', 'المستخدمين'], ['perms', 'الصلاحيات', 'perms', 'الصلاحيات'], ['log', 'سجل النشاط', 'log', 'السجل']] : can('users.add') ? [['users', 'المستخدمين', 'users', 'المستخدمين']] : []]
   ].map(([t, l]) => [t, l.filter(Boolean)]).filter(g => g[1].length);
   const items = G.flatMap(g => g[1]);
@@ -2735,8 +2756,8 @@ function render() {
       '<div class="gs"><span class="gs-i">' + ico('search') + '</span><input id="gsearch" type="search" autocomplete="off" placeholder="ابحث عن مشروع أو طلب أو مورّد…"><kbd class="notr">Ctrl K</kbd><div class="gs-res" id="gs-res" hidden></div></div>' +
       '<div class="tr">' + langBtn('tlang') + '<a class="ibtn" href="#inbox" title="بانتظار إجرائي">' + ico('bell') + (q.n ? '<span class="dot">' + q.n + '</span>' : '') + '</a>' +
       '<div class="um"><button type="button" class="umb" data-act="umenu">' + avatar(me.full_name, 1) + '<span class="umn"><b>' + esc(String(me.full_name || '').split(/\s+/)[0]) + '</b><small>' + ROLES[me.role] + '</small></span>' + ico('down') + '</button>' +
-      '<div class="ump" id="ump" hidden><div class="umh">' + avatar(me.full_name) + '<div><b>' + esc(me.full_name) + '</b><span>' + esc(me.email || me.username || '') + '</span><span>' + ROLES[me.role] + (myDepts().length ? ' · ' + deptNames() : '') + '</span></div></div><a href="#mine">' + ico('mine') + 'طلباتي</a>' + (isStandalone() ? '' : '<button type="button" data-act="install">' + ico('dl') + 'تثبيت التطبيق</button>') + '<button type="button" data-act="lang">' + ico('globe') + '<span class="notr">' + (window.LANG === 'en' ? 'عربي' : 'English') + '</span></button><button type="button" data-act="logout">' + ico('out') + 'تسجيل خروج</button></div></div></div></header>' +
-    '<main><div class="wrap">' + views() + '</div></main></div>' +
+      '<div class="ump" id="ump" hidden><div class="umh">' + avatar(me.full_name) + '<div><b>' + esc(me.full_name) + '</b><span>' + esc(me.email || me.username || '') + '</span><span>' + ROLES[me.role] + (myDepts().length ? ' · ' + deptNames() : '') + '</span></div></div><a href="#mine">' + ico('mine') + 'طلباتي</a>' + (IS_APP ? '' : '<a href="#mobile" class="ump-a">' + ico('phone') + 'تطبيق الجوال</a>') + '<button type="button" data-act="lang">' + ico('globe') + '<span class="notr">' + (window.LANG === 'en' ? 'عربي' : 'English') + '</span></button><button type="button" data-act="logout">' + ico('out') + 'تسجيل خروج</button></div></div></div></header>' +
+    '<main><div class="wrap">' + appBanner() + views() + '</div></main></div>' +
     '<nav class="bnav">' + [['dashboard', 'dash', 'الرئيسية'], ['projects', 'proj', 'المشاريع'], ['requests', 'req', 'الطلبات'], ['inbox', 'inbox', 'إجرائي'], ['petty', 'cash', 'بيتي كاش']].map(([k, i, s2]) => '<a href="#' + k + '" class="' + (sec === k ? 'on' : '') + '">' + ico(i) + '<span>' + s2 + '</span>' + badge(k) + '</a>').join('') + '</nav></div>';
   enhanceTables();
   loadPhotos();

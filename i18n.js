@@ -21,6 +21,7 @@
   // phrases whose word order changes, or that span numbers and symbols
   const RULES = [
     [/منتهي من (\d+) يوم/g, 'Expired $1 days ago'],
+    [/^أندرويد · الإصدار ([\d.]+) · (\d+) ميجا$/g, 'Android · version $1 · $2 MB'],
     [/^المكتب الرئيسي - مسقط$/g, 'Head office - Muscat'],
     [/^المنجرة - بركاء$/g, 'Joinery workshop - Barka'],
     [/^ورشة الزجاج والألمنيوم - الرسيل$/g, 'Glass & aluminium workshop - Rusayl'],

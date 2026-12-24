@@ -775,3 +775,26 @@ a.kpi-link .kpi{height:100%}
 .k-stage video{position:absolute;inset:0}
 .kmenu{display:flex;flex-direction:column;gap:10px}.kmenu .btn{justify-content:center}
 input[type=date],input[type=datetime-local],input[type=month]{direction:ltr;text-align:left}
+/* mobile app page */
+.mob{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
+.mob-dl{display:flex;flex-direction:column;gap:14px}
+.mob-app{display:flex;align-items:center;gap:14px}
+.mob-app img{width:64px;height:64px;border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.mob-app b{display:block;font-size:1.15rem}.mob-app span{color:var(--muted);font-size:.85rem}
+.mob-qr{display:flex;gap:16px;align-items:center}
+.mob-qr img{width:168px;height:168px;border:1px solid var(--line);border-radius:12px;padding:6px;background:#fff;flex:none}
+.mob-qr b{display:block;margin-bottom:4px}
+.btn.lg{padding:14px 20px;font-size:1rem;justify-content:center;gap:8px}
+.mob-steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:14px}
+.mob-steps li{counter-increment:s;display:grid;grid-template-columns:32px 1fr;gap:2px 12px}
+.mob-steps li::before{content:counter(s);grid-row:span 2;width:32px;height:32px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:600}
+.mob-steps span,.mob-feat span{color:var(--muted);font-size:.85rem}
+.mob-feat{margin:0;padding:0;list-style:none;display:grid;gap:14px}
+.mob-feat li{display:flex;gap:12px;align-items:flex-start}
+.mob-feat li>svg{width:36px;height:36px;padding:8px;border-radius:10px;background:var(--sunk);flex:none}
+.mob-feat b{display:block}
+.app-ban{display:flex;align-items:center;gap:12px;background:#16181D;color:#fff;border-radius:12px;padding:10px 12px;margin-bottom:14px}
+.app-ban>svg{width:28px;height:28px;flex:none;color:#F5C400}
+.app-ban div{flex:1;min-width:0}.app-ban b{display:block;font-size:.9rem}.app-ban span{font-size:.78rem;opacity:.75}
+.app-ban .btn.pri{background:#F5C400;color:#16181D;border-color:#F5C400}
+.app-ban .x{background:none;border:0;color:#fff;font-size:1.3rem;cursor:pointer;opacity:.7}
