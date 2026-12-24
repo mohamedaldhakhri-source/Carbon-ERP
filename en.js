@@ -2189,5 +2189,22 @@ window.EN = {
   "على جهاز الكمبيوتر": "On a computer",
   "جهاز حضور": "Attendance device",
   "جهاز الحضور يفتح على شاشة البصمة بس، وما يشوف أي شي ثاني. يقدر يسجل وجوه العمال برمز المسؤول.": "The attendance device opens only the face check-in screen and sees nothing else. It can register workers' faces with the supervisor PIN.",
-  "يدخل بدون تحقق بخطوتين (مثل أجهزة الحضور). ما يشمل مدير النظام": "Signs in without two-step verification (e.g. attendance devices). Never applies to the system admin"
+  "يدخل بدون تحقق بخطوتين (مثل أجهزة الحضور). ما يشمل مدير النظام": "Signs in without two-step verification (e.g. attendance devices). Never applies to the system admin",
+  "حسابات الدخول للبرنامج وأدوارهم": "Sign-in accounts and their roles",
+  "+ مستخدم جديد": "+ New user",
+  "كل المستخدمين": "All users",
+  "نشط": "Active",
+  "بدون تحقق بخطوتين": "Without two-step",
+  "مفعّل": "On",
+  "موقف": "Off",
+  "مدير النظام يظل بالتحقق دايماً": "The system admin always keeps two-step",
+  "مستخدم جديد": "New user",
+  "إضافة المستخدم": "Add user",
+  "الحساب": "Account",
+  "إعادة ضبط تطبيق المصادقة": "Reset authenticator app",
+  "حذف الحساب": "Delete account",
+  "لإيقاف دخوله بدون حذف: غيّر الدور إلى \"موقوف\".": "To stop sign-in without deleting: set the role to \"Suspended\".",
+  "انوقف التحقق بخطوتين": "Two-step turned off",
+  "انفعّل التحقق بخطوتين": "Two-step turned on",
+  "المستخدم": "User"
 };

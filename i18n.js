@@ -22,6 +22,8 @@
   const RULES = [
     [/منتهي من (\d+) يوم/g, 'Expired $1 days ago'],
     [/^أندرويد · الإصدار ([\d.]+) · (\d+) ميجا$/g, 'Android · version $1 · $2 MB'],
+    [/^صلاحيات خاصة: (\d+)$/g, 'Custom permissions: $1'],
+    [/^إيقاف التحقق بخطوتين لـ (.+)؟ بيدخل بكلمة المرور بس\.$/g, 'Turn off two-step for $1? They will sign in with the password only.'],
     [/^المكتب الرئيسي - مسقط$/g, 'Head office - Muscat'],
     [/^المنجرة - بركاء$/g, 'Joinery workshop - Barka'],
     [/^ورشة الزجاج والألمنيوم - الرسيل$/g, 'Glass & aluminium workshop - Rusayl'],
