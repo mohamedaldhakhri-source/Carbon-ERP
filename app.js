@@ -1186,7 +1186,7 @@ function empForm(id) {
   const projs = Object.fromEntries(S.projects.filter(p => !ended(p) || p.id === e.pid).map(p => [p.id, pName(p)]));
   const accs = Object.fromEntries(S.profiles.filter(u => !S.emps.some(x => x.profile === u.id && x.id !== id)).map(u => [u.id, u.full_name + (u.username ? ' (' + u.username + ')' : '')]));
   modal(id ? 'تعديل بيانات ' + e.name : 'موظف جديد', '<form class="f" data-form="emp" data-v="' + (id || '') + '">' +
-    '<b class="small">البيانات الشخصية</b><div class="fr">' + t('name', 'الاسم الكامل (مثل الجواز)', e.name, ' required') + t('nameAr', 'الاسم بالعربي', e.nameAr) + '</div>' +
+    '<b class="small">البيانات الشخصية</b><div class="fr">' + t('name', 'الاسم الكامل (مثل الجواز أو البطاقة الشخصية)', e.name, ' required') + t('nameAr', 'الاسم بالعربي', e.nameAr) + '</div>' +
     '<div class="fr">' + t('nat', 'الجنسية', e.nat, ' list="nat-l"') + sel('gender', 'الجنس', { m: 'ذكر', f: 'أنثى' }, e.gender, true) + t('birth', 'تاريخ الميلاد', e.birth, ' type="date"') + '</div>' +
     '<datalist id="nat-l">' + ['عُماني', 'هندي', 'باكستاني', 'بنغلاديشي', 'مصري', 'فلبيني', 'نيبالي', 'سريلانكي', 'أردني', 'سوري', 'يمني'].map(n => '<option value="' + n + '">').join('') + '</datalist>' +
     '<div class="fr">' + t('civil', 'الرقم المدني', e.civil, ' dir="ltr"') + t('passport', 'رقم الجواز', e.passport, ' dir="ltr"') + t('marital', 'الحالة الاجتماعية', e.marital) + '</div>' +
