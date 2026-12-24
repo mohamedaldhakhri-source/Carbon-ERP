@@ -1,0 +1,21 @@
+{
+  "name": "Carbon ERP",
+  "short_name": "Carbon",
+  "description": "Carbon Engineering Design ERP",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#16181D",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "بصمتي", "short_name": "بصمتي", "url": "./#punch", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] },
+    { "name": "شاشة البصمة", "short_name": "البصمة", "url": "./#kiosk", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

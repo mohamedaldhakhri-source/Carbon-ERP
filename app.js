@@ -1372,6 +1372,8 @@ const KQ = 'att-queue';
 const kq = () => { try { return JSON.parse(localStorage.getItem(KQ) || '[]'); } catch (x) { return []; } };
 const kqSet = a => { try { localStorage.setItem(KQ, JSON.stringify(a.slice(-400))); } catch (x) { localStorage.setItem(KQ, JSON.stringify(a.slice(-100).map(z => ({ ...z, img: null })))); } };
 const netErr = e => !navigator.onLine || /fetch|network|Load failed|timeout/i.test(String(e && (e.message || e)));
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__installEvt = e; });
 const kioskOnly = () => !!me && me.role !== 'admin' && can('att.kiosk');
 function vKiosk() {
   const k = ui.kiosk || (ui.kiosk = { site: JSON.parse(localStorage.getItem('att-site') || 'null'), sites: null });
@@ -2194,6 +2196,10 @@ const A = {
   authMode: () => { ui.authMode = ui.authMode === 'login' ? 'signup' : 'login'; ui.authErr = ''; render(); },
   lgBack: () => { ui.lgStep = 'email'; ui.authErr = ''; render(); },
   sidenav: () => document.querySelector('.app').classList.toggle('navopen'),
+  install: async () => { const m = document.getElementById('ump'); if (m) m.hidden = true;
+    if (window.__installEvt) { window.__installEvt.prompt(); const c = await window.__installEvt.userChoice; if (c.outcome === 'accepted') window.__installEvt = null; return; }
+    const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    modal('تثبيت التطبيق', '<p>' + (ios ? 'في Safari: اضغط زر المشاركة (المربع والسهم) ← "إضافة إلى الشاشة الرئيسية" ← إضافة.' : 'في Chrome على الأندرويد: اضغط القائمة (⋮) ← "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية". على الكمبيوتر: أيقونة التثبيت في آخر شريط العنوان.') + '</p><p class="small muted">بعدها يفتح كربون من أيقونته بشاشة كاملة، والتحديثات توصله تلقائياً.</p><div class="actions"><button class="btn pri" type="button" data-act="close">تمام</button></div>'); },
   umenu: () => { const m = document.getElementById('ump'); if (m) m.hidden = !m.hidden; },
   togglePass: () => { const i = document.getElementById('a-pass'); if (i) { i.type = i.type === 'password' ? 'text' : 'password'; i.focus(); } },
   lang: () => window.setLang(window.LANG === 'en' ? 'ar' : 'en'),
@@ -2673,7 +2679,7 @@ function render() {
       '<div class="gs"><span class="gs-i">' + ico('search') + '</span><input id="gsearch" type="search" autocomplete="off" placeholder="ابحث عن مشروع أو طلب أو مورّد…"><kbd class="notr">Ctrl K</kbd><div class="gs-res" id="gs-res" hidden></div></div>' +
       '<div class="tr">' + langBtn('tlang') + '<a class="ibtn" href="#inbox" title="بانتظار إجرائي">' + ico('bell') + (q.n ? '<span class="dot">' + q.n + '</span>' : '') + '</a>' +
       '<div class="um"><button type="button" class="umb" data-act="umenu">' + avatar(me.full_name, 1) + '<span class="umn"><b>' + esc(String(me.full_name || '').split(/\s+/)[0]) + '</b><small>' + ROLES[me.role] + '</small></span>' + ico('down') + '</button>' +
-      '<div class="ump" id="ump" hidden><div class="umh">' + avatar(me.full_name) + '<div><b>' + esc(me.full_name) + '</b><span>' + esc(me.email || me.username || '') + '</span><span>' + ROLES[me.role] + (myDepts().length ? ' · ' + deptNames() : '') + '</span></div></div><a href="#mine">' + ico('mine') + 'طلباتي</a><button type="button" data-act="lang">' + ico('globe') + '<span class="notr">' + (window.LANG === 'en' ? 'عربي' : 'English') + '</span></button><button type="button" data-act="logout">' + ico('out') + 'تسجيل خروج</button></div></div></div></header>' +
+      '<div class="ump" id="ump" hidden><div class="umh">' + avatar(me.full_name) + '<div><b>' + esc(me.full_name) + '</b><span>' + esc(me.email || me.username || '') + '</span><span>' + ROLES[me.role] + (myDepts().length ? ' · ' + deptNames() : '') + '</span></div></div><a href="#mine">' + ico('mine') + 'طلباتي</a>' + (isStandalone() ? '' : '<button type="button" data-act="install">' + ico('dl') + 'تثبيت التطبيق</button>') + '<button type="button" data-act="lang">' + ico('globe') + '<span class="notr">' + (window.LANG === 'en' ? 'عربي' : 'English') + '</span></button><button type="button" data-act="logout">' + ico('out') + 'تسجيل خروج</button></div></div></div></header>' +
     '<main><div class="wrap">' + views() + '</div></main></div>' +
     '<nav class="bnav">' + [['dashboard', 'dash', 'الرئيسية'], ['projects', 'proj', 'المشاريع'], ['requests', 'req', 'الطلبات'], ['inbox', 'inbox', 'إجرائي'], ['petty', 'cash', 'بيتي كاش']].map(([k, i, s2]) => '<a href="#' + k + '" class="' + (sec === k ? 'on' : '') + '">' + ico(i) + '<span>' + s2 + '</span>' + badge(k) + '</a>').join('') + '</nav></div>';
   enhanceTables();

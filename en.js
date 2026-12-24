@@ -2114,5 +2114,10 @@ window.EN = {
   "حضورك": "Your check-in",
   "انصرافك": "Your check-out",
   "وقت الحضور": "Time in",
-  "وقت الانصراف": "Time out"
+  "وقت الانصراف": "Time out",
+  "تثبيت التطبيق": "Install app",
+  "في Safari: اضغط زر المشاركة (المربع والسهم) ← \"إضافة إلى الشاشة الرئيسية\" ← إضافة.": "In Safari: tap Share (the square with the arrow) → \"Add to Home Screen\" → Add.",
+  "في Chrome على الأندرويد: اضغط القائمة (⋮) ← \"تثبيت التطبيق\" أو \"إضافة إلى الشاشة الرئيسية\". على الكمبيوتر: أيقونة التثبيت في آخر شريط العنوان.": "In Chrome on Android: tap the menu (⋮) → \"Install app\" or \"Add to Home screen\". On a computer: the install icon at the end of the address bar.",
+  "بعدها يفتح كربون من أيقونته بشاشة كاملة، والتحديثات توصله تلقائياً.": "Then Carbon opens from its icon in full screen, and updates arrive automatically.",
+  "تمام": "OK"
 };
