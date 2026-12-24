@@ -2188,5 +2188,6 @@ window.EN = {
   "تثبيت على الكمبيوتر": "Install on this computer",
   "على جهاز الكمبيوتر": "On a computer",
   "جهاز حضور": "Attendance device",
-  "جهاز الحضور يفتح على شاشة البصمة بس، وما يشوف أي شي ثاني. يقدر يسجل وجوه العمال برمز المسؤول.": "The attendance device opens only the face check-in screen and sees nothing else. It can register workers' faces with the supervisor PIN."
+  "جهاز الحضور يفتح على شاشة البصمة بس، وما يشوف أي شي ثاني. يقدر يسجل وجوه العمال برمز المسؤول.": "The attendance device opens only the face check-in screen and sees nothing else. It can register workers' faces with the supervisor PIN.",
+  "يدخل بدون تحقق بخطوتين (مثل أجهزة الحضور). ما يشمل مدير النظام": "Signs in without two-step verification (e.g. attendance devices). Never applies to the system admin"
 };

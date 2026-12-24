@@ -1029,7 +1029,7 @@ const PERMS = [
     ['users.add', 'يضيف مستخدمين جدد للبرنامج'],
     ['att.kiosk', 'حساب جهاز الحضور (يفتح شاشة البصمة بس)'],
     ['att.phone', 'يبصم حضوره من هاتفه بوجهه'],
-    ['att.enroll', 'يسجل بصمات العمال من جهاز الموقع']]]
+    ['att.enroll', 'يسجل بصمات العمال من جهاز الموقع'], ['mfa.off', 'يدخل بدون تحقق بخطوتين (مثل أجهزة الحضور). ما يشمل مدير النظام']]]
 ];
 // Given to each person from the Users page, not by role.
 const PER_PERSON = k => false;
@@ -2784,6 +2784,7 @@ async function logVisit() {
 async function mfaGate() {
   const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal && aal.currentLevel === 'aal2') return true;
+  { const ex = await sb.rpc('mfa_exempt'); if (ex.data === true) return true; }
   const { data: f, error: fe } = await sb.auth.mfa.listFactors();
   if (fe) throw fe;
   const ok = (f.totp || []).find(x => x.status === 'verified');
