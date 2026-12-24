@@ -2607,6 +2607,8 @@ function gsShow() {
   let g = ''; box.innerHTML = rs.length ? rs.map((r, i) => (r[1] !== g ? '<div class="gs-g">' + (g = r[1]) + '</div>' : '') + '<a href="#' + r[4] + '" class="gs-it' + (i === 0 ? ' on' : '') + '">' + ico(r[0]) + '<span><b>' + esc(r[2]) + '</b><small>' + esc(r[3]) + '</small></span></a>').join('') : '<div class="gs-none">لا توجد نتائج</div>';
   box.hidden = false;
 }
+// Date boxes: years of 4 digits only (the browser otherwise takes 6) and typed left to right in both languages.
+document.addEventListener('focusin', e => { const t = e.target; if (t && t.tagName === 'INPUT' && /^(date|datetime-local|month)$/.test(t.type)) { t.dir = 'ltr'; if (!t.max) t.max = t.type === 'month' ? '2099-12' : t.type === 'date' ? '2099-12-31' : '2099-12-31T23:59'; if (!t.min) t.min = t.type === 'month' ? '1930-01' : t.type === 'date' ? '1930-01-01' : '1930-01-01T00:00'; } });
 document.addEventListener('input', e => { if (e.target.id === 'gsearch') gsShow();
   // Employee name in English capitals only: Arabic or other letters are dropped as they are typed.
   if (e.target.id === 'em-name') { const el = e.target, v0 = el.value, v1 = v0.toUpperCase().replace(/[^A-Z .'\-]/g, '').replace(/ {2,}/g, ' ');

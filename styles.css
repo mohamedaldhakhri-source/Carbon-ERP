@@ -774,3 +774,4 @@ a.kpi-link .kpi{height:100%}
 .btn.big{font-size:18px;padding:14px 28px;border-radius:12px}
 .k-stage video{position:absolute;inset:0}
 .kmenu{display:flex;flex-direction:column;gap:10px}.kmenu .btn{justify-content:center}
+input[type=date],input[type=datetime-local],input[type=month]{direction:ltr;text-align:left}
