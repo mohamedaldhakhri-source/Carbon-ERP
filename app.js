@@ -1185,6 +1185,7 @@ function vRenew() {
 // Fixed lists (stored in Arabic, shown in the chosen language); a value saved earlier that is not in the list stays selectable.
 const NATS = ['عُماني', 'هندي', 'باكستاني', 'بنغلاديشي', 'مصري', 'فلبيني', 'نيبالي', 'سريلانكي', 'أردني', 'سوري', 'يمني', 'سوداني', 'إماراتي', 'سعودي', 'كويتي', 'بحريني', 'قطري', 'أخرى'];
 const EMP_DEPTS = () => Object.values(DEPTS).concat(['الإدارة', 'المالية', 'المشتريات', 'الموارد البشرية', 'أخرى']);
+const MARITAL = ['أعزب', 'متزوج', 'مطلق', 'أرمل'];
 const withCur = (list, cur) => Object.fromEntries((cur && !list.includes(cur) ? list.concat([cur]) : list).map(x => [x, x]));
 // Identity documents asked for when adding an employee: Omanis the civil ID, others the passport and the resident card.
 const isOmani = nat => nat === 'عُماني';
@@ -1207,7 +1208,7 @@ function empForm(id) {
   modal(id ? 'تعديل بيانات ' + e.name : 'موظف جديد', ('<form class="f" data-form="emp" data-v="' + (id || '') + '">' +
     '<b class="small">البيانات الشخصية</b><div class="fr">' + t('name', 'الاسم الكامل (مثل الجواز أو البطاقة الشخصية)', e.name, ' required') + t('nameAr', 'الاسم بالعربي', e.nameAr) + '</div>' +
     '<div class="fr">' + sel('nat', 'الجنسية', withCur(NATS, e.nat), e.nat, true) + sel('gender', 'الجنس', { m: 'ذكر', f: 'أنثى' }, e.gender, true) + t('birth', 'تاريخ الميلاد', e.birth, ' type="date"') + '</div>' +
-    '<div class="fr">' + t('marital', 'الحالة الاجتماعية', e.marital) + '</div>' +
+    '<div class="fr">' + sel('marital', 'الحالة الاجتماعية', withCur(MARITAL, e.marital), e.marital, true) + '</div>' +
     (id ? '' : '<b class="small">مستندات الهوية (إلزامية)</b><div id="em-ids">' + idDocsBlock('') + '</div>' +
       '<b class="small">مستندات إضافية (اختياري، حتى ' + EXTRA_MAX + ')</b><div id="em-xdocs">' + extraRow() + '</div><div><button type="button" class="btn sm" data-act="addXdoc">+ مستند آخر</button></div>') +
     '<b class="small">التواصل</b><div class="fr">' + t('phone', 'الهاتف', e.phone, ' dir="ltr" type="tel"') + t('email', 'البريد (اختياري)', e.email, ' dir="ltr" type="email"') + t('addr', 'العنوان', e.addr) + '</div>' +

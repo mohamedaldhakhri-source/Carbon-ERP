@@ -1993,5 +1993,9 @@ window.EN = {
   "مهندس الكميات (QS)": "Quantity surveyor (QS)",
   "يضيف مستخدمين جدد للبرنامج": "Adds new users to the system",
   "تنعطى لكل شخص من صفحة المستخدمين": "Given per person from the Users page",
-  "إضافة مدير نظام لمدير النظام فقط": "Only the system admin can add a system admin"
+  "إضافة مدير نظام لمدير النظام فقط": "Only the system admin can add a system admin",
+  "أعزب": "Single",
+  "متزوج": "Married",
+  "مطلق": "Divorced",
+  "أرمل": "Widowed"
 };
