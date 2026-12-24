@@ -1025,7 +1025,8 @@ const PERMS = [
   ['الإدارة', [
     ['users.add', 'يضيف مستخدمين جدد للبرنامج'],
     ['att.kiosk', 'حساب جهاز الحضور (يفتح شاشة البصمة بس)'],
-    ['att.phone', 'يبصم حضوره من هاتفه بوجهه']]]
+    ['att.phone', 'يبصم حضوره من هاتفه بوجهه'],
+    ['att.enroll', 'يسجل بصمات العمال من جهاز الموقع']]]
 ];
 // Given to each person from the Users page, not by role.
 const PER_PERSON = k => k.startsWith('hr.') || k === 'users.add' || k.startsWith('att.');
@@ -1381,6 +1382,7 @@ function vKiosk() {
     if (!k.sites) { k.sites = []; sb.rpc('kiosk_sites').then(r => { k.sites = r.data || []; if (r.error) toast(errMsg(r.error), true); render(); }); }
     return '<div class="kiosk"><div class="k-setup"><img src="assets/mark.svg" alt="" class="k-logo"><h1>جهاز الحضور</h1><p class="muted">اختر المشروع اللي بيكون فيه هذا الجهاز. تختاره مرة وحدة بس.</p>' +
       '<form class="f" data-form="kioskSite"><label class="fld"><span>المشروع</span><select id="ks-p" required><option value="">—</option>' + k.sites.map(s => '<option value="' + s.id + '">' + esc(s.short_name || s.name) + '</option>').join('') + '</select></label>' +
+      (localStorage.getItem('att-pin') ? '' : '<label class="fld"><span>رمز المسؤول (4 إلى 8 أرقام)</span><input id="ks-pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" dir="ltr"' + (can('att.enroll') ? ' required' : '') + ' autocomplete="off"></label><p class="small muted" style="margin:0">المسؤول يحتاجه عشان يفتح الإعدادات ويضيف بصمات العمال من الجهاز. العمال ما يعرفونه.</p>') +
       '<div class="actions"><button class="btn pri" type="submit">ابدأ</button>' + (kioskOnly() ? '<button class="btn" type="button" data-act="logout">خروج</button>' : '<a class="btn" href="#att">رجوع</a>') + '</div></form>' +
       '<p class="small muted">' + (k.sites.length && !k.sites.some(s => s.att_lat != null) ? 'ملاحظة: ما في مشروع محدد موقعه للحضور. حدده من صفحة الحضور ← مواقع الحضور، وإلا تنسجل البصمات بدون فحص الموقع.' : '') + '</p></div>' + langBtn() + '</div>';
   }
@@ -1388,6 +1390,24 @@ function vKiosk() {
     '<div class="k-clock"><b id="k-time"></b><span id="k-date"></span></div><button class="k-cfg" type="button" data-act="kioskCfg" title="الإعدادات">⚙</button></header>' +
     '<main class="k-stage"><video id="k-v" playsinline muted></video><div class="k-ring" id="k-ring"></div><div class="k-msg" id="k-msg">جاري التشغيل…</div><div class="k-res" id="k-res" hidden></div></main>' +
     '<footer class="k-ft"><span id="k-q"></span><span>قف قدام الكاميرا وحرّك راسك يمين ويسار</span></footer></div>';
+}
+const pinHash = async p => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('carbon-kiosk:' + (me && me.id) + ':' + p)))].map(b => b.toString(16).padStart(2, '0')).join('');
+function kioskMenu() {
+  modal('إعدادات جهاز الحضور', '<div class="kmenu">' + (can('att.enroll') ? '<button class="btn pri big" type="button" data-act="kioskEnroll">' + ico('face') + ' إضافة بصمة موظف</button>' : '<p class="small muted">إضافة البصمات من الجهاز تحتاج صلاحية "يسجل بصمات العمال من جهاز الموقع".</p>') +
+    '<button class="btn" type="button" data-act="kioskSiteChange">تغيير المشروع</button><button class="btn" type="button" data-act="logout">تسجيل خروج الجهاز</button><button class="btn" type="button" data-act="close">رجوع للبصمة</button></div>');
+}
+// The supervisor registers a worker's face on the site device: only people HR added and who have no face yet.
+async function kioskEnroll() {
+  kioskStop(); document.getElementById('layer').innerHTML = '';
+  const { data, error } = await sb.rpc('kiosk_employees'); if (error) { toast(errMsg(error), true); render(); return; }
+  const list = (data || []).filter(x => !x.has_face);
+  ui.enr = { emp: null, samples: [] };
+  modal('إضافة بصمة موظف', '<form class="f" data-form="kface"><label class="fld"><span>الموظف</span><select id="kf-e" required><option value="">—</option>' + list.map(x => '<option value="' + x.id + '">' + esc(x.full_name) + ' (' + esc(x.emp_no) + ')' + (x.job_title ? ' · ' + esc(x.job_title) : '') + '</option>').join('') + '</select></label>' +
+    (list.length ? '' : '<p class="small muted">كل الموظفين المسجلين عندهم بصمة. الموظف الجديد يضيفه قسم الموارد البشرية أولاً.</p>') +
+    '<label class="mfa-rem" style="margin:0"><input type="checkbox" id="fc-ok" required> الموظف وافق على استخدام بصمة وجهه لتسجيل الحضور فقط</label>' +
+    '<div class="fcam"><video id="fc-v" playsinline muted></video><div class="fcam-dots" id="fc-dots">' + '<i></i>'.repeat(5) + '</div></div><p class="small muted" id="fc-msg">جاري تشغيل الكاميرا…</p>' +
+    '<div class="actions"><button class="btn pri" type="submit" id="fc-save" disabled>حفظ البصمة</button><button class="btn" type="button" data-act="faceRetry">إعادة الالتقاط</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>', 'wide');
+  enrollRun();
 }
 function kioskStop() { const k = ui.kiosk; if (k) { k.on = false; clearInterval(k.clk); clearInterval(k.sync); if (k.geo != null) navigator.geolocation.clearWatch(k.geo); if (k.lock) k.lock.release().catch(() => { }); k.lock = null; } camStop(); }
 async function kioskStart() {
@@ -1408,7 +1428,7 @@ async function kioskStart() {
 }
 async function kioskStep(v) {
   const k = ui.kiosk, msg = (t, c) => { const m = document.getElementById('k-msg'), r = document.getElementById('k-ring'); if (m) m.textContent = t; if (r) r.className = 'k-ring ' + (c || ''); };
-  if (k.ph === 'busy' || k.ph === 'res') return;
+  if (k.ph === 'busy' || k.ph === 'res' || document.querySelector('#layer .ov')) return;
   const r = await faceRead(v, false);
   if (!r.length) { if (k.ph !== 'idle') { k.ph = 'idle'; } msg('قف قدام الكاميرا'); return; }
   if (r.length > 1) { k.ph = 'idle'; msg('شخص واحد بس قدام الكاميرا', 'warn'); return; }
@@ -2137,7 +2157,7 @@ const A2 = {
 
 /* ---------- modals ---------- */
 function modal(title, body, cls) { document.getElementById('layer').innerHTML = '<div class="ov" data-act="closeOv"><div class="modal' + (cls ? ' ' + cls : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="mh"><h2>' + esc(title) + '</h2><button class="x" data-act="close" aria-label="إغلاق">×</button></div>' + body + '</div></div>'; const f = document.querySelector('.modal input,.modal select'); if (f) f.focus(); }
-function closeModal() { document.getElementById('layer').innerHTML = ''; if (ui.enr) { ui.enr = null; camStop(); } }
+function closeModal() { document.getElementById('layer').innerHTML = ''; if (ui.enr) { ui.enr = null; camStop(); } if (ui.kiosk && ui.kiosk.site && !ui.kiosk.on && document.querySelector('.kiosk')) setTimeout(render); }
 function curProject(pid) { pid = pid || (location.hash.startsWith('#p-') ? location.hash.slice(3) : null); return P(pid) || S.projects.find(p => !ended(p)); }
 function deptOptions(p) { const ds = p.depts.length ? p.depts : Object.keys(DEPTS); const def = ds.find(d => myDepts().includes(d)) || ds[0]; return ds.map(d => '<option value="' + d + '"' + (d === def ? ' selected' : '') + '>' + DEPTS[d] + '</option>').join(''); }
 const isProc = () => me && me.role !== 'admin' && can('mr.price');
@@ -2218,7 +2238,10 @@ const A = {
   attSites: () => attSites(), attManual: () => attManual(),
   attHere: (d, el) => { const f = el.closest('form'); if (!navigator.geolocation) return toast('الجهاز ما يدعم تحديد الموقع', true); toast('جاري تحديد موقعك…');
     navigator.geolocation.getCurrentPosition(p => { f.lat.value = p.coords.latitude.toFixed(6); f.lng.value = p.coords.longitude.toFixed(6); toast('تم (الدقة ±' + Math.round(p.coords.accuracy) + ' م). اضغط حفظ.'); }, () => toast('ما قدرنا نحدد موقعك. فعّل الـ GPS واسمح للمتصفح.', true), { enableHighAccuracy: true, timeout: 15000 }); },
-  kioskCfg: () => { if (!confirm('تغيير مشروع هذا الجهاز؟')) return; kioskStop(); localStorage.removeItem('att-site'); ui.kiosk = null; render(); },
+  kioskCfg: () => { if (!localStorage.getItem('att-pin')) return kioskMenu();
+    modal('رمز المسؤول', '<form class="f" data-form="kpin"><label class="fld"><span>اكتب رمز المسؤول</span><input id="kp-pin" type="password" inputmode="numeric" dir="ltr" autocomplete="off" required autofocus></label><div class="actions"><button class="btn pri" type="submit">دخول</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>'); },
+  kioskSiteChange: () => { closeModal(); kioskStop(); localStorage.removeItem('att-site'); ui.kiosk = null; render(); },
+  kioskEnroll: () => kioskEnroll(),
   close: closeModal, closeOv: (d, el, e) => { if (e.target === el) closeModal(); },
   file: d => openFile(d.v),
   adminDel: d => modal('حذف نهائي', '<p>بيتم حذف <b>' + esc(d.l) + '</b> نهائياً' + (d.t === 'material_requests' ? ' مع مواده وعروض الأسعار وسجل إجراءاته' : '') + '. ما يمكن التراجع عن الحذف، لكن العملية تنسجل في سجل النشاط.</p><div class="actions"><button class="btn bad" data-act="adminDelGo" data-t="' + d.t + '" data-v="' + d.v + '">حذف نهائي</button><button class="btn" data-act="close">إلغاء</button></div>'),
@@ -2423,8 +2446,18 @@ document.addEventListener('submit', async e => {
       const cf = fileOf('fc-f'), cp = cf ? await upload(cf, 'hr/consent') : null; if (cf && !cp) return;
       await run(sb.rpc('set_employee_face', { p_emp: f.dataset.emp, p_samples: n.samples, p_consent_on: v('fc-d'), p_consent_path: cp }), 'انحفظت بصمة الوجه');
       closeModal(); const fs = await sb.rpc('face_status'); S.faces = {}; (fs.data || []).forEach(x => { S.faces[x.employee_id] = x; }); render();
+    } else if (kind === 'kpin') {
+      if (await pinHash(v('kp-pin')) !== localStorage.getItem('att-pin')) return toast('الرمز غير صحيح', true);
+      kioskMenu();
+    } else if (kind === 'kface') {
+      const n = ui.enr; if (!v('kf-e')) return toast('اختر الموظف', true);
+      if (!n || n.samples.length < 5) return toast('خل الكاميرا تلتقط البصمة أولاً', true);
+      if (!document.getElementById('fc-ok').checked) return toast('لازم موافقة الموظف أولاً', true);
+      await run(sb.rpc('kiosk_set_face', { p_emp: v('kf-e'), p_samples: n.samples, p_consent_on: iso(new Date()) }), 'انحفظت بصمة الوجه');
+      closeModal();
     } else if (kind === 'kioskSite') {
       const k = ui.kiosk, s2 = (k.sites || []).find(x => x.id === v('ks-p')); if (!s2) return;
+      const pin = (document.getElementById('ks-pin') || {}).value; if (pin) localStorage.setItem('att-pin', await pinHash(pin));
       localStorage.setItem('att-site', JSON.stringify(s2)); k.site = s2; render();
     } else if (kind === 'attSite') {
       const lat = f.lat.value.trim(), lng = f.lng.value.trim();

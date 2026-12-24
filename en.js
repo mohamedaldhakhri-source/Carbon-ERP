@@ -2119,5 +2119,20 @@ window.EN = {
   "في Safari: اضغط زر المشاركة (المربع والسهم) ← \"إضافة إلى الشاشة الرئيسية\" ← إضافة.": "In Safari: tap Share (the square with the arrow) → \"Add to Home Screen\" → Add.",
   "في Chrome على الأندرويد: اضغط القائمة (⋮) ← \"تثبيت التطبيق\" أو \"إضافة إلى الشاشة الرئيسية\". على الكمبيوتر: أيقونة التثبيت في آخر شريط العنوان.": "In Chrome on Android: tap the menu (⋮) → \"Install app\" or \"Add to Home screen\". On a computer: the install icon at the end of the address bar.",
   "بعدها يفتح كربون من أيقونته بشاشة كاملة، والتحديثات توصله تلقائياً.": "Then Carbon opens from its icon in full screen, and updates arrive automatically.",
-  "تمام": "OK"
+  "تمام": "OK",
+  "رمز المسؤول (4 إلى 8 أرقام)": "Supervisor PIN (4 to 8 digits)",
+  "المسؤول يحتاجه عشان يفتح الإعدادات ويضيف بصمات العمال من الجهاز. العمال ما يعرفونه.": "The supervisor needs it to open settings and add workers' faces on this device. Workers should not know it.",
+  "رمز المسؤول": "Supervisor PIN",
+  "اكتب رمز المسؤول": "Enter the supervisor PIN",
+  "الرمز غير صحيح": "Wrong PIN",
+  "إعدادات جهاز الحضور": "Attendance device settings",
+  "إضافة بصمة موظف": "Add an employee's face",
+  "إضافة البصمات من الجهاز تحتاج صلاحية \"يسجل بصمات العمال من جهاز الموقع\".": "Adding faces on this device needs the permission \"Registers workers' faces on the site device\".",
+  "تغيير المشروع": "Change project",
+  "تسجيل خروج الجهاز": "Sign the device out",
+  "رجوع للبصمة": "Back to check-in",
+  "كل الموظفين المسجلين عندهم بصمة. الموظف الجديد يضيفه قسم الموارد البشرية أولاً.": "Every registered employee already has a face. HR adds new employees first.",
+  "الموظف وافق على استخدام بصمة وجهه لتسجيل الحضور فقط": "The employee agreed to use their face for attendance only",
+  "اختر الموظف": "Choose the employee",
+  "يسجل بصمات العمال من جهاز الموقع": "Registers workers' faces on the site device"
 };

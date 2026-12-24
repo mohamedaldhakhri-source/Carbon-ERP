@@ -773,3 +773,4 @@ a.kpi-link .kpi{height:100%}
 .k-msg2{font-size:18px;font-weight:600;min-height:1.4em;margin:0}
 .btn.big{font-size:18px;padding:14px 28px;border-radius:12px}
 .k-stage video{position:absolute;inset:0}
+.kmenu{display:flex;flex-direction:column;gap:10px}.kmenu .btn{justify-content:center}

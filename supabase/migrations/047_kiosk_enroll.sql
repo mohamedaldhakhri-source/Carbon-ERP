@@ -1,0 +1,5 @@
+-- The site supervisor registers workers' faces on the site device (Mohamed 2026-12-24).
+-- Needs the per-person permission att.enroll on the device account; only for employees HR already added,
+-- only if they have no face yet (changing an existing face stays with HR), and with the worker's consent.
+-- (Applied live as migration 047_kiosk_enroll; see the function bodies there: kiosk_employees, kiosk_set_face,
+--  and set_user_perm now also accepts att.enroll.)
