@@ -1178,6 +1178,10 @@ function vRenew() {
       '<td><div class="actions">' + fileLink(d.file, 'عرض') + (hrEdit() ? '<button class="btn sm pri" data-act="renewEdoc" data-v="' + d.id + '">تجديد</button>' : '') + '</div></td></tr>'; }).join('') + '</tbody></table></div></div>';
 }
 
+// Fixed lists (stored in Arabic, shown in the chosen language); a value saved earlier that is not in the list stays selectable.
+const NATS = ['عُماني', 'هندي', 'باكستاني', 'بنغلاديشي', 'مصري', 'فلبيني', 'نيبالي', 'سريلانكي', 'أردني', 'سوري', 'يمني', 'سوداني', 'إماراتي', 'سعودي', 'كويتي', 'بحريني', 'قطري', 'أخرى'];
+const EMP_DEPTS = () => Object.values(DEPTS).concat(['الإدارة', 'المالية', 'المشتريات', 'الموارد البشرية', 'أخرى']);
+const withCur = (list, cur) => Object.fromEntries((cur && !list.includes(cur) ? list.concat([cur]) : list).map(x => [x, x]));
 function empForm(id) {
   const e = id ? EMP(id) : { cat: 'site', status: 'active' };
   const t = (k, l, v, x) => '<label class="fld"><span>' + l + '</span><input id="em-' + k + '" value="' + esc(v || '') + '"' + (x || '') + '></label>';
@@ -1187,13 +1191,11 @@ function empForm(id) {
   const accs = Object.fromEntries(S.profiles.filter(u => !S.emps.some(x => x.profile === u.id && x.id !== id)).map(u => [u.id, u.full_name + (u.username ? ' (' + u.username + ')' : '')]));
   modal(id ? 'تعديل بيانات ' + e.name : 'موظف جديد', '<form class="f" data-form="emp" data-v="' + (id || '') + '">' +
     '<b class="small">البيانات الشخصية</b><div class="fr">' + t('name', 'الاسم الكامل (مثل الجواز أو البطاقة الشخصية)', e.name, ' required') + t('nameAr', 'الاسم بالعربي', e.nameAr) + '</div>' +
-    '<div class="fr">' + t('nat', 'الجنسية', e.nat, ' list="nat-l"') + sel('gender', 'الجنس', { m: 'ذكر', f: 'أنثى' }, e.gender, true) + t('birth', 'تاريخ الميلاد', e.birth, ' type="date"') + '</div>' +
-    '<datalist id="nat-l">' + ['عُماني', 'هندي', 'باكستاني', 'بنغلاديشي', 'مصري', 'فلبيني', 'نيبالي', 'سريلانكي', 'أردني', 'سوري', 'يمني'].map(n => '<option value="' + n + '">').join('') + '</datalist>' +
+    '<div class="fr">' + sel('nat', 'الجنسية', withCur(NATS, e.nat), e.nat, true) + sel('gender', 'الجنس', { m: 'ذكر', f: 'أنثى' }, e.gender, true) + t('birth', 'تاريخ الميلاد', e.birth, ' type="date"') + '</div>' +
     '<div class="fr">' + t('civil', 'الرقم المدني', e.civil, ' dir="ltr"') + t('passport', 'رقم الجواز', e.passport, ' dir="ltr"') + t('marital', 'الحالة الاجتماعية', e.marital) + '</div>' +
     '<b class="small">التواصل</b><div class="fr">' + t('phone', 'الهاتف', e.phone, ' dir="ltr" type="tel"') + t('email', 'البريد (اختياري)', e.email, ' dir="ltr" type="email"') + t('addr', 'العنوان', e.addr) + '</div>' +
     '<div class="fr">' + t('emName', 'شخص للطوارئ', e.emName) + t('emPhone', 'هاتف الطوارئ', e.emPhone, ' dir="ltr" type="tel"') + '</div>' +
-    '<b class="small">العمل</b><div class="fr">' + t('job', 'الوظيفة', e.job, ' required placeholder="مثال: نجار، مهندس موقع، محاسب"') + t('dept', 'القسم', e.dept, ' list="dept-l"') + sel('cat', 'مكان العمل', EMP_CAT, e.cat) + '</div>' +
-    '<datalist id="dept-l">' + Object.values(DEPTS).concat(['الإدارة', 'المالية', 'المشتريات', 'الموارد البشرية']).map(n => '<option value="' + esc(n) + '">').join('') + '</datalist>' +
+    '<b class="small">العمل</b><div class="fr">' + t('job', 'الوظيفة', e.job, ' required placeholder="مثال: نجار، مهندس موقع، محاسب"') + sel('dept', 'القسم', withCur(EMP_DEPTS(), e.dept), e.dept, true) + sel('cat', 'مكان العمل', EMP_CAT, e.cat) + '</div>' +
     '<div class="fr">' + sel('pid', 'المشروع الحالي', projs, e.pid, true) + sel('mgr', 'المسؤول المباشر', mgrs, e.mgr, true) + sel('profile', 'حساب البرنامج (إذا عنده)', accs, e.profile, true) + '</div>' +
     '<div class="fr">' + t('join', 'تاريخ الالتحاق', e.join, ' type="date"') + sel('ct', 'نوع العقد', EMP_CT, e.ct, true) + sel('status', 'الحالة', EMP_ST, e.status) + t('leave', 'تاريخ ترك العمل', e.leave, ' type="date"') + '</div>' +
     (id ? '' : '<label class="fld"><span>صورة الموظف (اختياري)</span><input id="em-photo" type="file" accept="image/*"></label>') +

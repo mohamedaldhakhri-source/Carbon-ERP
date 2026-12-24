@@ -1964,5 +1964,12 @@ window.EN = {
   "البريد (اختياري)": "Email (optional)",
   "إعادة ضبط التحقق بخطوتين لـ": "Reset two-step verification for",
   "؟ بيطلب منه يربط تطبيق المصادقة من جديد عند الدخول الجاي.": "? They will be asked to link an authenticator app again at their next sign-in.",
-  "الاسم الكامل (مثل الجواز أو البطاقة الشخصية)": "Full name (as in passport or civil ID)"
+  "الاسم الكامل (مثل الجواز أو البطاقة الشخصية)": "Full name (as in passport or civil ID)",
+  "سوداني": "Sudanese",
+  "إماراتي": "Emirati",
+  "سعودي": "Saudi",
+  "كويتي": "Kuwaiti",
+  "بحريني": "Bahraini",
+  "قطري": "Qatari",
+  "أخرى": "Other"
 };
