@@ -28,6 +28,7 @@ const STAGES = [
 const TERMS = { advance: 'دفعة مقدّمة', credit30: 'آجل 30 يوم' };
 const today = new Date(); today.setHours(0, 0, 0, 0);
 const ICONS = {
+  face: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M9 10v1M15 10v1M12 10v3.5h-1M9.5 16.5c1.5 1 3.5 1 5 0"/>',
   dash: '<path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/>',
   proj: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   req: '<path d="M9 3h6v3H9zM7 4.5H5V21h14V4.5h-2M8.5 11h7M8.5 15h5"/>',
@@ -278,7 +279,7 @@ async function loadAll() {
   const allP = pr.map(p => ({
     approval: p.approval || 'approved', reqBy: p.requested_by, reqAt: p.created_at, apBy: p.approval_by, apAt: p.approval_at, apNote: p.approval_note,
     id: p.id, code: p.code, name: p.name, short: p.short_name, client: p.client, type: p.type, kind: p.type === 'gov' ? 'gov' : p.client_type === 'company' ? 'company' : 'private', cPhone: p.client_phone, cEmail: p.client_email, cId: p.client_id_no, cIdFile: p.client_id_path, cCr: p.client_cr, depts: p.depts || [], start: p.start_date, end: p.end_date,
-    status: p.status, stopReason: p.stop_reason, contractV: p.contract_value == null ? null : +p.contract_value, vat: +p.vat, gov: p.governorate, wil: p.wilayat, loc: p.location_note,
+    status: p.status, stopReason: p.stop_reason, attLat: p.att_lat, attLng: p.att_lng, attR: p.att_radius, contractV: p.contract_value == null ? null : +p.contract_value, vat: +p.vat, gov: p.governorate, wil: p.wilayat, loc: p.location_note,
     sched: { status: p.schedule_status, by: p.schedule_approved_by, at: p.schedule_approved_at, note: p.schedule_note },
     sections: secs.filter(s => s.project_id === p.id).map(s => [s.code, s.name]),
     boqNew: items.filter(b => b.project_id === p.id && b.approval && b.approval !== 'approved').map(b => ({ id: b.id, pid: p.id, c: b.code, s: b.section_code, d: b.description, q: +b.qty, u: b.unit, r: +b.rate, t: +b.total, dept: b.dept, st: b.approval, byId: b.added_by, at: b.added_at, oks: b.oks || {}, dec: b.decided_by, note: b.decide_note })),
@@ -291,6 +292,7 @@ async function loadAll() {
   S.edocs = (edocs || []).map(d => ({ id: d.id, emp: d.employee_id, kind: d.kind, title: d.title, no: d.doc_no, issue: d.issue_date, exp: d.expiry_date, file: d.file_path, renewed: d.renewed }));
   S.epay = {}; (epay || []).forEach(x => { S.epay[x.employee_id] = { basic: x.basic, housing: x.housing, transport: x.transport, other: x.other, bank: x.bank_name, iban: x.iban }; });
   S.projects = allP.filter(p => p.approval === 'approved');
+  if (canHR()) sb.rpc('face_status').then(r => { S.faces = {}; (r.data || []).forEach(x => { S.faces[x.employee_id] = x; }); });
   S.pending = allP.filter(p => p.approval !== 'approved' && (can('proj.approve') || p.reqBy === me.id));
   S.requests = reqs.map(r => ({
     id: r.id, no: r.no, pid: r.project_id, boqId: r.boq_item_id, boq: r.boq_item_id ? codeOf[r.boq_item_id] : null, clientOk: r.client_ok_path || null, maId: r.approval_id || null, dept: r.dept, byId: r.requested_by, by: nameOf(r.requested_by),
@@ -369,6 +371,8 @@ function views() {
   if (h === 'mine') return vMine();
   if (h === 'approvals') return vApprovals();
   if (h === 'hr') return vHR();
+  if (h === 'att') return vAtt();
+  if (h === 'punch') return vPunch();
   if (h === 'hr-renew') return vRenew();
   if (h.startsWith('emp-')) return vEmp(h.slice(4));
   if (h === 'log') return vLog();
@@ -1019,10 +1023,12 @@ const PERMS = [
     ['hr.edit', 'يضيف ويعدل الموظفين ومستنداتهم وتجديداتها'],
     ['hr.salary', 'يشوف ويعدل رواتب الموظفين']]],
   ['الإدارة', [
-    ['users.add', 'يضيف مستخدمين جدد للبرنامج']]]
+    ['users.add', 'يضيف مستخدمين جدد للبرنامج'],
+    ['att.kiosk', 'حساب جهاز الحضور (يفتح شاشة البصمة بس)'],
+    ['att.phone', 'يبصم حضوره من هاتفه بوجهه']]]
 ];
 // Given to each person from the Users page, not by role.
-const PER_PERSON = k => k.startsWith('hr.') || k === 'users.add';
+const PER_PERSON = k => k.startsWith('hr.') || k === 'users.add' || k.startsWith('att.');
 const PERM_ROLES = ['owner', 'gm', 'head', 'site', 'procurement', 'qs', 'finance'];
 function vPerms() {
   if (me.role !== 'admin') return '<div class="empty">الصلاحيات لمدير النظام فقط.</div>';
@@ -1157,6 +1163,10 @@ function vEmp(id) {
     dd('للطوارئ', esc([e.emName, e.emPhone].filter(Boolean).join(' · '))) + dd('حساب البرنامج', acc ? esc(acc.full_name) + ' <span class="muted small" dir="ltr">' + esc(acc.username || '') + '</span>' : '') + '</dl></div>' +
     '<div class="card"><h2>العمل</h2><dl class="dl">' + dd('الرقم الوظيفي', '<bdi dir="ltr">' + esc(e.no) + '</bdi>') + dd('الوظيفة', esc(e.job)) + dd('القسم', esc(e.dept)) + dd('مكان العمل', EMP_CAT[e.cat]) +
     dd('المسؤول المباشر', mgr ? '<a href="#emp-' + mgr.id + '">' + esc(mgr.name) + '</a>' : '') + dd('تاريخ الالتحاق', e.join ? fd(e.join) + ' <span class="muted small">(' + svc(e) + ')</span>' : '') + dd('نوع العقد', EMP_CT[e.ct]) + (empLeft(e) ? dd('تاريخ ترك العمل', e.leave ? fd(e.leave) : '') : '') + '</dl></div></div>';
+  const fc = (S.faces || {})[e.id];
+  h += '<div class="card"><div class="ch"><h2>بصمة الوجه للحضور</h2>' + (hrEdit() && !empLeft(e) ? '<button class="btn sm' + (fc ? '' : ' pri') + '" data-act="faceEnroll" data-v="' + e.id + '">' + ico('face') + (fc ? ' إعادة التسجيل' : ' تسجيل بصمة الوجه') + '</button>' : '') + '</div>' +
+    (fc ? '<p style="margin:0"><span class="pill p-ok">مسجلة</span> <span class="small muted">موافقة الموظف بتاريخ ' + fd(fc.consent_on) + ' · آخر تحديث ' + fd(String(fc.updated_at).slice(0, 10)) + '</span> ' + fileLink(fc.consent_path, 'الموافقة الموقّعة') + '</p>'
+      : '<p class="muted small" style="margin:0">غير مسجلة. سجّلها عشان يقدر الموظف يبصم بوجهه في جهاز الموقع. تحتاج موافقة الموظف الكتابية.</p>') + '</div>';
   h += '<div class="card"><div class="ch"><h2>المستندات والتجديدات</h2></div>' + (docs.length ? '<div class="tbl"><table><thead><tr><th>المستند</th><th>الرقم</th><th>الإصدار</th><th>الانتهاء</th><th>الحالة</th><th></th></tr></thead><tbody>' +
     docs.map(d => '<tr' + (d.renewed ? ' class="muted"' : '') + '><td><b>' + (isExtra(d) && d.title ? esc(d.title) : (EDOC[d.kind] || '')) + '</b>' + (d.title && !isExtra(d) ? '<div class="small muted">' + esc(d.title) + '</div>' : isExtra(d) ? '<div class="small muted">' + EDOC[d.kind] + '</div>' : '') + '</td><td class="small" dir="ltr">' + esc(d.no || '') + '</td><td>' + (d.issue ? fd(d.issue) : '—') + '</td><td>' + (d.exp ? fd(d.exp) : '—') + '</td><td>' + docPill(d) + '</td>' +
       '<td><div class="actions">' + fileLink(d.file, 'عرض') + (hrEdit() ? (!d.renewed && d.exp ? '<button class="btn sm" data-act="renewEdoc" data-v="' + d.id + '">تجديد</button>' : '') + '<button class="btn sm" data-act="editEdoc" data-v="' + d.id + '">تعديل</button><button class="x" data-act="delEdoc" data-v="' + d.id + '" title="حذف" aria-label="حذف">🗑</button>' : '') + '</div></td></tr>').join('') +
@@ -1208,7 +1218,7 @@ function empForm(id) {
   const mgrs = Object.fromEntries(S.emps.filter(x => x.id !== id && !empLeft(x)).map(x => [x.id, x.name]));
   const accs = Object.fromEntries(S.profiles.filter(u => !S.emps.some(x => x.profile === u.id && x.id !== id)).map(u => [u.id, u.full_name + (u.username ? ' (' + u.username + ')' : '')]));
   modal(id ? 'تعديل بيانات ' + e.name : 'موظف جديد', ('<form class="f" data-form="emp" data-v="' + (id || '') + '">' +
-    '<b class="small">البيانات الشخصية</b><div class="fr">' + t('name', 'الاسم الكامل (مثل الجواز أو البطاقة الشخصية)', e.name, ' required') + t('nameAr', 'الاسم بالعربي', e.nameAr) + '</div>' +
+    '<b class="small">البيانات الشخصية</b><div class="fr">' + t('name', 'الاسم الكامل بالإنجليزي (مثل الجواز أو البطاقة الشخصية)', (e.name || '').toUpperCase(), ' required dir="ltr" lang="en" autocapitalize="characters" spellcheck="false" pattern="[A-Z][A-Z .\'\-]*" title="بالحروف الإنجليزية فقط" placeholder="MOHAMMED AHMED AL DHAKHRI"') + t('nameAr', 'الاسم بالعربي', e.nameAr) + '</div>' +
     '<div class="fr">' + sel('nat', 'الجنسية', withCur(NATS, e.nat), e.nat, true) + sel('gender', 'الجنس', { m: 'ذكر', f: 'أنثى' }, e.gender, true) + t('birth', 'تاريخ الميلاد', e.birth, ' type="date"') + '</div>' +
     '<div class="fr">' + sel('marital', 'الحالة الاجتماعية', withCur(MARITAL, e.marital), e.marital, true) + '</div>' +
     (id ? '' : '<b class="small">مستندات الهوية (إلزامية)</b><div id="em-ids">' + idDocsBlock('') + '</div>' +
@@ -1245,6 +1255,264 @@ async function loadPhotos() {
     try { const { data } = await sb.storage.from('attachments').createSignedUrl(img.dataset.sp, 600); if (data) img.src = data.signedUrl; } catch (x) { }
   }
 }
+/* ---------- face attendance ----------
+   The face is read on the device (face-api.js, models in vendor/face-api). Only the 128-number face
+   signature, the GPS fix and a small snapshot go to the server, which finds the employee (att_punch). */
+let FA = null;
+async function faceApi() {
+  if (FA) return FA;
+  if (!window.faceapi) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/face-api/face-api.js?v=1'; s.onload = ok; s.onerror = () => no(new Error('تعذّر تحميل برنامج التعرف على الوجه')); document.head.appendChild(s); });
+  const f = window.faceapi, m = 'vendor/face-api/model';
+  await Promise.all([f.nets.tinyFaceDetector.loadFromUri(m), f.nets.faceLandmark68Net.loadFromUri(m), f.nets.faceRecognitionNet.loadFromUri(m)]);
+  FA = f; return f;
+}
+const faceOpts = () => new FA.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
+const faceRead = async (v, desc) => { const t = FA.detectAllFaces(v, faceOpts()).withFaceLandmarks(); return desc ? await t.withFaceDescriptors() : await t; };
+// Head turn: where the nose tip sits between the outer eye corners (about 0.5 when facing the camera).
+const faceYaw = lm => { const p = lm.positions, l = p[36], r = p[45], n = p[30]; return (n.x - l.x) / ((r.x - l.x) || 1); };
+const descArr = d => Array.from(d, x => Math.round(x * 1e5) / 1e5);
+async function camStart(video) {
+  camStop();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('الجهاز أو المتصفح ما يدعم الكاميرا');
+  const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+  ui.cam = st; video.srcObject = st; await video.play(); return st;
+}
+function camStop() { if (ui.cam) { ui.cam.getTracks().forEach(t => t.stop()); ui.cam = null; } }
+function snap(video, w) { const c = document.createElement('canvas'), s = w / (video.videoWidth || w); c.width = w; c.height = Math.round((video.videoHeight || w * .75) * s); c.getContext('2d').drawImage(video, 0, 0, c.width, c.height); return c; }
+const camErr = e => /Permission|NotAllowed/i.test(e && (e.name + e.message)) ? 'اسمح للمتصفح يستخدم الكاميرا (من إعدادات الموقع) وحاول مرة ثانية.' : errMsg(e);
+const hm = d => { const x = new Date(d); return String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0'); };
+
+// HR registers an employee's face: written consent first, then 5 samples from the camera.
+function faceEnroll(empId) {
+  const e = EMP(empId); if (!e) return;
+  ui.enr = { emp: empId, samples: [], busy: false };
+  modal('تسجيل بصمة الوجه · ' + esc(e.name), '<form class="f" data-form="face" data-emp="' + e.id + '">' +
+    '<div class="sub-card"><label class="mfa-rem" style="margin:0"><input type="checkbox" id="fc-ok" required> الموظف وافق كتابياً على استخدام بصمة وجهه لتسجيل الحضور فقط</label>' +
+    '<div class="fr"><label class="fld"><span>تاريخ الموافقة</span><input id="fc-d" type="date" value="' + iso(new Date()) + '" required></label><label class="fld"><span>نسخة الموافقة الموقّعة (اختياري)</span><input id="fc-f" type="file" accept="image/*,.pdf"></label></div></div>' +
+    '<div class="fcam"><video id="fc-v" playsinline muted></video><div class="fcam-dots" id="fc-dots">' + '<i></i>'.repeat(5) + '</div></div>' +
+    '<p class="small muted" id="fc-msg">جاري تشغيل الكاميرا…</p>' +
+    '<div class="actions"><button class="btn pri" type="submit" id="fc-save" disabled>حفظ البصمة</button><button class="btn" type="button" data-act="faceRetry">إعادة الالتقاط</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>', 'wide');
+  enrollRun();
+}
+async function enrollRun() {
+  const v = document.getElementById('fc-v'), msg = t => { const m = document.getElementById('fc-msg'); if (m) m.textContent = t; };
+  try { await faceApi(); await camStart(v); } catch (x) { msg(camErr(x)); return; }
+  const n = ui.enr; n.samples = []; let last = 0;
+  msg('خل الموظف يطالع الكاميرا ويحرك راسه شوي يمين ويسار ببطء…');
+  while (ui.enr === n && document.getElementById('fc-v') && n.samples.length < 5) {
+    const r = await faceRead(v, true).catch(() => []);
+    if (r.length === 1 && Date.now() - last > 500) {
+      const f = r[0], w = f.detection.box.width / v.videoWidth;
+      if (w < .2) msg('قرّب الوجه من الكاميرا أكثر');
+      else if (f.detection.score < .7) msg('الإضاءة ضعيفة أو الوجه مو واضح');
+      else { n.samples.push(descArr(f.descriptor)); last = Date.now(); document.querySelectorAll('#fc-dots i').forEach((d, i) => d.classList.toggle('on', i < n.samples.length)); msg('تم ' + n.samples.length + ' من 5'); }
+    } else if (r.length > 1) msg('لازم يكون شخص واحد بس قدام الكاميرا');
+    await new Promise(z => setTimeout(z, 150));
+  }
+  if (ui.enr === n && n.samples.length >= 5) { camStop(); msg('تم التقاط البصمة. اضغط حفظ.'); const b = document.getElementById('fc-save'); if (b) b.disabled = false; }
+}
+
+// Waits for one live face: the person turns the head both ways, then looks at the camera. Returns its signature and a snapshot.
+async function liveCapture(v, msg, alive, ms) {
+  let l = false, r = false; const t0 = Date.now();
+  while (alive() && Date.now() - t0 < (ms || 20000)) {
+    const f = await faceRead(v, false).catch(() => []);
+    if (!f.length) msg('خل وجهك داخل الدائرة');
+    else if (f.length > 1) msg('شخص واحد بس قدام الكاميرا', 'warn');
+    else if (f[0].detection.box.width / v.videoWidth < .18) msg('قرّب أكثر من الكاميرا');
+    else {
+      const y = faceYaw(f[0].landmarks); if (y < .36) l = true; if (y > .64) r = true;
+      if (!(l && r)) msg(l || r ? 'زين، الحين للجهة الثانية' : 'حرّك راسك يمين ويسار بهدوء', 'go');
+      else if (Math.abs(y - .5) > .1) msg('الحين طالع الكاميرا مباشرة', 'go');
+      else { const full = await faceRead(v, true); if (full.length === 1) return { desc: descArr(full[0].descriptor), img: snap(v, 320).toDataURL('image/jpeg', .6) }; }
+    }
+    await new Promise(z => setTimeout(z, 120));
+  }
+  return null;
+}
+/* Punch from the employee's own phone (att.phone): their own face only, with GPS. */
+function vPunch() {
+  if (!can('att.phone')) return '<div class="empty">البصمة من الهاتف تحتاج صلاحية من مدير النظام.</div>';
+  const m = ui.punch || (ui.punch = { me: null, busy: false });
+  if (!m.me && !m.loading) { m.loading = true; sb.rpc('att_me').then(r => { m.loading = false; m.me = r.data || { none: true }; render(); }); }
+  let h = '<div class="head"><div class="t"><h1>بصمتي</h1><span class="muted">سجّل حضورك وانصرافك بوجهك من هاتفك. لازم تكون في موقع المشروع والـ GPS شغال.</span></div></div>';
+  if (!m.me) return h + '<div class="loading">جاري التحميل...</div>';
+  if (m.me.none || !m.me.emp) return h + '<div class="card"><p>حسابك مو مربوط بملف موظف. الموارد البشرية تربطه من ملفك (حساب البرنامج).</p></div>';
+  if (!m.me.face) return h + '<div class="card"><p>بصمة وجهك مو مسجلة. الموارد البشرية تسجلها من ملفك بعد موافقتك.</p></div>';
+  const today = m.me.today || [], last = today[today.length - 1], next = last && last.kind === 'in' ? 'out' : 'in';
+  h += '<div class="card punch"><div class="fcam round" id="pc-wrap"' + (m.busy ? '' : ' hidden') + '><video id="pc-v" playsinline muted></video></div><p class="k-msg2" id="pc-msg">' + (m.msg ? esc(m.msg) : '') + '</p>' +
+    (m.busy ? '<button class="btn" data-act="punchStop">إلغاء</button>' : '<button class="btn pri big" data-act="punchGo">' + ico('face') + (next === 'in' ? ' تسجيل الحضور' : ' تسجيل الانصراف') + '</button>') + '</div>';
+  h += '<div class="card"><h2>اليوم</h2>' + (today.length ? '<table><tbody>' + today.map(a => '<tr><td>' + (a.kind === 'in' ? 'حضور' : 'انصراف') + '</td><td dir="ltr">' + hm(a.at) + '</td><td class="small">' + esc(pName(P(a.project)) || '') + (a.outside ? ' <span class="pill p-bad">خارج الموقع</span>' : '') + '</td></tr>').join('') + '</tbody></table>' : '<p class="muted">ما سجلت شي اليوم.</p>') + '</div>';
+  return h;
+}
+async function punchGo() {
+  const m = ui.punch; if (m.busy) return; m.busy = true; m.msg = 'جاري تشغيل الكاميرا…'; render();
+  const v = document.getElementById('pc-v'), msg = t => { m.msg = t; const el = document.getElementById('pc-msg'); if (el) el.textContent = t; };
+  const gps = new Promise(ok => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => ok(p.coords), () => ok(null), { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 }) : ok(null));
+  try {
+    await faceApi(); await camStart(v);
+    const cap = await liveCapture(v, msg, () => m.busy && !!document.getElementById('pc-v'));
+    camStop(); if (!m.busy) return;
+    if (!cap) { m.busy = false; m.msg = 'ما قدرنا نقرأ وجهك. جرّب مكان فيه إضاءة أحسن.'; render(); return; }
+    msg('جاري تحديد موقعك…'); const g = await gps;
+    if (!g) { m.busy = false; m.msg = 'لازم تفعّل الموقع (GPS) وتسمح للمتصفح يستخدمه.'; render(); return; }
+    msg('جاري التسجيل…');
+    const b = await (await fetch(cap.img)).blob(), path = 'hr/att/' + iso(new Date()) + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
+    const u = await sb.storage.from('attachments').upload(path, b, { contentType: 'image/jpeg' }); if (u.error) throw u.error;
+    const { data: r, error } = await sb.rpc('att_self_punch', { p_desc: cap.desc, p_lat: g.latitude, p_lng: g.longitude, p_accuracy: g.accuracy, p_photo: path, p_device: (navigator.userAgent || '').slice(0, 80) });
+    if (error) throw error;
+    m.busy = false;
+    m.msg = !r.ok ? 'الوجه ما يطابق بصمتك المسجلة. حاول مرة ثانية.' : r.dup ? 'مسجل قبل شوي.' : (r.kind === 'in' ? 'تم تسجيل الحضور ' : 'تم تسجيل الانصراف ') + hm(r.at) + (r.outside ? '. أنت خارج موقع المشروع، انسجلت مع ملاحظة.' : '.');
+    toast(m.msg, !r.ok); m.me = null; render();
+  } catch (e) { camStop(); m.busy = false; m.msg = camErr(e); render(); }
+}
+
+/* The attendance screen on the site device. */
+const KQ = 'att-queue';
+const kq = () => { try { return JSON.parse(localStorage.getItem(KQ) || '[]'); } catch (x) { return []; } };
+const kqSet = a => { try { localStorage.setItem(KQ, JSON.stringify(a.slice(-400))); } catch (x) { localStorage.setItem(KQ, JSON.stringify(a.slice(-100).map(z => ({ ...z, img: null })))); } };
+const netErr = e => !navigator.onLine || /fetch|network|Load failed|timeout/i.test(String(e && (e.message || e)));
+const kioskOnly = () => !!me && me.role !== 'admin' && can('att.kiosk');
+function vKiosk() {
+  const k = ui.kiosk || (ui.kiosk = { site: JSON.parse(localStorage.getItem('att-site') || 'null'), sites: null });
+  if (!k.site) {
+    if (!k.sites) { k.sites = []; sb.rpc('kiosk_sites').then(r => { k.sites = r.data || []; if (r.error) toast(errMsg(r.error), true); render(); }); }
+    return '<div class="kiosk"><div class="k-setup"><img src="assets/mark.svg" alt="" class="k-logo"><h1>جهاز الحضور</h1><p class="muted">اختر المشروع اللي بيكون فيه هذا الجهاز. تختاره مرة وحدة بس.</p>' +
+      '<form class="f" data-form="kioskSite"><label class="fld"><span>المشروع</span><select id="ks-p" required><option value="">—</option>' + k.sites.map(s => '<option value="' + s.id + '">' + esc(s.short_name || s.name) + '</option>').join('') + '</select></label>' +
+      '<div class="actions"><button class="btn pri" type="submit">ابدأ</button>' + (kioskOnly() ? '<button class="btn" type="button" data-act="logout">خروج</button>' : '<a class="btn" href="#att">رجوع</a>') + '</div></form>' +
+      '<p class="small muted">' + (k.sites.length && !k.sites.some(s => s.att_lat != null) ? 'ملاحظة: ما في مشروع محدد موقعه للحضور. حدده من صفحة الحضور ← مواقع الحضور، وإلا تنسجل البصمات بدون فحص الموقع.' : '') + '</p></div>' + langBtn() + '</div>';
+  }
+  return '<div class="kiosk"><header class="k-top"><img src="assets/mark-light.svg" alt="" class="k-logo"><div class="k-site"><b>' + esc(k.site.short_name || k.site.name) + '</b><span id="k-gps" class="small">جاري تحديد الموقع…</span></div>' +
+    '<div class="k-clock"><b id="k-time"></b><span id="k-date"></span></div><button class="k-cfg" type="button" data-act="kioskCfg" title="الإعدادات">⚙</button></header>' +
+    '<main class="k-stage"><video id="k-v" playsinline muted></video><div class="k-ring" id="k-ring"></div><div class="k-msg" id="k-msg">جاري التشغيل…</div><div class="k-res" id="k-res" hidden></div></main>' +
+    '<footer class="k-ft"><span id="k-q"></span><span>قف قدام الكاميرا وحرّك راسك يمين ويسار</span></footer></div>';
+}
+function kioskStop() { const k = ui.kiosk; if (k) { k.on = false; clearInterval(k.clk); clearInterval(k.sync); if (k.geo != null) navigator.geolocation.clearWatch(k.geo); if (k.lock) k.lock.release().catch(() => { }); k.lock = null; } camStop(); }
+async function kioskStart() {
+  const k = ui.kiosk; if (!k || !k.site || k.on) return;
+  k.on = true; k.ph = 'idle';
+  const v = document.getElementById('k-v'), set = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+  const tick = () => { const d = new Date(); set('k-time', hm(d) + ':' + String(d.getSeconds()).padStart(2, '0')); set('k-date', fd(iso(d))); const n = kq().length; set('k-q', n ? 'بصمات بانتظار الإرسال: ' + n : (navigator.onLine ? '' : 'بدون إنترنت: البصمات تنحفظ وتنرسل بعدين')); };
+  tick(); k.clk = setInterval(tick, 1000);
+  if (navigator.geolocation) k.geo = navigator.geolocation.watchPosition(p => { k.gps = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; set('k-gps', 'الموقع محدد (±' + Math.round(p.coords.accuracy) + ' م)'); }, () => set('k-gps', 'الموقع غير متاح: فعّل الـ GPS'), { enableHighAccuracy: true, maximumAge: 60000 });
+  try { if (navigator.wakeLock) k.lock = await navigator.wakeLock.request('screen'); } catch (x) { }
+  k.sync = setInterval(kioskSync, 20000); kioskSync();
+  try { set('k-msg', 'جاري تحميل برنامج الوجه…'); await faceApi(); await camStart(v); } catch (x) { set('k-msg', camErr(x)); k.on = false; return; }
+  set('k-msg', 'قف قدام الكاميرا');
+  while (k.on && document.getElementById('k-v')) {
+    try { await kioskStep(v); } catch (x) { console.warn(x); }
+    await new Promise(z => setTimeout(z, 120));
+  }
+}
+async function kioskStep(v) {
+  const k = ui.kiosk, msg = (t, c) => { const m = document.getElementById('k-msg'), r = document.getElementById('k-ring'); if (m) m.textContent = t; if (r) r.className = 'k-ring ' + (c || ''); };
+  if (k.ph === 'busy' || k.ph === 'res') return;
+  const r = await faceRead(v, false);
+  if (!r.length) { if (k.ph !== 'idle') { k.ph = 'idle'; } msg('قف قدام الكاميرا'); return; }
+  if (r.length > 1) { k.ph = 'idle'; msg('شخص واحد بس قدام الكاميرا', 'warn'); return; }
+  const f = r[0], w = f.detection.box.width / v.videoWidth, y = faceYaw(f.landmarks);
+  if (w < .18) { msg('قرّب أكثر من الكاميرا'); return; }
+  if (k.ph === 'idle') { k.ph = 'turn'; k.l = k.r = false; k.t0 = Date.now(); }
+  if (y < .36) k.l = true; if (y > .64) k.r = true;
+  if (Date.now() - k.t0 > 10000) { k.ph = 'idle'; msg('حاول مرة ثانية: حرّك راسك يمين ويسار', 'warn'); return; }
+  if (!(k.l && k.r)) { msg(k.l || k.r ? 'زين، الحين للجهة الثانية' : 'حرّك راسك يمين ويسار بهدوء', 'go'); return; }
+  if (Math.abs(y - .5) > .1) { msg('الحين طالع الكاميرا مباشرة', 'go'); return; }
+  k.ph = 'busy'; msg('لحظة…', 'go');
+  const full = await faceRead(v, true);
+  if (full.length !== 1) { k.ph = 'idle'; return; }
+  const c = snap(v, 320), img = c.toDataURL('image/jpeg', .6);
+  await kioskPunch({ desc: descArr(full[0].descriptor), img, at: new Date().toISOString(), site: k.site.id, lat: k.gps && k.gps.lat, lng: k.gps && k.gps.lng, acc: k.gps && k.gps.acc });
+}
+async function punchSend(p, queued) {
+  let photo = null;
+  if (p.img) { const b = await (await fetch(p.img)).blob(); photo = 'hr/att/' + p.at.slice(0, 10) + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg'; const u = await sb.storage.from('attachments').upload(photo, b, { contentType: 'image/jpeg' }); if (u.error) throw u.error; }
+  const { data, error } = await sb.rpc('att_punch', { p_desc: p.desc, p_project: p.site, p_lat: p.lat ?? null, p_lng: p.lng ?? null, p_accuracy: p.acc ?? null, p_photo: photo, p_at: queued ? p.at : null, p_device: (navigator.userAgent || '').slice(0, 80) });
+  if (error) throw error; return data;
+}
+async function kioskPunch(p) {
+  const k = ui.kiosk; let res;
+  try { res = navigator.onLine ? await punchSend(p, false) : null; if (!res) throw new Error('offline'); }
+  catch (e) { if (!netErr(e) && e.message !== 'offline') { kioskShow('bad', 'صار خطأ', errMsg(e)); return; } kqSet(kq().concat([p])); kioskShow('ok', 'انحفظت البصمة', 'ما في إنترنت الحين. بتنرسل تلقائياً لما يرجع.'); return; }
+  const nm = res.name_ar && (document.documentElement.lang || 'en') === 'ar' ? res.name_ar : res.name;
+  if (!res.ok) kioskShow('bad', 'ما تعرفت عليك', 'تأكد إن بصمة وجهك مسجلة عند الموارد البشرية، وحاول مرة ثانية.');
+  else if (res.dup) kioskShow('ok', nm, (res.kind === 'in' ? 'حضورك' : 'انصرافك') + ' مسجل قبل شوي ' + hm(res.at));
+  else kioskShow(res.outside ? 'warn' : 'ok', (res.kind === 'in' ? 'صباح الخير، ' : 'مع السلامة، ') + nm, (res.kind === 'in' ? 'تم تسجيل الحضور ' : 'تم تسجيل الانصراف ') + hm(res.at) + (res.outside ? ' · أنت خارج موقع المشروع، انسجلت مع ملاحظة' : ''));
+  k.ph = 'res';
+}
+function kioskShow(cls, t, sub) {
+  const k = ui.kiosk, el = document.getElementById('k-res');
+  if (el) { el.className = 'k-res ' + cls; el.innerHTML = '<b>' + esc(t) + '</b><span>' + esc(sub) + '</span>'; el.hidden = false; }
+  try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(); o.frequency.value = cls === 'bad' ? 220 : 880; o.connect(a.destination); o.start(); o.stop(a.currentTime + .15); } catch (x) { }
+  k.ph = 'res'; setTimeout(() => { if (el) el.hidden = true; k.ph = 'idle'; }, 3500);
+}
+async function kioskSync() {
+  if (!navigator.onLine || ui.kSyncing) return; const q = kq(); if (!q.length) return;
+  ui.kSyncing = true;
+  try { for (const p of q) { try { await punchSend(p, true); } catch (e) { if (netErr(e)) break; p.fail = (p.fail || 0) + 1; if (p.fail < 3) continue; } kqSet(kq().filter(x => x.at !== p.at)); } }
+  finally { ui.kSyncing = false; }
+}
+
+/* Attendance records for HR: a day (who came, in / out, hours) or a month (days and hours per person). */
+function vAtt() {
+  if (!canHR()) return '<div class="empty">الحضور لأصحاب صلاحية الموارد البشرية.</div>';
+  const f = ui.attF || (ui.attF = { mode: 'day', date: iso(new Date()), month: iso(new Date()).slice(0, 7), pid: '' });
+  const key = f.mode + (f.mode === 'day' ? f.date : f.month);
+  if (ui.attKey !== key && !ui.attBusy) { ui.attBusy = true; loadAtt(key); }
+  const rows = ui.attRows || [], faces = S.faces || {};
+  const work = S.emps.filter(e => !empLeft(e) && e.status !== 'suspended');
+  const inP = r => !f.pid || r.project_id === f.pid;
+  let h = '<div class="head"><div class="t"><h1>الحضور</h1><span class="muted">بصمة الوجه من أجهزة المواقع. بصمات الوجه المسجلة: ' + Object.keys(faces).length + ' من ' + work.length + ' موظف</span></div><div class="actions">' +
+    (hrEdit() ? '<button class="btn" data-act="attSites">' + ico('proj') + ' مواقع الحضور</button><button class="btn" data-act="attManual">+ تسجيل يدوي</button>' : '') + (can('att.kiosk') ? '<a class="btn pri" href="#kiosk">' + ico('face') + ' شاشة البصمة</a>' : '') + '</div></div>';
+  h += '<div class="card"><div class="fr filters"><label class="fld"><span>العرض</span><select id="at-mode"><option value="day"' + (f.mode === 'day' ? ' selected' : '') + '>يومي</option><option value="month"' + (f.mode === 'month' ? ' selected' : '') + '>شهري</option></select></label>' +
+    (f.mode === 'day' ? '<label class="fld"><span>التاريخ</span><input id="at-date" type="date" value="' + f.date + '"></label>' : '<label class="fld"><span>الشهر</span><input id="at-month" type="month" value="' + f.month + '"></label>') +
+    '<label class="fld"><span>المشروع</span><select id="at-p"><option value="">كل المشاريع</option>' + projOptions(f.pid) + '</select></label></div></div>';
+  if (ui.attKey !== key) return h + '<div class="loading">جاري التحميل...</div>';
+  const by = {}; rows.filter(inP).forEach(r => (by[r.employee_id] = by[r.employee_id] || []).push(r));
+  const hours = list => { let s = 0, open = null; list.forEach(r => { if (r.kind === 'in') open = r.at; else if (open) { s += (new Date(r.at) - new Date(open)) / 36e5; open = null; } }); return s; };
+  const flags = list => [list.some(r => r.outside) && '<span class="pill p-bad">خارج الموقع</span>', list.some(r => r.offline) && '<span class="pill p-idle">بدون نت</span>', list.some(r => r.source === 'manual') && '<span class="pill p-acc">يدوي</span>'].filter(Boolean).join(' ');
+  const who = e => '<a href="#emp-' + e.id + '"><b>' + esc(e.name) + '</b></a><div class="small muted"><bdi dir="ltr">' + esc(e.no) + '</bdi>' + (e.job ? ' · ' + esc(e.job) : '') + '</div>';
+  if (f.mode === 'day') {
+    const present = work.filter(e => by[e.id]), absent = f.pid ? [] : work.filter(e => !by[e.id]);
+    h += '<div class="kpis k4">' + kpiC('check', 'g', 'حاضرين', present.length, '') + kpiC('alert', 'r', 'ما بصموا', f.pid ? '—' : absent.length, '') + kpiC('proj', 'y', 'خارج الموقع', present.filter(e => by[e.id].some(r => r.outside)).length, '') + kpiC('face', 'b', 'بصمات مسجلة', Object.keys(faces).length, 'من ' + work.length) + '</div>';
+    h += '<div class="card"><div class="tbl"><table class="dt" data-name="attendance-' + f.date + '"><thead><tr><th>الموظف</th><th>المشروع</th><th>وقت الحضور</th><th>وقت الانصراف</th><th>الساعات</th><th>ملاحظات</th><th>الصور</th></tr></thead><tbody>' +
+      present.map(e => { const l = by[e.id].sort((a, b) => a.at < b.at ? -1 : 1), fi = l.find(r => r.kind === 'in'), lo = [...l].reverse().find(r => r.kind === 'out'), hs = hours(l);
+        return '<tr><td>' + who(e) + '</td><td class="small">' + esc(pName(P(l[0].project_id)) || '—') + '</td><td dir="ltr">' + (fi ? hm(fi.at) : '—') + '</td><td dir="ltr">' + (lo ? hm(lo.at) : '<span class="muted">لسا ما انصرف</span>') + '</td><td>' + (hs ? hs.toFixed(1) : '—') + '</td><td>' + flags(l) + '</td><td>' +
+          l.filter(r => r.photo_path).map(r => '<button class="linkbtn small" data-act="file" data-v="' + esc(r.photo_path) + '">' + (r.kind === 'in' ? 'دخول ' : 'خروج ') + hm(r.at) + '</button>').join(' ') + '</td></tr>'; }).join('') +
+      absent.map(e => '<tr class="muted"><td>' + who(e) + '</td><td>—</td><td colspan="3"><span class="pill p-bad">ما بصم</span>' + (e.status === 'leave' ? ' <span class="pill p-idle">إجازة</span>' : '') + (faces[e.id] ? '' : ' <span class="small">(بصمة الوجه غير مسجلة)</span>') + '</td><td></td><td></td></tr>').join('') +
+      '</tbody></table></div></div>';
+  } else {
+    h += '<div class="card"><div class="tbl"><table class="dt" data-name="attendance-' + f.month + '"><thead><tr><th>الموظف</th><th>أيام الحضور</th><th>مجموع الساعات</th><th>متوسط الساعات باليوم</th><th>ملاحظات</th></tr></thead><tbody>' +
+      work.map(e => { const l = (by[e.id] || []).sort((a, b) => a.at < b.at ? -1 : 1), days = {}; l.forEach(r => { const d = iso(new Date(r.at)); (days[d] = days[d] || []).push(r); });
+        const n = Object.keys(days).length, hs = Object.values(days).reduce((s, x) => s + hours(x), 0);
+        return '<tr><td>' + who(e) + '</td><td>' + n + '</td><td>' + hs.toFixed(1) + '</td><td>' + (n ? (hs / n).toFixed(1) : '—') + '</td><td>' + flags(l) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+  }
+  return h;
+}
+async function loadAtt(key) {
+  const f = ui.attF; let a, b;
+  if (f.mode === 'day') { a = new Date(f.date + 'T00:00:00'); b = new Date(a); b.setDate(b.getDate() + 1); }
+  else { a = new Date(f.month + '-01T00:00:00'); b = new Date(a); b.setMonth(b.getMonth() + 1); }
+  try {
+    const [r, fs] = await Promise.all([sb.from('attendance').select('*').gte('at', a.toISOString()).lt('at', b.toISOString()).order('at').limit(20000), sb.rpc('face_status')]);
+    if (r.error) throw r.error; ui.attRows = r.data; S.faces = {}; (fs.data || []).forEach(x => { S.faces[x.employee_id] = x; });
+    ui.attKey = key;
+  } catch (e) { toast(errMsg(e), true); ui.attKey = key; ui.attRows = []; }
+  ui.attBusy = false; render();
+}
+function attSites() {
+  modal('مواقع الحضور', '<p class="small muted">حدد مكان كل مشروع ونصف القطر بالأمتار. البصمة اللي تكون أبعد من هذا تنسجل مع ملاحظة "خارج الموقع". أسهل طريقة: افتح هذي الصفحة وانت في الموقع واضغط "موقعي الحالي".</p>' +
+    S.projects.filter(p => !ended(p)).map(p => '<form class="f sub-card" data-form="attSite" data-v="' + p.id + '"><b>' + esc(pName(p)) + '</b><div class="fr"><label class="fld"><span>خط العرض</span><input name="lat" dir="ltr" inputmode="decimal" value="' + (p.attLat ?? '') + '"></label><label class="fld"><span>خط الطول</span><input name="lng" dir="ltr" inputmode="decimal" value="' + (p.attLng ?? '') + '"></label><label class="fld"><span>نصف القطر (متر)</span><input name="r" type="number" min="30" max="5000" value="' + (p.attR || 300) + '"></label></div>' +
+      '<div class="actions"><button class="btn sm" type="button" data-act="attHere">موقعي الحالي</button><button class="btn sm pri" type="submit">حفظ</button>' + (p.attLat != null ? '<a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + p.attLat + ',' + p.attLng + '">عرض على الخريطة</a>' : '') + '</div></form>').join(''), 'wide');
+}
+function attManual() {
+  const work = S.emps.filter(e => !empLeft(e));
+  const now = new Date(), loc = iso(now) + 'T' + hm(now);
+  modal('تسجيل حضور يدوي', '<form class="f" data-form="attManual"><div class="fr"><label class="fld"><span>الموظف</span><select id="am-e" required><option value="">—</option>' + work.map(e => '<option value="' + e.id + '">' + esc(e.name) + ' (' + esc(e.no) + ')</option>').join('') + '</select></label>' +
+    '<label class="fld"><span>النوع</span><select id="am-k"><option value="in">حضور</option><option value="out">انصراف</option></select></label></div><div class="fr"><label class="fld"><span>الوقت</span><input id="am-t" type="datetime-local" value="' + loc + '" required></label>' +
+    '<label class="fld"><span>المشروع</span><select id="am-p"><option value="">—</option>' + projOptions('') + '</select></label></div><label class="fld"><span>السبب</span><input id="am-n" required placeholder="مثال: الجهاز كان عطلان"></label>' +
+    '<div class="actions"><button class="btn pri" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>');
+}
+
 /* ---------- my requests: everything I sent, where it is and with whom ---------- */
 function vMine() {
   const all = ui.mineAll, rows = [];
@@ -1867,7 +2135,7 @@ const A2 = {
 
 /* ---------- modals ---------- */
 function modal(title, body, cls) { document.getElementById('layer').innerHTML = '<div class="ov" data-act="closeOv"><div class="modal' + (cls ? ' ' + cls : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="mh"><h2>' + esc(title) + '</h2><button class="x" data-act="close" aria-label="إغلاق">×</button></div>' + body + '</div></div>'; const f = document.querySelector('.modal input,.modal select'); if (f) f.focus(); }
-function closeModal() { document.getElementById('layer').innerHTML = ''; }
+function closeModal() { document.getElementById('layer').innerHTML = ''; if (ui.enr) { ui.enr = null; camStop(); } }
 function curProject(pid) { pid = pid || (location.hash.startsWith('#p-') ? location.hash.slice(3) : null); return P(pid) || S.projects.find(p => !ended(p)); }
 function deptOptions(p) { const ds = p.depts.length ? p.depts : Object.keys(DEPTS); const def = ds.find(d => myDepts().includes(d)) || ds[0]; return ds.map(d => '<option value="' + d + '"' + (d === def ? ' selected' : '') + '>' + DEPTS[d] + '</option>').join(''); }
 const isProc = () => me && me.role !== 'admin' && can('mr.price');
@@ -1939,6 +2207,12 @@ const A = {
   delEdoc: async d => { const o = S.edocs.find(x => x.id === d.v); if (!o || !confirm('حذف ' + EDOC[o.kind] + '؟')) return; try { await run(sb.from('employee_docs').delete().eq('id', d.v), 'انحذف المستند'); } catch (e) { return; } refresh(); },
   hrSt: d => { ui.hrF.st = d.v; render(); }, rnD: d => { ui.rnD = /^\d+$/.test(d.v) ? +d.v : d.v; render(); },
   newReq: d => newReqForm(d.p), newPetty: d => newPettyForm(d.p), newVO: d => newVOForm(d.p), projStatus: d => projStatusForm(d.p),
+  faceEnroll: d => faceEnroll(d.v), faceRetry: () => { if (ui.enr) { ui.enr = { emp: ui.enr.emp, samples: [] }; document.querySelectorAll('#fc-dots i').forEach(x => x.classList.remove('on')); const b = document.getElementById('fc-save'); if (b) b.disabled = true; enrollRun(); } },
+  punchGo: () => punchGo(), punchStop: () => { if (ui.punch) { ui.punch.busy = false; ui.punch.msg = ''; } camStop(); render(); },
+  attSites: () => attSites(), attManual: () => attManual(),
+  attHere: (d, el) => { const f = el.closest('form'); if (!navigator.geolocation) return toast('الجهاز ما يدعم تحديد الموقع', true); toast('جاري تحديد موقعك…');
+    navigator.geolocation.getCurrentPosition(p => { f.lat.value = p.coords.latitude.toFixed(6); f.lng.value = p.coords.longitude.toFixed(6); toast('تم (الدقة ±' + Math.round(p.coords.accuracy) + ' م). اضغط حفظ.'); }, () => toast('ما قدرنا نحدد موقعك. فعّل الـ GPS واسمح للمتصفح.', true), { enableHighAccuracy: true, timeout: 15000 }); },
+  kioskCfg: () => { if (!confirm('تغيير مشروع هذا الجهاز؟')) return; kioskStop(); localStorage.removeItem('att-site'); ui.kiosk = null; render(); },
   close: closeModal, closeOv: (d, el, e) => { if (e.target === el) closeModal(); },
   file: d => openFile(d.v),
   adminDel: d => modal('حذف نهائي', '<p>بيتم حذف <b>' + esc(d.l) + '</b> نهائياً' + (d.t === 'material_requests' ? ' مع مواده وعروض الأسعار وسجل إجراءاته' : '') + '. ما يمكن التراجع عن الحذف، لكن العملية تنسجل في سجل النشاط.</p><div class="actions"><button class="btn bad" data-act="adminDelGo" data-t="' + d.t + '" data-v="' + d.v + '">حذف نهائي</button><button class="btn" data-act="close">إلغاء</button></div>'),
@@ -2024,6 +2298,7 @@ document.addEventListener('change', async e => {
   if (t.id === 'nr-b') reqMaFill();
   if (t.id === 'nr-ma') reqMaShow();
   if (t.id === 'ma-filter') { ui.maP = t.value; render(); return; }
+  if (['at-mode', 'at-date', 'at-month', 'at-p'].includes(t.id)) { const f = ui.attF; if (t.id === 'at-mode') f.mode = t.value; else if (t.id === 'at-date') f.date = t.value || iso(new Date()); else if (t.id === 'at-month') f.month = t.value || iso(new Date()).slice(0, 7); else f.pid = t.value; render(); return; }
   if (t.id === 'em-nat') { const w = document.getElementById('em-ids'); if (w) w.innerHTML = idDocsBlock(t.value); }
   if (t.id === 'hr-cat' || t.id === 'hr-pid') { ui.hrF[t.id === 'hr-cat' ? 'cat' : 'pid'] = t.value; render(); return; }
   if (t.id === 'ma-out') { const o = t.checked; document.getElementById('ma-boqw').hidden = o; document.getElementById('ma-b').required = !o; document.getElementById('ma-whyw').hidden = !o; document.getElementById('ma-why').required = o; }
@@ -2121,7 +2396,7 @@ document.addEventListener('submit', async e => {
       const id = f.dataset.v, g = k => { const el = document.getElementById('em-' + k); return el ? el.value.trim() : ''; };
       const no = g('no').trim(); if (!/^\d{4,10}$/.test(no)) return toast('الرقم الوظيفي لازم يكون من 4 إلى 10 أرقام', true);
       if (S.emps.some(x => x.no === no && x.id !== id)) return toast('الرقم الوظيفي ' + no + ' مستخدم لموظف ثاني', true);
-      const row = { emp_no: no, full_name: g('name'), name_ar: g('nameAr') || null, nationality: g('nat') || null, gender: g('gender') || null, birth_date: g('birth') || null, marital: g('marital') || null,
+      const row = { emp_no: no, full_name: g('name').toUpperCase().replace(/\s+/g, ' '), name_ar: g('nameAr') || null, nationality: g('nat') || null, gender: g('gender') || null, birth_date: g('birth') || null, marital: g('marital') || null,
         phone: g('phone') || null, email: g('email') || null, address: g('addr') || null, emergency_name: g('emName') || null, emergency_phone: g('emPhone') || null, job_title: g('job') || null, department: g('dept') || null, category: g('cat'),
         manager_id: g('mgr') || null, profile_id: g('profile') || null, join_date: g('join') || null, contract_type: g('ct') || null, status: g('status'), leave_date: g('leave') || null, notes: g('notes') || null, updated_at: new Date().toISOString() };
       // a new employee comes with the identity documents for their nationality
@@ -2136,6 +2411,22 @@ document.addEventListener('submit', async e => {
       const r = id ? await run(sb.from('employees').update(row).eq('id', id).select().single(), 'انحفظت البيانات') : await run(sb.from('employees').insert(row).select().single(), 'أُضيف الموظف');
       if (ids.length || xs.length) await run(sb.from('employee_docs').insert(ids.map(x => ({ employee_id: r.id, kind: x.kind, doc_no: x.no, expiry_date: x.exp, file_path: x.path })).concat(xs.map(x => ({ employee_id: r.id, kind: x.k, title: x.t || null, expiry_date: x.exp || null, file_path: x.path })))));
       closeModal(); location.hash = 'emp-' + r.id; await refresh();
+    } else if (kind === 'face') {
+      const n = ui.enr; if (!n || n.samples.length < 5) return toast('خل الكاميرا تلتقط البصمة أولاً', true);
+      if (!document.getElementById('fc-ok').checked) return toast('لازم موافقة الموظف أولاً', true);
+      const cf = fileOf('fc-f'), cp = cf ? await upload(cf, 'hr/consent') : null; if (cf && !cp) return;
+      await run(sb.rpc('set_employee_face', { p_emp: f.dataset.emp, p_samples: n.samples, p_consent_on: v('fc-d'), p_consent_path: cp }), 'انحفظت بصمة الوجه');
+      closeModal(); const fs = await sb.rpc('face_status'); S.faces = {}; (fs.data || []).forEach(x => { S.faces[x.employee_id] = x; }); render();
+    } else if (kind === 'kioskSite') {
+      const k = ui.kiosk, s2 = (k.sites || []).find(x => x.id === v('ks-p')); if (!s2) return;
+      localStorage.setItem('att-site', JSON.stringify(s2)); k.site = s2; render();
+    } else if (kind === 'attSite') {
+      const lat = f.lat.value.trim(), lng = f.lng.value.trim();
+      await run(sb.rpc('set_att_site', { p_project: f.dataset.v, p_lat: lat === '' ? null : +lat, p_lng: lng === '' ? null : +lng, p_radius: +f.r.value || 300 }), 'انحفظ موقع الحضور');
+      const p = P(f.dataset.v); if (p) { p.attLat = lat === '' ? null : +lat; p.attLng = lng === '' ? null : +lng; p.attR = +f.r.value || 300; }
+    } else if (kind === 'attManual') {
+      await run(sb.from('attendance').insert({ employee_id: v('am-e'), kind: v('am-k'), at: new Date(v('am-t')).toISOString(), project_id: v('am-p') || null, source: 'manual', note: v('am-n') }), 'انسجل');
+      closeModal(); ui.attKey = null; render();
     } else if (kind === 'edoc') {
       const id = f.dataset.v, renew = f.dataset.renew, path = fileOf('ed-f') ? await upload(fileOf('ed-f'), 'hr/docs') : null; if (fileOf('ed-f') && !path) return;
       if (['certificate', 'other'].includes(v('ed-k')) && !v('ed-t').trim()) return toast('اكتب اسم المستند', true);
@@ -2277,7 +2568,10 @@ function gsShow() {
   let g = ''; box.innerHTML = rs.length ? rs.map((r, i) => (r[1] !== g ? '<div class="gs-g">' + (g = r[1]) + '</div>' : '') + '<a href="#' + r[4] + '" class="gs-it' + (i === 0 ? ' on' : '') + '">' + ico(r[0]) + '<span><b>' + esc(r[2]) + '</b><small>' + esc(r[3]) + '</small></span></a>').join('') : '<div class="gs-none">لا توجد نتائج</div>';
   box.hidden = false;
 }
-document.addEventListener('input', e => { if (e.target.id === 'gsearch') gsShow(); });
+document.addEventListener('input', e => { if (e.target.id === 'gsearch') gsShow();
+  // Employee name in English capitals only: Arabic or other letters are dropped as they are typed.
+  if (e.target.id === 'em-name') { const el = e.target, v0 = el.value, v1 = v0.toUpperCase().replace(/[^A-Z .'\-]/g, '').replace(/ {2,}/g, ' ');
+    if (v1 !== v0) { const c = el.selectionStart - (v0.length - v1.length); el.value = v1; try { el.setSelectionRange(c, c); } catch (x) { } if (/[\u0600-\u06FF]/.test(v0)) toast('اكتب الاسم بالإنجليزي، والاسم بالعربي في الخانة اللي جنبه'); } } });
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { const i = document.getElementById('gsearch'); if (i) { e.preventDefault(); i.focus(); i.select(); } }
   if (e.target.id === 'gsearch') {
@@ -2350,13 +2644,20 @@ function render() {
   if (ui.mfa) { root.innerHTML = vMfa(); return; }
   if (!me) { root.innerHTML = '<div class="loading">جاري التحميل...</div>'; return; }
   if (me.role === 'pending') { root.innerHTML = vPending(); return; }
+  // The attendance device: full screen, no menus. Its account can only be on this screen.
+  if (location.hash === '#kiosk' && can('att.kiosk') || kioskOnly()) {
+    if (ui.kiosk && ui.kiosk.on && document.getElementById('k-v')) return;
+    root.innerHTML = vKiosk(); kioskStart(); return;
+  }
+  if (ui.kiosk && ui.kiosk.on) kioskStop();
+  if (ui.punch && ui.punch.busy && location.hash !== '#punch') { ui.punch.busy = false; camStop(); }
   const q = myQueue(); const h = location.hash.slice(1) || 'dashboard';
   const sec = h.startsWith('p-') || h.startsWith('sr-') || h === 'new-project' ? 'projects' : h.startsWith('r-') ? 'requests' : h.startsWith('rep-') ? 'reports' : h.startsWith('v3d-') ? 'projects' : h.startsWith('emp-') ? 'hr' : h;
   const G = [
-    ['', [['dashboard', 'لوحة المتابعة', 'dash', 'الرئيسية'], ['projects', 'المشاريع', 'proj', 'المشاريع'], ['inbox', 'بانتظار إجرائي', 'inbox', 'إجرائي']]],
+    ['', [['dashboard', 'لوحة المتابعة', 'dash', 'الرئيسية'], ['projects', 'المشاريع', 'proj', 'المشاريع'], ['inbox', 'بانتظار إجرائي', 'inbox', 'إجرائي'], can('att.phone') && me.role !== 'admin' && ['punch', 'بصمتي', 'face', 'بصمتي']].filter(Boolean)],
     ['المشتريات', [['requests', 'طلبات المواد', 'req', 'الطلبات'], canSeeSup() && ['suppliers', 'الموردين', 'sup', 'الموردين'], ['approvals', 'اعتمادات المواد', 'check', 'الاعتمادات'], ['mine', 'طلباتي', 'mine', 'طلباتي']]],
     ['المالية', [canSeeRec() && ['receipts', 'المبالغ المستلمة', 'recv', 'المستلم'], ['petty', 'بيتي كاش', 'cash', 'بيتي كاش'], canFinance() && ['expenses', 'المصروفات', 'exp', 'المصروفات']]],
-    ['الموارد البشرية', canHR() ? [['hr', 'الموظفين', 'users', 'الموظفين'], ['hr-renew', 'التجديدات', 'clock', 'التجديدات']] : []],
+    ['الموارد البشرية', canHR() ? [['hr', 'الموظفين', 'users', 'الموظفين'], ['hr-renew', 'التجديدات', 'clock', 'التجديدات'], ['att', 'الحضور', 'face', 'الحضور']] : []],
     ['التحليلات', [canReports() && ['reports', 'التقارير', 'rep', 'التقارير']]],
     ['الإدارة', me.role === 'admin' ? [['users', 'المستخدمين', 'users', 'المستخدمين'], ['perms', 'الصلاحيات', 'perms', 'الصلاحيات'], ['log', 'سجل النشاط', 'log', 'السجل']] : can('users.add') ? [['users', 'المستخدمين', 'users', 'المستخدمين']] : []]
   ].map(([t, l]) => [t, l.filter(Boolean)]).filter(g => g[1].length);
