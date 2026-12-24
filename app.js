@@ -350,7 +350,7 @@ function vPending() {
 
 /* ---------- views ---------- */
 function views() {
-  const h = location.hash.slice(1) || 'dashboard';
+  const h = location.hash.slice(1) || (IS_APP && can('att.phone') && me && me.role !== 'admin' ? 'punch' : 'dashboard');
   if (h === 'dashboard') return vDash();
   if (h === 'projects') return vProjects();
   if (h === 'new-project') return vNewProject();
@@ -1375,7 +1375,8 @@ const KQ = 'att-queue';
 const kq = () => { try { return JSON.parse(localStorage.getItem(KQ) || '[]'); } catch (x) { return []; } };
 const kqSet = a => { try { localStorage.setItem(KQ, JSON.stringify(a.slice(-400))); } catch (x) { localStorage.setItem(KQ, JSON.stringify(a.slice(-100).map(z => ({ ...z, img: null })))); } };
 const netErr = e => !navigator.onLine || /fetch|network|Load failed|timeout/i.test(String(e && (e.message || e)));
-const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const IS_APP = /CarbonERPApp/.test(navigator.userAgent);
+const isStandalone = () => IS_APP || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__installEvt = e; });
 const SITE = id => (S.sites || []).find(x => x.id === id);
 const siteName = w => w ? w.name + (w.city ? ' - ' + w.city : '') : '';
@@ -1419,6 +1420,7 @@ function kioskStop() { const k = ui.kiosk; if (k) { k.on = false; clearInterval(
 async function kioskStart() {
   const k = ui.kiosk; if (!k || !k.site || k.on) return;
   k.on = true; k.ph = 'idle';
+  if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { k.wl = l; }).catch(() => {});
   const v = document.getElementById('k-v'), set = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
   const tick = () => { const d = new Date(); set('k-time', hm(d) + ':' + String(d.getSeconds()).padStart(2, '0')); set('k-date', fd(iso(d))); const n = kq().length; set('k-q', n ? 'بصمات بانتظار الإرسال: ' + n : (navigator.onLine ? '' : 'بدون إنترنت: البصمات تنحفظ وتنرسل بعدين')); };
   tick(); k.clk = setInterval(tick, 1000);
@@ -2230,7 +2232,7 @@ const A = {
   install: async () => { const m = document.getElementById('ump'); if (m) m.hidden = true;
     if (window.__installEvt) { window.__installEvt.prompt(); const c = await window.__installEvt.userChoice; if (c.outcome === 'accepted') window.__installEvt = null; return; }
     const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-    modal('تثبيت التطبيق', '<p>' + (ios ? 'في Safari: اضغط زر المشاركة (المربع والسهم) ← "إضافة إلى الشاشة الرئيسية" ← إضافة.' : 'في Chrome على الأندرويد: اضغط القائمة (⋮) ← "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية". على الكمبيوتر: أيقونة التثبيت في آخر شريط العنوان.') + '</p><p class="small muted">بعدها يفتح كربون من أيقونته بشاشة كاملة، والتحديثات توصله تلقائياً.</p><div class="actions"><button class="btn pri" type="button" data-act="close">تمام</button></div>'); },
+    modal('تثبيت التطبيق', '<p>' + (ios ? 'في Safari: اضغط زر المشاركة (المربع والسهم) ← "إضافة إلى الشاشة الرئيسية" ← إضافة.' : 'في Chrome على الأندرويد: اضغط القائمة (⋮) ← "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية". على الكمبيوتر: أيقونة التثبيت في آخر شريط العنوان.') + '</p><p class="small muted">بعدها يفتح كربون من أيقونته بشاشة كاملة، والتحديثات توصله تلقائياً.</p>' + (ios ? '' : '<p><b>أو تطبيق الأندرويد:</b> نزّل الملف وثبته (إذا طلب الجهاز، اسمح بالتثبيت من هذا المصدر).</p><p><a class="btn" href="app/carbon-erp.apk" download>تنزيل تطبيق الأندرويد (APK)</a></p>') + '<div class="actions"><button class="btn pri" type="button" data-act="close">تمام</button></div>'); },
   umenu: () => { const m = document.getElementById('ump'); if (m) m.hidden = !m.hidden; },
   togglePass: () => { const i = document.getElementById('a-pass'); if (i) { i.type = i.type === 'password' ? 'text' : 'password'; i.focus(); } },
   lang: () => window.setLang(window.LANG === 'en' ? 'ar' : 'en'),

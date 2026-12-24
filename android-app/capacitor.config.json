@@ -1,0 +1,7 @@
+{
+  "appId": "om.carbon.erp",
+  "appName": "Carbon ERP",
+  "webDir": "www",
+  "server": { "url": "https://mohamedaldhakhri-source.github.io/Carbon-ERP/?app=android", "androidScheme": "https" },
+  "android": { "appendUserAgent": "CarbonERPApp/1.0" }
+}

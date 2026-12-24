@@ -2153,5 +2153,8 @@ window.EN = {
   "المكتب الرئيسي": "Head office",
   "المنجرة": "Joinery workshop",
   "ورشة الزجاج والألمنيوم": "Glass & aluminium workshop",
-  "الرسيل": "Rusayl"
+  "الرسيل": "Rusayl",
+  "أو تطبيق الأندرويد:": "Or the Android app:",
+  "نزّل الملف وثبته (إذا طلب الجهاز، اسمح بالتثبيت من هذا المصدر).": "Download the file and install it (if the phone asks, allow installing from this source).",
+  "تنزيل تطبيق الأندرويد (APK)": "Download the Android app (APK)"
 };
