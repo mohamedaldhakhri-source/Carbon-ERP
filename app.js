@@ -2,7 +2,7 @@
 'use strict';
 const sb = supabase.createClient(window.CARBON_CONFIG.supabaseUrl, window.CARBON_CONFIG.supabaseKey);
 
-const DEPTS = { arch: 'معماري', interior: 'تصميم داخلي', fitout: 'فيت أوت', joinery: 'منجرة', contracting: 'مقاولات', supervision: 'إشراف' };
+const DEPTS = { arch: 'معماري', interior: 'تصميم داخلي', fitout: 'فيت أوت', joinery: 'منجرة', glass: 'الزجاج والألمنيوم', contracting: 'مقاولات', supervision: 'إشراف' };
 const OMAN = {
   'مسقط': ['مسقط', 'مطرح', 'بوشر', 'السيب', 'العامرات', 'قريات'],
   'ظفار': ['صلالة', 'طاقة', 'مرباط', 'رخيوت', 'ثمريت', 'ضلكوت', 'المزيونة', 'مقشن', 'شليم وجزر الحلانيات', 'سدح'],
@@ -1146,7 +1146,7 @@ function vEmp(id) {
   const dd = (l, v) => '<dt>' + l + '</dt><dd>' + (v || '<span class="muted">—</span>') + '</dd>';
   let h = '<div class="head"><div class="t"><span class="crumb"><a href="#hr">الموظفين</a> / ' + esc(e.no) + '</span>' +
     '<div class="emp-h">' + (e.photo ? '<img class="emp-ph" data-sp="' + esc(e.photo) + '" alt="">' : avatar(e.name)) + '<div><h1>' + esc(e.name) + '</h1><span class="muted">' + esc([e.job, e.dept].filter(Boolean).join(' · ')) + '</span> <span class="pill ' + st[1] + '">' + st[0] + '</span></div></div></div>' +
-    (hrEdit() ? '<div class="actions"><button class="btn" data-act="editEmp" data-v="' + e.id + '">' + ico('edit') + ' تعديل البيانات</button><button class="btn pri" data-act="newEdoc" data-v="' + e.id + '">+ مستند</button>' + (me.role === 'admin' ? '<button class="btn bad" data-act="adminDel" data-t="employees" data-v="' + e.id + '" data-l="' + esc('ملف ' + e.name) + '">حذف</button>' : '') + '</div>' : '') + '</div>';
+    (hrEdit() ? '<div class="actions"><button class="btn" data-act="editEmp" data-v="' + e.id + '">' + ico('edit') + ' تعديل البيانات</button><button class="btn pri" data-act="newEdoc" data-v="' + e.id + '">+ مستند</button><button class="btn" data-act="newXdoc" data-v="' + e.id + '">+ مستند إضافي</button>' + (me.role === 'admin' ? '<button class="btn bad" data-act="adminDel" data-t="employees" data-v="' + e.id + '" data-l="' + esc('ملف ' + e.name) + '">حذف</button>' : '') + '</div>' : '') + '</div>';
   h += '<div class="emp-g"><div class="card"><h2>البيانات الشخصية</h2><dl class="dl">' + dd('الاسم بالعربي', esc(e.nameAr)) + dd('الجنسية', esc(e.nat)) + dd('الجنس', e.gender === 'm' ? 'ذكر' : e.gender === 'f' ? 'أنثى' : '') + dd('تاريخ الميلاد', e.birth ? fd(e.birth) : '') +
     dd('الحالة الاجتماعية', esc(e.marital)) + dd('الرقم المدني', e.civil ? '<bdi dir="ltr">' + esc(e.civil) + '</bdi>' : '') + dd('رقم الجواز', e.passport ? '<bdi dir="ltr">' + esc(e.passport) + '</bdi>' : '') + '</dl></div>' +
     '<div class="card"><h2>التواصل</h2><dl class="dl">' + dd('الهاتف', e.phone ? '<bdi dir="ltr">' + esc(e.phone) + '</bdi>' : '') + dd('البريد', e.email ? '<bdi dir="ltr">' + esc(e.email) + '</bdi>' : '') + dd('العنوان', esc(e.addr)) +
@@ -1154,7 +1154,7 @@ function vEmp(id) {
     '<div class="card"><h2>العمل</h2><dl class="dl">' + dd('الرقم الوظيفي', '<bdi dir="ltr">' + esc(e.no) + '</bdi>') + dd('الوظيفة', esc(e.job)) + dd('القسم', esc(e.dept)) + dd('مكان العمل', EMP_CAT[e.cat]) +
     dd('المسؤول المباشر', mgr ? '<a href="#emp-' + mgr.id + '">' + esc(mgr.name) + '</a>' : '') + dd('تاريخ الالتحاق', e.join ? fd(e.join) + ' <span class="muted small">(' + svc(e) + ')</span>' : '') + dd('نوع العقد', EMP_CT[e.ct]) + (empLeft(e) ? dd('تاريخ ترك العمل', e.leave ? fd(e.leave) : '') : '') + '</dl></div></div>';
   h += '<div class="card"><div class="ch"><h2>المستندات والتجديدات</h2></div>' + (docs.length ? '<div class="tbl"><table><thead><tr><th>المستند</th><th>الرقم</th><th>الإصدار</th><th>الانتهاء</th><th>الحالة</th><th></th></tr></thead><tbody>' +
-    docs.map(d => '<tr' + (d.renewed ? ' class="muted"' : '') + '><td><b>' + (EDOC[d.kind] || '') + '</b>' + (d.title ? '<div class="small muted">' + esc(d.title) + '</div>' : '') + '</td><td class="small" dir="ltr">' + esc(d.no || '') + '</td><td>' + (d.issue ? fd(d.issue) : '—') + '</td><td>' + (d.exp ? fd(d.exp) : '—') + '</td><td>' + docPill(d) + '</td>' +
+    docs.map(d => '<tr' + (d.renewed ? ' class="muted"' : '') + '><td><b>' + (isExtra(d) && d.title ? esc(d.title) : (EDOC[d.kind] || '')) + '</b>' + (d.title && !isExtra(d) ? '<div class="small muted">' + esc(d.title) + '</div>' : isExtra(d) ? '<div class="small muted">' + EDOC[d.kind] + '</div>' : '') + '</td><td class="small" dir="ltr">' + esc(d.no || '') + '</td><td>' + (d.issue ? fd(d.issue) : '—') + '</td><td>' + (d.exp ? fd(d.exp) : '—') + '</td><td>' + docPill(d) + '</td>' +
       '<td><div class="actions">' + fileLink(d.file, 'عرض') + (hrEdit() ? (!d.renewed && d.exp ? '<button class="btn sm" data-act="renewEdoc" data-v="' + d.id + '">تجديد</button>' : '') + '<button class="btn sm" data-act="editEdoc" data-v="' + d.id + '">تعديل</button><button class="x" data-act="delEdoc" data-v="' + d.id + '" title="حذف" aria-label="حذف">🗑</button>' : '') + '</div></td></tr>').join('') +
     '</tbody></table></div>' : '<div class="empty">ما في مستندات لهذا الموظف بعد.' + (hrEdit() ? ' أضف الجواز والإقامة وبطاقة العمل والعقد مع تواريخ انتهائها، والبرنامج ينبهك قبل الانتهاء.' : '') + '</div>') + '</div>';
   if (can('hr.salary')) { const pay = empPay(e.id);
@@ -1189,6 +1189,10 @@ function idDocsBlock(nat) {
   if (!nat) return '<p class="hint">اختر الجنسية أولاً: العُماني يحتاج البطاقة الشخصية، وغير العُماني يحتاج الجواز وبطاقة الإقامة.</p>';
   return ID_DOCS(nat).map(([kind, k]) => '<div class="sub-card"><b>' + EDOC[kind] + '</b><div class="fr"><label class="fld"><span>الرقم</span><input id="em-' + k + '-no" dir="ltr" required></label><label class="fld"><span>تاريخ الانتهاء</span><input id="em-' + k + '-exp" type="date" required></label><label class="fld"><span>نسخة المستند</span><input id="em-' + k + '-f" type="file" accept="image/*,.pdf" required></label></div></div>').join('');
 }
+// Extra documents (certificates and others) with a name the user writes: up to 5 per employee.
+const EXTRA_MAX = 5;
+const isExtra = d => ['certificate', 'other'].includes(d.kind);
+const extraRow = () => '<div class="fr xdoc"><label class="fld"><span>اسم المستند</span><input class="xd-t" placeholder="مثال: شهادة البكالوريوس"></label><label class="fld"><span>تاريخ الانتهاء (اختياري)</span><input class="xd-e" type="date"></label><label class="fld"><span>الملف</span><input class="xd-f" type="file" accept="image/*,.pdf"></label></div>';
 function empForm(id) {
   const e = id ? EMP(id) : { cat: 'site', status: 'active' };
   const t = (k, l, v, x) => '<label class="fld"><span>' + l + '</span><input id="em-' + k + '" value="' + esc(v || '') + '"' + (x || '') + '></label>';
@@ -1199,7 +1203,8 @@ function empForm(id) {
     '<b class="small">البيانات الشخصية</b><div class="fr">' + t('name', 'الاسم الكامل (مثل الجواز أو البطاقة الشخصية)', e.name, ' required') + t('nameAr', 'الاسم بالعربي', e.nameAr) + '</div>' +
     '<div class="fr">' + sel('nat', 'الجنسية', withCur(NATS, e.nat), e.nat, true) + sel('gender', 'الجنس', { m: 'ذكر', f: 'أنثى' }, e.gender, true) + t('birth', 'تاريخ الميلاد', e.birth, ' type="date"') + '</div>' +
     '<div class="fr">' + t('marital', 'الحالة الاجتماعية', e.marital) + '</div>' +
-    (id ? '' : '<b class="small">مستندات الهوية (إلزامية)</b><div id="em-ids">' + idDocsBlock('') + '</div>') +
+    (id ? '' : '<b class="small">مستندات الهوية (إلزامية)</b><div id="em-ids">' + idDocsBlock('') + '</div>' +
+      '<b class="small">مستندات إضافية (اختياري، حتى ' + EXTRA_MAX + ')</b><div id="em-xdocs">' + extraRow() + '</div><div><button type="button" class="btn sm" data-act="addXdoc">+ مستند آخر</button></div>') +
     '<b class="small">التواصل</b><div class="fr">' + t('phone', 'الهاتف', e.phone, ' dir="ltr" type="tel"') + t('email', 'البريد (اختياري)', e.email, ' dir="ltr" type="email"') + t('addr', 'العنوان', e.addr) + '</div>' +
     '<div class="fr">' + t('emName', 'شخص للطوارئ', e.emName) + t('emPhone', 'هاتف الطوارئ', e.emPhone, ' dir="ltr" type="tel"') + '</div>' +
     '<b class="small">العمل</b><div class="fr">' + t('job', 'الوظيفة', e.job, ' required placeholder="مثال: نجار، مهندس موقع، محاسب"') + sel('dept', 'القسم', withCur(EMP_DEPTS(), e.dept), e.dept, true) + sel('cat', 'مكان العمل', EMP_CAT, e.cat) + '</div>' +
@@ -1209,11 +1214,11 @@ function empForm(id) {
     '<label class="fld"><span>ملاحظات</span><textarea id="em-notes">' + esc(e.notes || '') + '</textarea></label>' +
     '<div class="actions"><button class="btn pri" type="submit">' + (id ? 'حفظ التعديل' : 'إضافة الموظف') + '</button><button class="btn" type="button" data-act="close">إلغاء</button>' + (id ? '<label class="btn"><input id="em-photo" type="file" accept="image/*" hidden>تغيير الصورة</label>' : '') + '</div></form>').replace(id ? '<select id="em-nat">' : '<select id="em-nat">', id ? '<select id="em-nat">' : '<select id="em-nat" required>'), 'wide');
 }
-function edocForm(empId, docId, renewOf) {
-  const d = docId ? S.edocs.find(x => x.id === docId) : renewOf ? { kind: renewOf.kind, title: renewOf.title, no: renewOf.no } : { kind: 'passport' };
+function edocForm(empId, docId, renewOf, extra) {
+  const d = docId ? S.edocs.find(x => x.id === docId) : renewOf ? { kind: renewOf.kind, title: renewOf.title, no: renewOf.no } : { kind: extra ? 'other' : 'passport' };
   const e = EMP(empId || d.emp);
   modal((renewOf ? 'تجديد ' : docId ? 'تعديل ' : 'مستند جديد · ') + (renewOf || docId ? EDOC[d.kind] + ' · ' : '') + e.name, '<form class="f" data-form="edoc" data-emp="' + e.id + '" data-v="' + (docId || '') + '" data-renew="' + (renewOf ? renewOf.id : '') + '">' +
-    '<div class="fr"><label class="fld"><span>نوع المستند</span><select id="ed-k">' + Object.entries(EDOC).map(([k, l]) => '<option value="' + k + '"' + (d.kind === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label><label class="fld"><span>الوصف (اختياري)</span><input id="ed-t" value="' + esc(d.title || '') + '"></label></div>' +
+    '<div class="fr"><label class="fld"><span>نوع المستند</span><select id="ed-k">' + Object.entries(EDOC).map(([k, l]) => '<option value="' + k + '"' + (d.kind === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label><label class="fld"><span>اسم المستند' + (isExtra(d) ? '' : ' (اختياري)') + '</span><input id="ed-t" value="' + esc(d.title || '') + '"' + (isExtra(d) ? ' required placeholder="مثال: شهادة البكالوريوس"' : '') + '></label></div>' +
     '<div class="fr"><label class="fld"><span>رقم المستند</span><input id="ed-no" dir="ltr" value="' + esc(d.no || '') + '"></label><label class="fld"><span>تاريخ الإصدار</span><input id="ed-i" type="date" value="' + (renewOf ? iso(today) : d.issue || '') + '"></label><label class="fld"><span>تاريخ الانتهاء</span><input id="ed-e" type="date" value="' + (renewOf ? '' : d.exp || '') + '"' + (renewOf ? ' required' : '') + '></label></div>' +
     '<label class="fld"><span>' + (docId && d.file ? 'استبدال النسخة (اختياري)' : 'نسخة المستند') + '</span><input id="ed-f" type="file" accept="image/*,.pdf"></label>' +
     (renewOf ? '<p class="hint">المستند القديم ينحفظ كـ "تم التجديد" والجديد يصير هو الساري.</p>' : '') +
@@ -1386,7 +1391,7 @@ function npSync() {
   if (ds.length) n.f.depts = [...ds].filter(x => x.checked).map(x => x.value);
 }
 // Timeline tab: every BOQ item has its own planned dates, grouped by section. Older projects keep their task list.
-const DCOL = { arch: '#2f6f9f', interior: '#8a5a9e', fitout: '#c27c2c', joinery: '#7a5b3a', contracting: '#3f7f4f', supervision: '#5c6b78' };
+const DCOL = { arch: '#2f6f9f', interior: '#8a5a9e', fitout: '#c27c2c', joinery: '#7a5b3a', glass: '#3c8f9e', contracting: '#3f7f4f', supervision: '#5c6b78' };
 const addDays = (s, n) => { const d = D(s); d.setDate(d.getDate() + n); return iso(d); };
 const durOf = (s, e) => s && e ? daysBetween(D(s), D(e)) + 1 : '';
 // Gantt: a fixed table on the right (number, item, days, dates) and the time chart beside it, with month columns,
@@ -1916,7 +1921,8 @@ const A = {
   logout: async () => { try { await sb.rpc('log_event', { p_action: 'logout' }); } catch (e) { } await sb.auth.signOut(); },
   reloadPage: () => location.reload(),
   newMa: d => newMaForm(d.v),
-  newEmp: () => empForm(), editEmp: d => empForm(d.v), newEdoc: d => edocForm(d.v), editEdoc: d => edocForm(null, d.v),
+  addXdoc: () => { const w = document.getElementById('em-xdocs'); if (!w) return; if (w.querySelectorAll('.xdoc').length >= EXTRA_MAX) return toast('الحد ' + EXTRA_MAX + ' مستندات إضافية', true); w.insertAdjacentHTML('beforeend', extraRow()); },
+  newEmp: () => empForm(), editEmp: d => empForm(d.v), newEdoc: d => edocForm(d.v), newXdoc: d => { if (S.edocs.filter(x => x.emp === d.v && isExtra(x)).length >= EXTRA_MAX) return toast('الحد ' + EXTRA_MAX + ' مستندات إضافية لكل موظف', true); edocForm(d.v, null, null, true); }, editEdoc: d => edocForm(null, d.v),
   renewEdoc: d => { const o = S.edocs.find(x => x.id === d.v); if (o) edocForm(o.emp, null, o); }, editPay: d => payForm(d.v),
   delEdoc: async d => { const o = S.edocs.find(x => x.id === d.v); if (!o || !confirm('حذف ' + EDOC[o.kind] + '؟')) return; try { await run(sb.from('employee_docs').delete().eq('id', d.v), 'انحذف المستند'); } catch (e) { return; } refresh(); },
   hrSt: d => { ui.hrF.st = d.v; render(); }, rnD: d => { ui.rnD = /^\d+$/.test(d.v) ? +d.v : d.v; render(); },
@@ -2107,15 +2113,19 @@ document.addEventListener('submit', async e => {
       // a new employee comes with the identity documents for their nationality
       const ids = id ? [] : ID_DOCS(row.nationality).map(([kind, k]) => ({ kind, no: g(k + '-no'), exp: g(k + '-exp'), file: fileOf('em-' + k + '-f') }));
       const miss = ids.find(x => !x.no || !x.exp || !x.file); if (miss) return toast('أكمل بيانات ' + EDOC[miss.kind] + ': الرقم وتاريخ الانتهاء والنسخة', true);
-      for (const x of ids) { x.path = await upload(x.file, 'hr/docs'); if (!x.path) return; }
+      const xs = id ? [] : [...document.querySelectorAll('#em-xdocs .xdoc')].map(r => ({ t: r.querySelector('.xd-t').value.trim(), exp: r.querySelector('.xd-e').value, file: r.querySelector('.xd-f').files[0] })).filter(x => x.t || x.file);
+      const xbad = xs.find(x => !x.t || !x.file); if (xbad) return toast('كل مستند إضافي يحتاج اسم وملف', true);
+      for (const x of ids.concat(xs)) { x.path = await upload(x.file, 'hr/docs'); if (!x.path) return; }
       const idNo = ids.find(x => x.kind !== 'passport'), ppNo = ids.find(x => x.kind === 'passport');
       if (idNo) row.civil_id = idNo.no; if (ppNo) row.passport_no = ppNo.no;
       const ph = fileOf('em-photo'); if (ph) { const pp = await upload(ph, 'hr/photos'); if (!pp) return; row.photo_path = pp; }
       const r = id ? await run(sb.from('employees').update(row).eq('id', id).select().single(), 'انحفظت البيانات') : await run(sb.from('employees').insert(row).select().single(), 'أُضيف الموظف');
-      if (ids.length) await run(sb.from('employee_docs').insert(ids.map(x => ({ employee_id: r.id, kind: x.kind, doc_no: x.no, expiry_date: x.exp, file_path: x.path }))));
+      if (ids.length || xs.length) await run(sb.from('employee_docs').insert(ids.map(x => ({ employee_id: r.id, kind: x.kind, doc_no: x.no, expiry_date: x.exp, file_path: x.path })).concat(xs.map(x => ({ employee_id: r.id, kind: 'other', title: x.t, expiry_date: x.exp || null, file_path: x.path })))));
       closeModal(); location.hash = 'emp-' + r.id; await refresh();
     } else if (kind === 'edoc') {
       const id = f.dataset.v, renew = f.dataset.renew, path = fileOf('ed-f') ? await upload(fileOf('ed-f'), 'hr/docs') : null; if (fileOf('ed-f') && !path) return;
+      if (['certificate', 'other'].includes(v('ed-k')) && !v('ed-t').trim()) return toast('اكتب اسم المستند', true);
+      if (!f.dataset.v && !f.dataset.renew && ['certificate', 'other'].includes(v('ed-k')) && S.edocs.filter(x => x.emp === f.dataset.emp && isExtra(x)).length >= EXTRA_MAX) return toast('الحد ' + EXTRA_MAX + ' مستندات إضافية لكل موظف', true);
       const row = { employee_id: f.dataset.emp, kind: v('ed-k'), title: v('ed-t').trim() || null, doc_no: v('ed-no').trim() || null, issue_date: v('ed-i') || null, expiry_date: v('ed-e') || null };
       if (path) row.file_path = path;
       if (id) await run(sb.from('employee_docs').update(row).eq('id', id), 'انحفظ المستند');

@@ -1975,5 +1975,17 @@ window.EN = {
   "مستندات الهوية (إلزامية)": "Identity documents (required)",
   "اختر الجنسية أولاً: العُماني يحتاج البطاقة الشخصية، وغير العُماني يحتاج الجواز وبطاقة الإقامة.": "Pick the nationality first: Omanis need the civil ID; others need the passport and resident card.",
   "أكمل بيانات": "Complete the details of",
-  ": الرقم وتاريخ الانتهاء والنسخة": ": number, expiry date and copy"
+  ": الرقم وتاريخ الانتهاء والنسخة": ": number, expiry date and copy",
+  "مثال: شهادة البكالوريوس": "e.g. Bachelor's degree certificate",
+  "تاريخ الانتهاء (اختياري)": "Expiry date (optional)",
+  "مستندات إضافية (اختياري، حتى": "Extra documents (optional, up to",
+  "+ مستند آخر": "+ Another document",
+  "الحد": "Limit:",
+  "مستندات إضافية": "extra documents",
+  "مستندات إضافية لكل موظف": "extra documents per employee",
+  "كل مستند إضافي يحتاج اسم وملف": "Each extra document needs a name and a file",
+  "+ مستند إضافي": "+ Extra document",
+  "اسم المستند (اختياري)": "Document name (optional)",
+  "اكتب اسم المستند": "Write the document name",
+  "الزجاج والألمنيوم": "Glass & aluminium"
 };

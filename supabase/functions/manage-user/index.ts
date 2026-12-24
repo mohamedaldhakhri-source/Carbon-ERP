@@ -11,7 +11,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 const ROLES = ["admin", "owner", "gm", "head", "site", "procurement", "qs", "finance"];
-const DEPTS = ["arch", "interior", "fitout", "joinery", "contracting", "supervision"];
+const DEPTS = ["arch", "interior", "fitout", "joinery", "glass", "contracting", "supervision"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });

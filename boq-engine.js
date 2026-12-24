@@ -152,6 +152,8 @@
       'تصميم داخلي', 'التصميم الداخلي', 'ثلاثي الأبعاد', 'لوحة المواد'],
     joinery: ['joinery', 'carpentry', 'timber', 'wood', 'wooden', 'mdf', 'veneer', 'plywood', 'cabinet', 'wardrobe', 'counter', 'reception desk', 'vanity', 'kitchen', 'shelv', 'custom furniture', 'built-in', 'door frame', 'skirting',
       'خشب', 'خشبي', 'خشبية', 'نجارة', 'منجرة', 'خزائن', 'خزانة', 'كاونتر', 'مطبخ', 'رفوف', 'أثاث', 'اثاث', 'قشرة'],
+    glass: ['glass', 'glazing', 'glazed', 'alumin', 'curtain wall', 'window', 'skylight', 'shower screen', 'mirror', 'shopfront', 'shop front', 'louver', 'louvre', 'cladding panel', 'acp', 'upvc',
+      'زجاج', 'زجاجي', 'زجاجية', 'ألمنيوم', 'المنيوم', 'الومنيوم', 'شباك', 'شبابيك', 'نوافذ', 'نافذة', 'مرايا', 'مرآة', 'كلادينج', 'واجهة زجاجية', 'سكاي لايت'],
     fitout: ['gypsum', 'ceiling', 'partition', 'paint', 'emulsion', 'floor finish', 'epoxy', 'vinyl', 'lvt', 'carpet', 'tile', 'tiling', 'porcelain', 'ceramic', 'marble', 'granite', 'wallpaper', 'cladding', 'glass', 'glazing', 'frameless', 'aluminium', 'aluminum', 'signage', 'curtain', 'blind', 'acoustic', 'raised floor', 'decorat', 'feature wall', 'light fitting', 'lighting', 'furniture install',
       'جبس', 'جبسي', 'سقف', 'أسقف', 'اسقف', 'قواطع', 'قاطع', 'دهان', 'طلاء', 'بلاط', 'سيراميك', 'بورسلان', 'رخام', 'جرانيت', 'أرضيات', 'ارضيات', 'إيبوكسي', 'ايبوكسي', 'فينيل', 'موكيت', 'ورق جدران', 'تكسية', 'زجاج', 'زجاجي', 'ألمنيوم', 'المنيوم', 'لوحات', 'ستائر', 'ديكور', 'إنارة', 'انارة'],
     contracting: ['excavat', 'backfill', 'concrete', 'reinforc', 'rebar', 'steel', 'beam', 'column', 'foundation', 'footing', 'slab', 'block', 'masonry', 'plaster', 'render coat', 'waterproof', 'insulation', 'deck', 'screed', 'asphalt', 'interlock', 'paving', 'fence', 'demolition', 'removal', 'dismantl', 'structural', 'precast', 'roof',
@@ -159,7 +161,7 @@
       'حفر', 'ردم', 'خرسانة', 'خرساني', 'حديد', 'تسليح', 'أساسات', 'اساسات', 'قواعد', 'بلوك', 'مباني', 'لياسة', 'محارة', 'عزل', 'هدم', 'إزالة', 'ازالة', 'سياج', 'رصف', 'إنشائي', 'انشائي', 'هيكل', 'سقف خرساني',
       'كهرباء', 'كهربائي', 'كابلات', 'أسلاك', 'تكييف', 'مكيفات', 'دكت', 'سباكة', 'صرف', 'صحي', 'تمديدات', 'مواسير', 'حريق', 'إطفاء', 'انذار', 'إنذار', 'كاميرات', 'مراقبة', 'شبكات', 'شبكة']
   };
-  const ORDER = ['supervision', 'interior', 'arch', 'joinery', 'fitout', 'contracting'];
+  const ORDER = ['supervision', 'interior', 'arch', 'joinery', 'glass', 'fitout', 'contracting'];
   function scoreText(t, w, sc) {
     t = ' ' + String(t || '').toLowerCase() + ' ';
     ORDER.forEach(d => KW[d].forEach(k => { if (t.indexOf(k) >= 0) sc[d] = (sc[d] || 0) + w * (k.length > 6 ? 1.3 : 1); }));
@@ -167,7 +169,8 @@
   function deptOf(item, secName) {
     const sc = {};
     scoreText(item.desc, 3, sc); scoreText(item.sub, 1.5, sc); scoreText(secName, 1, sc);
-    // A glass, aluminium or steel door is fit-out or contracting, not joinery.
+    // A glass, aluminium or steel door is the glass & aluminium workshop, fit-out or contracting, not joinery.
+    if (/door|باب|أبواب|ابواب/i.test(item.desc) && /glass|زجاج|alumin|ألمن|المنيوم/i.test(item.desc)) sc.glass = (sc.glass || 0) + 4;
     if (/door|باب|أبواب|ابواب/i.test(item.desc) && !/glass|زجاج|alumin|ألمن|المنيوم|steel|حديد|metal|fire.?rated|مقاوم للحريق/i.test(item.desc)) sc.joinery = (sc.joinery || 0) + 4;
     // "interior design" beats generic "design".
     if (/interior design|تصميم داخلي|التصميم الداخلي/i.test(item.desc + ' ' + secName)) sc.interior = (sc.interior || 0) + 5;
@@ -187,7 +190,7 @@
 
   /* ---------- scheduling ---------- */
   // Windows are shares of the working period (the last 5% is kept for snagging and handover).
-  const WIN = { arch: [0, .25], interior: [.04, .3], contracting: [.2, .65], joinery: [.35, .92], fitout: [.45, .97], supervision: [0, 1] };
+  const WIN = { arch: [0, .25], interior: [.04, .3], contracting: [.2, .65], joinery: [.35, .92], glass: [.4, .92], fitout: [.45, .97], supervision: [0, 1] };
   const DAY = 864e5;
   const toD = s => new Date(String(s).slice(0, 10) + 'T00:00:00Z');
   const toS = d => d.toISOString().slice(0, 10);

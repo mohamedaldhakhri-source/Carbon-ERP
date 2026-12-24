@@ -14,12 +14,13 @@ const json = (body: unknown, status = 200) =>
 
 // The browser splits big files into small parts so each call stays well inside the Edge Function time limit.
 const MODEL = "claude-opus-5-5";
-const DEPTS = ["arch", "interior", "fitout", "joinery", "contracting", "supervision"];
+const DEPTS = ["arch", "interior", "fitout", "joinery", "glass", "contracting", "supervision"];
 const DEPT_GUIDE = `Company departments (use these exact keys):
 - arch: architectural design, drawings, permits, authority approvals, design studies.
 - interior: interior design concepts, finishes selection, FF&E design, 3D visuals.
-- fitout: interior fit-out works on site: gypsum, partitions, ceilings, flooring, painting, cladding, glazing, MEP fit-out, furniture installation.
+- fitout: interior fit-out works on site: gypsum, partitions, ceilings, flooring, painting, cladding, MEP fit-out, furniture installation.
 - joinery: carpentry workshop items: doors, wardrobes, cabinets, counters, wooden panelling, custom furniture made in the workshop.
+- glass: glass & aluminium workshop items: windows, aluminium or glass doors, curtain walls, glazing, shopfronts, skylights, shower screens, mirrors, aluminium cladding.
 - contracting: civil and structural construction: excavation, concrete, blockwork, steel structure, plaster, waterproofing, external works, infrastructure, main MEP installation.
 - supervision: site supervision, consultancy, project management, inspections, testing and commissioning, handover documentation.`;
 
