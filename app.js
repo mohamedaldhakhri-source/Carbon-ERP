@@ -1198,7 +1198,7 @@ function idDocsBlock(nat) {
 const EXTRA_MAX = 5;
 const isExtra = d => ['certificate', 'other'].includes(d.kind);
 const XKINDS = ['certificate', 'contract', 'insurance', 'medical', 'driving_license', 'visa', 'labour_card', 'other'];
-const extraRow = () => '<div class="fr xdoc"><label class="fld"><span>نوع المستند</span><select class="xd-k">' + XKINDS.map(k => '<option value="' + k + '">' + EDOC[k] + '</option>').join('') + '</select></label><label class="fld"><span>اسم المستند</span><input class="xd-t" placeholder="مثال: شهادة البكالوريوس"></label><label class="fld"><span>تاريخ الانتهاء (اختياري)</span><input class="xd-e" type="date"></label><label class="fld"><span>الملف</span><input class="xd-f" type="file" accept="image/*,.pdf"></label></div>';
+const extraRow = () => '<div class="fr xdoc"><label class="fld"><span>نوع المستند</span><select class="xd-k">' + XKINDS.map(k => '<option value="' + k + '">' + EDOC[k] + '</option>').join('') + '</select></label><label class="fld"><span>اسم المستند</span><input class="xd-t" placeholder="مثال: شهادة البكالوريوس"></label><label class="fld"><span>تاريخ الانتهاء (اختياري)</span><input class="xd-e" type="date"></label><label class="fld"><span>الملف</span><input class="xd-f" type="file" accept="image/*,.pdf"></label><div style="display:flex;align-items:flex-end"><button type="button" class="btn sm bad" style="width:auto" data-act="delXrow">× إزالة</button></div></div>';
 function empForm(id) {
   const e = id ? EMP(id) : { cat: 'site', status: 'active' };
   const t = (k, l, v, x) => '<label class="fld"><span>' + l + '</span><input id="em-' + k + '" value="' + esc(v || '') + '"' + (x || '') + '></label>';
@@ -1210,7 +1210,7 @@ function empForm(id) {
     '<div class="fr">' + sel('nat', 'الجنسية', withCur(NATS, e.nat), e.nat, true) + sel('gender', 'الجنس', { m: 'ذكر', f: 'أنثى' }, e.gender, true) + t('birth', 'تاريخ الميلاد', e.birth, ' type="date"') + '</div>' +
     '<div class="fr">' + sel('marital', 'الحالة الاجتماعية', withCur(MARITAL, e.marital), e.marital, true) + '</div>' +
     (id ? '' : '<b class="small">مستندات الهوية (إلزامية)</b><div id="em-ids">' + idDocsBlock('') + '</div>' +
-      '<b class="small">مستندات إضافية (اختياري، حتى ' + EXTRA_MAX + ')</b><div id="em-xdocs">' + extraRow() + '</div><div><button type="button" class="btn sm" data-act="addXdoc">+ مستند آخر</button></div>') +
+      '<b class="small">مستندات إضافية (اختياري، حتى ' + EXTRA_MAX + ')</b><div id="em-xdocs"></div><div><button type="button" class="btn sm" data-act="addXdoc">+ مستند إضافي</button></div>') +
     '<b class="small">التواصل</b><div class="fr">' + t('phone', 'الهاتف', e.phone, ' dir="ltr" type="tel"') + t('email', 'البريد (اختياري)', e.email, ' dir="ltr" type="email"') + t('addr', 'العنوان', e.addr) + '</div>' +
     '<div class="fr">' + t('emName', 'شخص للطوارئ', e.emName) + t('emPhone', 'هاتف الطوارئ', e.emPhone, ' dir="ltr" type="tel"') + '</div>' +
     '<b class="small">العمل</b><div class="fr">' + t('job', 'الوظيفة', e.job, ' required placeholder="مثال: نجار، مهندس موقع، محاسب"') + sel('dept', 'القسم', withCur(EMP_DEPTS(), e.dept), e.dept, true) + sel('cat', 'مكان العمل', EMP_CAT, e.cat) + '</div>' +
@@ -1930,6 +1930,7 @@ const A = {
   logout: async () => { try { await sb.rpc('log_event', { p_action: 'logout' }); } catch (e) { } await sb.auth.signOut(); },
   reloadPage: () => location.reload(),
   newMa: d => newMaForm(d.v),
+  delXrow: (d, el) => { const r = (el || document.activeElement).closest('.xdoc'); if (r) r.remove(); },
   addXdoc: () => { const w = document.getElementById('em-xdocs'); if (!w) return; if (w.querySelectorAll('.xdoc').length >= EXTRA_MAX) return toast('الحد ' + EXTRA_MAX + ' مستندات إضافية', true); w.insertAdjacentHTML('beforeend', extraRow()); },
   newEmp: () => empForm(), editEmp: d => empForm(d.v), newEdoc: d => edocForm(d.v), newXdoc: d => { if (S.edocs.filter(x => x.emp === d.v && isExtra(x)).length >= EXTRA_MAX) return toast('الحد ' + EXTRA_MAX + ' مستندات إضافية لكل موظف', true); edocForm(d.v, null, null, true); }, editEdoc: d => edocForm(null, d.v),
   renewEdoc: d => { const o = S.edocs.find(x => x.id === d.v); if (o) edocForm(o.emp, null, o); }, editPay: d => payForm(d.v),

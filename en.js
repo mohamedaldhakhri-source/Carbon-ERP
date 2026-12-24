@@ -1997,5 +1997,6 @@ window.EN = {
   "أعزب": "Single",
   "متزوج": "Married",
   "مطلق": "Divorced",
-  "أرمل": "Widowed"
+  "أرمل": "Widowed",
+  "× إزالة": "× Remove"
 };
