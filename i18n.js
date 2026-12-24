@@ -20,6 +20,7 @@
   const norm = s => s.replace(/\s+/g, ' ').trim();
   // phrases whose word order changes, or that span numbers and symbols
   const RULES = [
+    [/منتهي من (\d+) يوم/g, 'Expired $1 days ago'],
     [/ر\.ع/g, 'OMR'],
     [/تجاوز موعد التسليم ب ?(\d+) يوم( والإنجاز)?/g, (m, n, g) => 'Passed the handover date by ' + n + (n == 1 ? ' day' : ' days') + (g ? ' and progress' : '')],
     [/الطلب يتجاوز قيمة البند ب /g, 'The request exceeds the item value by '],

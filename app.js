@@ -264,9 +264,9 @@ async function loadAll() {
   const q = t => sb.from(t).select('*');
   const res = await Promise.all([q('projects').order('created_at'), q('boq_sections').order('sort'), q('boq_items').order('sort'), q('tasks').order('sort'),
     q('material_requests').order('created_at'), q('request_items'), q('quotes').order('created_at'), q('request_history').order('created_at'),
-    q('petty_cash').order('created_at'), q('variations').order('created_at'), q('profiles').order('created_at'), sb.from('project_docs').select('id,project_id,kind,title,path,uploaded_by,created_at').order('created_at'), q('suppliers').order('name'), q('client_invoices').order('invoice_date'), q('client_payments').order('received_on'), q('role_perms'), q('user_perms'), q('material_approvals').order('created_at')]);
+    q('petty_cash').order('created_at'), q('variations').order('created_at'), q('profiles').order('created_at'), sb.from('project_docs').select('id,project_id,kind,title,path,uploaded_by,created_at').order('created_at'), q('suppliers').order('name'), q('client_invoices').order('invoice_date'), q('client_payments').order('received_on'), q('role_perms'), q('user_perms'), q('material_approvals').order('created_at'), q('employees').order('full_name'), q('employee_docs').order('expiry_date'), q('employee_pay')]);
   const bad = res.find(r => r.error); if (bad) throw bad.error; S.loadedAt = Date.now();
-  const [pr, secs, items, tasks, reqs, ritems, quotes, hist, petty, vars, profs, docs, sups, cinv, cpay, perms, uperms, mas] = res.map(r => r.data);
+  const [pr, secs, items, tasks, reqs, ritems, quotes, hist, petty, vars, profs, docs, sups, cinv, cpay, perms, uperms, mas, emps, edocs, epay] = res.map(r => r.data);
   S.perms = {}; (perms || []).forEach(x => { (S.perms[x.perm] = S.perms[x.perm] || []).push(x.role); });
   S.uperm = {}; (uperms || []).forEach(x => { if (x.allow != null) (S.uperm[x.user_id] = S.uperm[x.user_id] || {})[x.perm] = x.allow; });
   S.cinv = (cinv || []).map(x => ({ id: x.id, pid: x.project_id, no: x.invoice_no, date: x.invoice_date, amt: +x.amount, desc: x.work_desc, pct: x.work_pct == null ? null : +x.work_pct, file: x.file_path, byId: x.created_by }));
@@ -286,6 +286,10 @@ async function loadAll() {
     tasks: tasks.filter(t => t.project_id === p.id).map(t => ({ id: t.id, n: t.name, s: t.start_date, e: t.end_date, ph: t.is_phase, dept: t.dept }))
   }));
   S.mas = (mas || []).map(a => ({ id: a.id, no: a.no, pid: a.project_id, t: a.title, spec: a.spec, boqId: a.boq_item_id, boq: a.boq_item_id ? codeOf[a.boq_item_id] : null, out: a.outside_boq, why: a.outside_reason, file: a.client_ok_path, dec: a.decision, notes: a.client_notes, date: a.approved_on, byId: a.created_by, by: nameOf(a.created_by) }));
+  S.emps = (emps || []).map(e => ({ id: e.id, no: e.emp_no, name: e.full_name, nameAr: e.name_ar, photo: e.photo_path, nat: e.nationality, gender: e.gender, birth: e.birth_date, marital: e.marital, phone: e.phone, email: e.email, addr: e.address, emName: e.emergency_name, emPhone: e.emergency_phone,
+    job: e.job_title, dept: e.department, cat: e.category, pid: e.project_id, mgr: e.manager_id, profile: e.profile_id, join: e.join_date, ct: e.contract_type, status: e.status, leave: e.leave_date, civil: e.civil_id, passport: e.passport_no, notes: e.notes }));
+  S.edocs = (edocs || []).map(d => ({ id: d.id, emp: d.employee_id, kind: d.kind, title: d.title, no: d.doc_no, issue: d.issue_date, exp: d.expiry_date, file: d.file_path, renewed: d.renewed }));
+  S.epay = {}; (epay || []).forEach(x => { S.epay[x.employee_id] = { basic: x.basic, housing: x.housing, transport: x.transport, other: x.other, bank: x.bank_name, iban: x.iban }; });
   S.projects = allP.filter(p => p.approval === 'approved');
   S.pending = allP.filter(p => p.approval !== 'approved' && (can('proj.approve') || p.reqBy === me.id));
   S.requests = reqs.map(r => ({
@@ -364,6 +368,9 @@ function views() {
   if (h.startsWith('uperm-')) return vUserPerms(h.slice(6));
   if (h === 'mine') return vMine();
   if (h === 'approvals') return vApprovals();
+  if (h === 'hr') return vHR();
+  if (h === 'hr-renew') return vRenew();
+  if (h.startsWith('emp-')) return vEmp(h.slice(4));
   if (h === 'log') return vLog();
   return vDash();
 }
@@ -1006,7 +1013,11 @@ const PERMS = [
     ['sup.view', 'يشوف سجل الموردين'],
     ['sup.edit', 'يضيف ويعدل الموردين'],
     ['reports.view', 'يشوف التقارير'],
-    ['ai.use', 'يستخدم الـ AI في قراءة BOQ وتوزيع البنود']]]
+    ['ai.use', 'يستخدم الـ AI في قراءة BOQ وتوزيع البنود']]],
+  ['الموارد البشرية', [
+    ['hr.view', 'يشوف ملفات الموظفين ومستنداتهم'],
+    ['hr.edit', 'يضيف ويعدل الموظفين ومستنداتهم وتجديداتها'],
+    ['hr.salary', 'يشوف ويعدل رواتب الموظفين']]]
 ];
 const PERM_ROLES = ['owner', 'gm', 'head', 'site', 'procurement', 'qs', 'finance'];
 function vPerms() {
@@ -1017,8 +1028,8 @@ function vPerms() {
   PERMS.forEach(([g, list]) => {
     h += '<h2 style="margin:18px 0 8px">' + g + '</h2><div class="tbl"><table class="perm"><thead><tr><th>الصلاحية</th>' + PERM_ROLES.map(r => '<th class="c">' + ROLES[r] + '</th>').join('') + '<th class="c">' + ROLES.admin + '</th></tr></thead><tbody>' +
       list.map(([k, l, kind]) => { const n = (S.perms[k] || []).length;
-        return '<tr><td><b>' + l + '</b>' + (kind ? ' <span class="tag">' + KN[kind] + '</span>' : '') + (!n ? '<div class="small" style="color:var(--warn)">' + (kind === 'step' ? 'الخطوة موقفة، الطلب يتعداها' : 'ما فيه أحد غير مدير النظام') + '</div>' : '') + '</td>' +
-          PERM_ROLES.map(r => '<td class="c"><input type="checkbox" data-perm="' + k + '" data-role="' + r + '"' + ((S.perms[k] || []).includes(r) ? ' checked' : '') + ' aria-label="' + esc(l + ' - ' + ROLES[r]) + '"></td>').join('') +
+        return '<tr><td><b>' + l + '</b>' + (kind ? ' <span class="tag">' + KN[kind] + '</span>' : '') + (k.startsWith('hr.') ? '<div class="small muted">تنعطى لكل شخص: المستخدمين ← الصلاحيات</div>' : '') + (!n ? '<div class="small" style="color:var(--warn)">' + (kind === 'step' ? 'الخطوة موقفة، الطلب يتعداها' : 'ما فيه أحد غير مدير النظام') + '</div>' : '') + '</td>' +
+          PERM_ROLES.map(r => '<td class="c"><input type="checkbox"' + (k.startsWith('hr.') ? ' disabled title="صلاحيات HR تنعطى لكل شخص من صفحة المستخدمين"' : '') + ' data-perm="' + k + '" data-role="' + r + '"' + ((S.perms[k] || []).includes(r) ? ' checked' : '') + ' aria-label="' + esc(l + ' - ' + ROLES[r]) + '"></td>').join('') +
           '<td class="c"><input type="checkbox" checked disabled aria-label="مدير النظام"></td></tr>'; }).join('') + '</tbody></table></div>';
   });
   return h + '</div>';
@@ -1086,6 +1097,132 @@ function reqMaFill() {
   reqMaShow();
 }
 function reqMaShow() { const s = document.getElementById('nr-ma'), w = document.getElementById('nr-okf'); if (s && w) w.hidden = s.value !== 'upload'; }
+/* ---------- HR: employees, their documents (renewals) and pay ---------- */
+const EMP_ST = { active: ['على رأس العمل', 'p-ok'], leave: ['في إجازة', 'p-acc'], suspended: ['موقوف', 'p-warn'], resigned: ['مستقيل', 'p-idle'], terminated: ['منتهي الخدمة', 'p-idle'] };
+const EMP_CAT = { office: 'مكتب', site: 'موقع' };
+const EMP_CT = { limited: 'محدد المدة', unlimited: 'غير محدد المدة', temporary: 'مؤقت', probation: 'تحت التجربة' };
+const EDOC = { passport: 'جواز السفر', civil_id: 'البطاقة الشخصية', resident_card: 'بطاقة الإقامة', visa: 'التأشيرة', labour_card: 'بطاقة العمل', contract: 'عقد العمل', insurance: 'التأمين الصحي', medical: 'الفحص الطبي', driving_license: 'رخصة السياقة', certificate: 'شهادة', other: 'مستند آخر' };
+const canHR = () => can('hr.view') || can('hr.edit');
+const hrEdit = () => can('hr.edit');
+const EMP = id => S.emps.find(e => e.id === id);
+const empLeft = e => ['resigned', 'terminated'].includes(e.status);
+// days until a document expires (negative = expired); null = no expiry date
+const docDays = d => d.exp ? Math.round((new Date(d.exp + 'T00:00:00') - new Date(iso(today) + 'T00:00:00')) / 864e5) : null;
+const docPill = d => { const n = docDays(d); if (n == null) return '<span class="muted small">بدون تاريخ انتهاء</span>'; if (d.renewed) return '<span class="pill p-idle">تم التجديد</span>';
+  return n < 0 ? '<span class="pill p-bad">منتهي من ' + (-n) + ' يوم</span>' : n <= 30 ? '<span class="pill p-bad">باقي ' + n + ' يوم</span>' : n <= 60 ? '<span class="pill p-warn">باقي ' + n + ' يوم</span>' : '<span class="pill p-ok">ساري · ' + fd(d.exp) + '</span>'; };
+// documents that need action: expired or expiring within `days`, of people still working, not renewed yet
+const renewDue = (days = 60) => S.edocs.filter(d => { const n = docDays(d), e = EMP(d.emp); return n != null && n <= days && !d.renewed && e && !empLeft(e); }).sort((a, b) => docDays(a) - docDays(b));
+const empNext = e => S.edocs.filter(d => d.emp === e.id && !d.renewed && docDays(d) != null).sort((a, b) => docDays(a) - docDays(b))[0];
+const empPay = id => S.epay[id] || null;
+const om3 = v => (+v || 0).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' ر.ع';
+const payTotal = p => p ? (+p.basic || 0) + (+p.housing || 0) + (+p.transport || 0) + (+p.other || 0) : 0;
+
+function vHR() {
+  if (!canHR()) return '<div class="empty">قسم الموارد البشرية لأصحاب صلاحية HR فقط.</div>';
+  const f = ui.hrF || (ui.hrF = { st: 'working', cat: '', pid: '' });
+  const list = S.emps.filter(e => (f.st === 'all' || (f.st === 'working' ? !empLeft(e) : empLeft(e))) && (!f.cat || e.cat === f.cat) && (!f.pid || e.pid === f.pid));
+  const work = S.emps.filter(e => !empLeft(e)), due30 = renewDue(30), expired = due30.filter(d => docDays(d) < 0);
+  let h = '<div class="head"><div class="t"><h1>الموظفين</h1><span class="muted">' + work.length + ' على رأس العمل · ملفات الموظفين ومستنداتهم وتجديداتها</span></div>' + (hrEdit() ? '<div class="actions"><button class="btn pri" data-act="newEmp">+ موظف جديد</button></div>' : '') + '</div>';
+  h += '<div class="kpis k5">' + kpiC('users', 'k', 'على رأس العمل', work.length, '') + kpiC('proj', 'y', 'في المواقع', work.filter(e => e.cat === 'site').length, '') + kpiC('dash', 'b', 'في المكتب', work.filter(e => e.cat === 'office').length, '') +
+    '<a class="kpi-link" href="#hr-renew">' + kpiC('clock', 'y', 'تنتهي خلال 30 يوم', due30.length - expired.length, 'مستندات تحتاج تجديد', due30.length - expired.length > 0) + '</a>' +
+    '<a class="kpi-link" href="#hr-renew">' + kpiC('alert', 'r', 'مستندات منتهية', expired.length, '', expired.length > 0) + '</a></div>';
+  h += '<div class="card"><div class="filters"><div class="seg" role="group" aria-label="الحالة">' + [['working', 'على رأس العمل'], ['left', 'تركوا العمل'], ['all', 'الكل']].map(([k, l]) => '<button data-act="hrSt" data-v="' + k + '" class="' + (f.st === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
+    '<select id="hr-cat" aria-label="مكان العمل"><option value="">المكتب والمواقع</option>' + Object.entries(EMP_CAT).map(([k, l]) => '<option value="' + k + '"' + (f.cat === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
+    '<select id="hr-pid" aria-label="المشروع"><option value="">كل المشاريع</option>' + S.projects.map(p => '<option value="' + p.id + '"' + (f.pid === p.id ? ' selected' : '') + '>' + esc(pName(p)) + '</option>').join('') + '</select></div>';
+  if (!S.emps.length) return h + '<div class="empty">ما في موظفين مسجلين بعد.' + (hrEdit() ? ' اضغط "+ موظف جديد" وابدأ بإضافة الموظفين.' : '') + '</div></div>';
+  h += '<div class="tbl"><table class="dt" data-name="employees" data-size="20"><thead><tr><th class="srt">الموظف</th><th class="srt">الرقم الوظيفي</th><th class="srt">الوظيفة</th><th class="srt">مكان العمل</th><th class="srt">الجنسية</th><th>الهاتف</th><th class="srt">الحالة</th><th>أقرب انتهاء</th></tr></thead><tbody>' +
+    list.map(e => { const p = e.pid ? P(e.pid) : null, nx = empNext(e), st = EMP_ST[e.status] || EMP_ST.active;
+      return '<tr class="click" data-go="emp-' + e.id + '"><td><div class="who">' + avatar(e.name, true) + '<div><b>' + esc(e.name) + '</b>' + (e.nameAr ? '<div class="small muted">' + esc(e.nameAr) + '</div>' : '') + '</div></div></td><td class="small" dir="ltr">' + esc(e.no) + '</td>' +
+        '<td>' + esc(e.job || '—') + (e.dept ? '<div class="small muted">' + esc(e.dept) + '</div>' : '') + '</td><td>' + (EMP_CAT[e.cat] || '') + (p ? '<div class="small muted">' + esc(pName(p)) + '</div>' : '') + '</td><td>' + esc(e.nat || '—') + '</td><td class="small" dir="ltr">' + esc(e.phone || '') + '</td>' +
+        '<td><span class="pill ' + st[1] + '">' + st[0] + '</span></td><td>' + (nx ? '<div class="small">' + EDOC[nx.kind] + '</div>' + docPill(nx) : '<span class="muted small">—</span>') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+  return h;
+}
+
+function vEmp(id) {
+  if (!canHR()) return '<div class="empty">قسم الموارد البشرية لأصحاب صلاحية HR فقط.</div>';
+  const e = EMP(id); if (!e) return '<div class="empty">الموظف غير موجود.</div>';
+  const st = EMP_ST[e.status] || EMP_ST.active, p = e.pid ? P(e.pid) : null, mgr = e.mgr ? EMP(e.mgr) : null, acc = e.profile ? S.profiles.find(u => u.id === e.profile) : null;
+  const docs = S.edocs.filter(d => d.emp === e.id).sort((a, b) => (a.renewed - b.renewed) || ((docDays(a) ?? 1e9) - (docDays(b) ?? 1e9)));
+  const dd = (l, v) => '<dt>' + l + '</dt><dd>' + (v || '<span class="muted">—</span>') + '</dd>';
+  let h = '<div class="head"><div class="t"><span class="crumb"><a href="#hr">الموظفين</a> / ' + esc(e.no) + '</span>' +
+    '<div class="emp-h">' + (e.photo ? '<img class="emp-ph" data-sp="' + esc(e.photo) + '" alt="">' : avatar(e.name)) + '<div><h1>' + esc(e.name) + '</h1><span class="muted">' + esc([e.job, e.dept].filter(Boolean).join(' · ')) + '</span> <span class="pill ' + st[1] + '">' + st[0] + '</span></div></div></div>' +
+    (hrEdit() ? '<div class="actions"><button class="btn" data-act="editEmp" data-v="' + e.id + '">' + ico('edit') + ' تعديل البيانات</button><button class="btn pri" data-act="newEdoc" data-v="' + e.id + '">+ مستند</button>' + (me.role === 'admin' ? '<button class="btn bad" data-act="adminDel" data-t="employees" data-v="' + e.id + '" data-l="' + esc('ملف ' + e.name) + '">حذف</button>' : '') + '</div>' : '') + '</div>';
+  h += '<div class="emp-g"><div class="card"><h2>البيانات الشخصية</h2><dl class="dl">' + dd('الاسم بالعربي', esc(e.nameAr)) + dd('الجنسية', esc(e.nat)) + dd('الجنس', e.gender === 'm' ? 'ذكر' : e.gender === 'f' ? 'أنثى' : '') + dd('تاريخ الميلاد', e.birth ? fd(e.birth) : '') +
+    dd('الحالة الاجتماعية', esc(e.marital)) + dd('الرقم المدني', e.civil ? '<bdi dir="ltr">' + esc(e.civil) + '</bdi>' : '') + dd('رقم الجواز', e.passport ? '<bdi dir="ltr">' + esc(e.passport) + '</bdi>' : '') + '</dl></div>' +
+    '<div class="card"><h2>التواصل</h2><dl class="dl">' + dd('الهاتف', e.phone ? '<bdi dir="ltr">' + esc(e.phone) + '</bdi>' : '') + dd('البريد', e.email ? '<bdi dir="ltr">' + esc(e.email) + '</bdi>' : '') + dd('العنوان', esc(e.addr)) +
+    dd('للطوارئ', esc([e.emName, e.emPhone].filter(Boolean).join(' · '))) + dd('حساب البرنامج', acc ? esc(acc.full_name) + ' <span class="muted small" dir="ltr">' + esc(acc.username || '') + '</span>' : '') + '</dl></div>' +
+    '<div class="card"><h2>العمل</h2><dl class="dl">' + dd('الرقم الوظيفي', '<bdi dir="ltr">' + esc(e.no) + '</bdi>') + dd('الوظيفة', esc(e.job)) + dd('القسم', esc(e.dept)) + dd('مكان العمل', EMP_CAT[e.cat]) + dd('المشروع الحالي', p ? '<a href="#p-' + p.id + '">' + esc(pName(p)) + '</a>' : '') +
+    dd('المسؤول المباشر', mgr ? '<a href="#emp-' + mgr.id + '">' + esc(mgr.name) + '</a>' : '') + dd('تاريخ الالتحاق', e.join ? fd(e.join) + ' <span class="muted small">(' + svc(e) + ')</span>' : '') + dd('نوع العقد', EMP_CT[e.ct]) + (empLeft(e) ? dd('تاريخ ترك العمل', e.leave ? fd(e.leave) : '') : '') + '</dl></div></div>';
+  h += '<div class="card"><div class="ch"><h2>المستندات والتجديدات</h2></div>' + (docs.length ? '<div class="tbl"><table><thead><tr><th>المستند</th><th>الرقم</th><th>الإصدار</th><th>الانتهاء</th><th>الحالة</th><th></th></tr></thead><tbody>' +
+    docs.map(d => '<tr' + (d.renewed ? ' class="muted"' : '') + '><td><b>' + (EDOC[d.kind] || '') + '</b>' + (d.title ? '<div class="small muted">' + esc(d.title) + '</div>' : '') + '</td><td class="small" dir="ltr">' + esc(d.no || '') + '</td><td>' + (d.issue ? fd(d.issue) : '—') + '</td><td>' + (d.exp ? fd(d.exp) : '—') + '</td><td>' + docPill(d) + '</td>' +
+      '<td><div class="actions">' + fileLink(d.file, 'عرض') + (hrEdit() ? (!d.renewed && d.exp ? '<button class="btn sm" data-act="renewEdoc" data-v="' + d.id + '">تجديد</button>' : '') + '<button class="btn sm" data-act="editEdoc" data-v="' + d.id + '">تعديل</button><button class="x" data-act="delEdoc" data-v="' + d.id + '" title="حذف" aria-label="حذف">🗑</button>' : '') + '</div></td></tr>').join('') +
+    '</tbody></table></div>' : '<div class="empty">ما في مستندات لهذا الموظف بعد.' + (hrEdit() ? ' أضف الجواز والإقامة وبطاقة العمل والعقد مع تواريخ انتهائها، والبرنامج ينبهك قبل الانتهاء.' : '') + '</div>') + '</div>';
+  if (can('hr.salary')) { const pay = empPay(e.id);
+    h += '<div class="card"><div class="ch"><h2>الراتب</h2>' + '<button class="btn sm" data-act="editPay" data-v="' + e.id + '">' + ico('edit') + ' تعديل</button></div>' + (pay ? '<div class="kpis k5">' +
+      [['الأساسي', pay.basic], ['السكن', pay.housing], ['المواصلات', pay.transport], ['بدلات أخرى', pay.other], ['الإجمالي', payTotal(pay)]].map(([l, v]) => '<div class="kpi"><span class="l">' + l + '</span><span class="v pay">' + om3(v) + '</span></div>').join('') + '</div>' +
+      (pay.bank || pay.iban ? '<p class="small muted">' + esc(pay.bank || '') + ' <bdi dir="ltr">' + esc(pay.iban || '') + '</bdi></p>' : '') : '<div class="empty">الراتب ما انسجل بعد.</div>') + '<p class="hint">الراتب يشوفه بس اللي عنده صلاحية "يشوف رواتب الموظفين".</p></div>'; }
+  if (e.notes) h += '<div class="card"><h2>ملاحظات</h2><p>' + esc(e.notes).replace(/\n/g, '<br>') + '</p></div>';
+  return h;
+}
+function svc(e) { const m = Math.max(0, Math.round((today - new Date(e.join + 'T00:00:00')) / (30.44 * 864e5))); const y = Math.floor(m / 12); return (y ? y + ' سنة' : '') + (y && m % 12 ? ' و ' : '') + (m % 12 || !y ? (m % 12) + ' شهر' : ''); }
+
+function vRenew() {
+  if (!canHR()) return '<div class="empty">قسم الموارد البشرية لأصحاب صلاحية HR فقط.</div>';
+  const days = ui.rnD == null ? 60 : ui.rnD;
+  const list = days === 'all' ? S.edocs.filter(d => d.exp && !d.renewed && EMP(d.emp) && !empLeft(EMP(d.emp))).sort((a, b) => docDays(a) - docDays(b)) : days === 'exp' ? renewDue(0).filter(d => docDays(d) < 0) : renewDue(days);
+  let h = '<div class="head"><div class="t"><h1>التجديدات</h1><span class="muted">المستندات المنتهية والقريبة من الانتهاء للموظفين على رأس العمل.</span></div></div>';
+  h += '<div class="card"><div class="filters"><div class="seg" role="group" aria-label="المدة">' + [['exp', 'منتهية'], [30, '30 يوم'], [60, '60 يوم'], [90, '90 يوم'], ['all', 'الكل']].map(([k, l]) => '<button data-act="rnD" data-v="' + k + '" class="' + (String(days) === String(k) ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>';
+  if (!list.length) return h + '<div class="empty">ما في مستندات تحتاج تجديد في هذي المدة.</div></div>';
+  return h + '<div class="tbl"><table class="dt" data-name="renewals" data-size="25"><thead><tr><th class="srt">الموظف</th><th class="srt">المستند</th><th>الرقم</th><th class="srt">تاريخ الانتهاء</th><th>الحالة</th><th></th></tr></thead><tbody>' +
+    list.map(d => { const e = EMP(d.emp); return '<tr><td><a href="#emp-' + e.id + '"><b>' + esc(e.name) + '</b></a><div class="small muted">' + esc([e.job, e.pid && P(e.pid) ? pName(P(e.pid)) : EMP_CAT[e.cat]].filter(Boolean).join(' · ')) + '</div></td><td>' + EDOC[d.kind] + '</td><td class="small" dir="ltr">' + esc(d.no || '') + '</td><td>' + fd(d.exp) + '</td><td>' + docPill(d) + '</td>' +
+      '<td><div class="actions">' + fileLink(d.file, 'عرض') + (hrEdit() ? '<button class="btn sm pri" data-act="renewEdoc" data-v="' + d.id + '">تجديد</button>' : '') + '</div></td></tr>'; }).join('') + '</tbody></table></div></div>';
+}
+
+function empForm(id) {
+  const e = id ? EMP(id) : { cat: 'site', status: 'active' };
+  const t = (k, l, v, x) => '<label class="fld"><span>' + l + '</span><input id="em-' + k + '" value="' + esc(v || '') + '"' + (x || '') + '></label>';
+  const sel = (k, l, o, v, none) => '<label class="fld"><span>' + l + '</span><select id="em-' + k + '">' + (none ? '<option value="">—</option>' : '') + Object.entries(o).map(([a, b]) => '<option value="' + a + '"' + (v === a ? ' selected' : '') + '>' + (Array.isArray(b) ? b[0] : b) + '</option>').join('') + '</select></label>';
+  const mgrs = Object.fromEntries(S.emps.filter(x => x.id !== id && !empLeft(x)).map(x => [x.id, x.name]));
+  const projs = Object.fromEntries(S.projects.filter(p => !ended(p) || p.id === e.pid).map(p => [p.id, pName(p)]));
+  const accs = Object.fromEntries(S.profiles.filter(u => !S.emps.some(x => x.profile === u.id && x.id !== id)).map(u => [u.id, u.full_name + (u.username ? ' (' + u.username + ')' : '')]));
+  modal(id ? 'تعديل بيانات ' + e.name : 'موظف جديد', '<form class="f" data-form="emp" data-v="' + (id || '') + '">' +
+    '<b class="small">البيانات الشخصية</b><div class="fr">' + t('name', 'الاسم الكامل (مثل الجواز)', e.name, ' required') + t('nameAr', 'الاسم بالعربي', e.nameAr) + '</div>' +
+    '<div class="fr">' + t('nat', 'الجنسية', e.nat, ' list="nat-l"') + sel('gender', 'الجنس', { m: 'ذكر', f: 'أنثى' }, e.gender, true) + t('birth', 'تاريخ الميلاد', e.birth, ' type="date"') + '</div>' +
+    '<datalist id="nat-l">' + ['عُماني', 'هندي', 'باكستاني', 'بنغلاديشي', 'مصري', 'فلبيني', 'نيبالي', 'سريلانكي', 'أردني', 'سوري', 'يمني'].map(n => '<option value="' + n + '">').join('') + '</datalist>' +
+    '<div class="fr">' + t('civil', 'الرقم المدني', e.civil, ' dir="ltr"') + t('passport', 'رقم الجواز', e.passport, ' dir="ltr"') + t('marital', 'الحالة الاجتماعية', e.marital) + '</div>' +
+    '<b class="small">التواصل</b><div class="fr">' + t('phone', 'الهاتف', e.phone, ' dir="ltr" type="tel"') + t('email', 'البريد (اختياري)', e.email, ' dir="ltr" type="email"') + t('addr', 'العنوان', e.addr) + '</div>' +
+    '<div class="fr">' + t('emName', 'شخص للطوارئ', e.emName) + t('emPhone', 'هاتف الطوارئ', e.emPhone, ' dir="ltr" type="tel"') + '</div>' +
+    '<b class="small">العمل</b><div class="fr">' + t('job', 'الوظيفة', e.job, ' required placeholder="مثال: نجار، مهندس موقع، محاسب"') + t('dept', 'القسم', e.dept, ' list="dept-l"') + sel('cat', 'مكان العمل', EMP_CAT, e.cat) + '</div>' +
+    '<datalist id="dept-l">' + Object.values(DEPTS).concat(['الإدارة', 'المالية', 'المشتريات', 'الموارد البشرية']).map(n => '<option value="' + esc(n) + '">').join('') + '</datalist>' +
+    '<div class="fr">' + sel('pid', 'المشروع الحالي', projs, e.pid, true) + sel('mgr', 'المسؤول المباشر', mgrs, e.mgr, true) + sel('profile', 'حساب البرنامج (إذا عنده)', accs, e.profile, true) + '</div>' +
+    '<div class="fr">' + t('join', 'تاريخ الالتحاق', e.join, ' type="date"') + sel('ct', 'نوع العقد', EMP_CT, e.ct, true) + sel('status', 'الحالة', EMP_ST, e.status) + t('leave', 'تاريخ ترك العمل', e.leave, ' type="date"') + '</div>' +
+    (id ? '' : '<label class="fld"><span>صورة الموظف (اختياري)</span><input id="em-photo" type="file" accept="image/*"></label>') +
+    '<label class="fld"><span>ملاحظات</span><textarea id="em-notes">' + esc(e.notes || '') + '</textarea></label>' +
+    '<div class="actions"><button class="btn pri" type="submit">' + (id ? 'حفظ التعديل' : 'إضافة الموظف') + '</button><button class="btn" type="button" data-act="close">إلغاء</button>' + (id ? '<label class="btn"><input id="em-photo" type="file" accept="image/*" hidden>تغيير الصورة</label>' : '') + '</div></form>', 'wide');
+}
+function edocForm(empId, docId, renewOf) {
+  const d = docId ? S.edocs.find(x => x.id === docId) : renewOf ? { kind: renewOf.kind, title: renewOf.title, no: renewOf.no } : { kind: 'passport' };
+  const e = EMP(empId || d.emp);
+  modal((renewOf ? 'تجديد ' : docId ? 'تعديل ' : 'مستند جديد · ') + (renewOf || docId ? EDOC[d.kind] + ' · ' : '') + e.name, '<form class="f" data-form="edoc" data-emp="' + e.id + '" data-v="' + (docId || '') + '" data-renew="' + (renewOf ? renewOf.id : '') + '">' +
+    '<div class="fr"><label class="fld"><span>نوع المستند</span><select id="ed-k">' + Object.entries(EDOC).map(([k, l]) => '<option value="' + k + '"' + (d.kind === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label><label class="fld"><span>الوصف (اختياري)</span><input id="ed-t" value="' + esc(d.title || '') + '"></label></div>' +
+    '<div class="fr"><label class="fld"><span>رقم المستند</span><input id="ed-no" dir="ltr" value="' + esc(d.no || '') + '"></label><label class="fld"><span>تاريخ الإصدار</span><input id="ed-i" type="date" value="' + (renewOf ? iso(today) : d.issue || '') + '"></label><label class="fld"><span>تاريخ الانتهاء</span><input id="ed-e" type="date" value="' + (renewOf ? '' : d.exp || '') + '"' + (renewOf ? ' required' : '') + '></label></div>' +
+    '<label class="fld"><span>' + (docId && d.file ? 'استبدال النسخة (اختياري)' : 'نسخة المستند') + '</span><input id="ed-f" type="file" accept="image/*,.pdf"></label>' +
+    (renewOf ? '<p class="hint">المستند القديم ينحفظ كـ "تم التجديد" والجديد يصير هو الساري.</p>' : '') +
+    '<div class="actions"><button class="btn pri" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>');
+}
+function payForm(empId) {
+  const e = EMP(empId), p = empPay(empId) || {};
+  const n = (k, l) => '<label class="fld"><span>' + l + ' (ر.ع)</span><input id="py-' + k + '" type="number" min="0" step="0.001" value="' + (p[k] != null ? p[k] : '') + '"></label>';
+  modal('راتب ' + e.name, '<form class="f" data-form="epay" data-v="' + empId + '"><div class="fr">' + n('basic', 'الراتب الأساسي') + n('housing', 'بدل السكن') + '</div><div class="fr">' + n('transport', 'بدل المواصلات') + n('other', 'بدلات أخرى') + '</div>' +
+    '<div class="fr"><label class="fld"><span>البنك</span><input id="py-bank" value="' + esc(p.bank || '') + '"></label><label class="fld"><span>IBAN</span><input id="py-iban" dir="ltr" value="' + esc(p.iban || '') + '"></label></div>' +
+    '<div class="actions"><button class="btn pri" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>');
+}
+// Employee photos are private files: fetch a short-lived link after the page is drawn.
+async function loadPhotos() {
+  for (const img of document.querySelectorAll('img[data-sp]:not([src])')) {
+    try { const { data } = await sb.storage.from('attachments').createSignedUrl(img.dataset.sp, 600); if (data) img.src = data.signedUrl; } catch (x) { }
+  }
+}
 /* ---------- my requests: everything I sent, where it is and with whom ---------- */
 function vMine() {
   const all = ui.mineAll, rows = [];
@@ -1138,7 +1275,7 @@ function deptChecks(id, sel, role) {
   return '<div class="dchk" id="' + id + '"><label><input type="checkbox" value="*"' + (all ? ' checked' : '') + '> <b>الكل</b></label>' + Object.entries(DEPTS).map(([k, l]) => '<label><input type="checkbox" value="' + k + '"' + (all || sel.includes(k) ? ' checked' : '') + '> ' + l + '</label>').join('') + '</div>';
 }
 /* ---------- activity log (admin) ---------- */
-const LOG_T = { projects: 'مشروع', boq_sections: 'قسم BOQ', boq_items: 'بند BOQ', tasks: 'مهمة', material_requests: 'طلب مواد', request_items: 'مادة في طلب', quotes: 'عرض سعر', petty_cash: 'بيتي كاش', variations: 'Variation Order', project_docs: 'مستند', profiles: 'مستخدم', suppliers: 'مورّد', client_invoices: 'فاتورة عميل', client_payments: 'مبلغ مستلم' };
+const LOG_T = { employees: 'موظف', employee_docs: 'مستند موظف', employee_pay: 'راتب موظف', material_approvals: 'اعتماد مادة', projects: 'مشروع', boq_sections: 'قسم BOQ', boq_items: 'بند BOQ', tasks: 'مهمة', material_requests: 'طلب مواد', request_items: 'مادة في طلب', quotes: 'عرض سعر', petty_cash: 'بيتي كاش', variations: 'Variation Order', project_docs: 'مستند', profiles: 'مستخدم', suppliers: 'مورّد', client_invoices: 'فاتورة عميل', client_payments: 'مبلغ مستلم' };
 const LOG_A = { insert: ['أضاف', 'p-ok'], update: ['عدّل', 'p-warn'], delete: ['حذف', 'p-bad'], login: ['سجّل دخول', 'p-idle'], logout: ['سجّل خروج', 'p-idle'], session: ['فتح البرنامج', 'p-idle'] };
 const LOG_F = { name: 'الاسم', short_name: 'الاسم المختصر', client: 'العميل', type: 'النوع', client_type: 'نوع العميل', client_phone: 'هاتف العميل', client_email: 'بريد العميل', client_id_no: 'رقم البطاقة', client_id_path: 'نسخة البطاقة/السجل', client_cr: 'السجل التجاري', status: 'الحالة', stage: 'المرحلة', amount: 'المبلغ', qty: 'الكمية', unit: 'الوحدة', rate: 'سعر الوحدة', total: 'الإجمالي', start_date: 'البداية', end_date: 'النهاية', progress: 'الإنجاز %', description: 'الوصف', dept: 'القسم', depts: 'الأقسام', role: 'الدور', full_name: 'الاسم', email: 'البريد', approval: 'الاعتماد', approval_note: 'ملاحظة الاعتماد', gm_status: 'الاعتماد', gm_note: 'ملاحظة الاعتماد', client_status: 'موافقة العميل', approval_path: 'ملف الموافقة', invoice_path: 'الفاتورة', receipt_path: 'مرفق الطلب', unit_price: 'سعر الوحدة', selected: 'العرض المختار', supplier: 'المورّد', po_no: 'رقم أمر الشراء', po_date: 'تاريخ أمر الشراء', title: 'العنوان', code: 'الرقم', no: 'الرقم', governorate: 'المحافظة', wilayat: 'الولاية', location_note: 'تفاصيل الموقع', stop_reason: 'سبب التوقف', schedule_status: 'حالة الجدول', need_by: 'مطلوب قبل', note: 'ملاحظة', decision_note: 'ملاحظة القرار', terms: 'الشروط', delivery_days: 'أيام التوريد', kind: 'النوع', path: 'الملف', section_code: 'القسم', prior_spent: 'مصروف سابق' };
 const LOG_SKIP = ['id', 'created_at', 'updated_at', 'project_id', 'request_id', 'requested_by', 'created_by', 'uploaded_by', 'decided_by', 'decided_at', 'gm_by', 'gm_at', 'approval_by', 'approval_at', 'requested_at', 'sort', 'boq_item_id', 'invoice_at', 'schedule_approved_by', 'schedule_approved_at'];
@@ -1770,15 +1907,19 @@ const A = {
   logout: async () => { try { await sb.rpc('log_event', { p_action: 'logout' }); } catch (e) { } await sb.auth.signOut(); },
   reloadPage: () => location.reload(),
   newMa: d => newMaForm(d.v),
+  newEmp: () => empForm(), editEmp: d => empForm(d.v), newEdoc: d => edocForm(d.v), editEdoc: d => edocForm(null, d.v),
+  renewEdoc: d => { const o = S.edocs.find(x => x.id === d.v); if (o) edocForm(o.emp, null, o); }, editPay: d => payForm(d.v),
+  delEdoc: async d => { const o = S.edocs.find(x => x.id === d.v); if (!o || !confirm('حذف ' + EDOC[o.kind] + '؟')) return; try { await run(sb.from('employee_docs').delete().eq('id', d.v), 'انحذف المستند'); } catch (e) { return; } refresh(); },
+  hrSt: d => { ui.hrF.st = d.v; render(); }, rnD: d => { ui.rnD = /^\d+$/.test(d.v) ? +d.v : d.v; render(); },
   newReq: d => newReqForm(d.p), newPetty: d => newPettyForm(d.p), newVO: d => newVOForm(d.p), projStatus: d => projStatusForm(d.p),
   close: closeModal, closeOv: (d, el, e) => { if (e.target === el) closeModal(); },
   file: d => openFile(d.v),
   adminDel: d => modal('حذف نهائي', '<p>بيتم حذف <b>' + esc(d.l) + '</b> نهائياً' + (d.t === 'material_requests' ? ' مع مواده وعروض الأسعار وسجل إجراءاته' : '') + '. ما يمكن التراجع عن الحذف، لكن العملية تنسجل في سجل النشاط.</p><div class="actions"><button class="btn bad" data-act="adminDelGo" data-t="' + d.t + '" data-v="' + d.v + '">حذف نهائي</button><button class="btn" data-act="close">إلغاء</button></div>'),
   adminDelGo: async (d, el) => {
-    if (!['petty_cash', 'variations', 'material_requests', 'suppliers', 'client_invoices', 'client_payments', 'material_approvals'].includes(d.t) || me.role !== 'admin') return;
+    if (!['petty_cash', 'variations', 'material_requests', 'suppliers', 'client_invoices', 'client_payments', 'material_approvals', 'employees'].includes(d.t) || me.role !== 'admin') return;
     el.disabled = true;
     try { await run(sb.from(d.t).delete().eq('id', d.v), 'تم الحذف'); } catch (e) { el.disabled = false; return; }
-    closeModal(); if (d.t === 'material_requests' && location.hash.startsWith('#r-')) location.hash = 'requests'; refresh();
+    closeModal(); if (d.t === 'material_requests' && location.hash.startsWith('#r-')) location.hash = 'requests'; if (d.t === 'employees') location.hash = 'hr'; refresh();
   },
   invNew: d => invForm(d.v),
   payNew: d => payForm(d.v),
@@ -1856,6 +1997,7 @@ document.addEventListener('change', async e => {
   if (t.id === 'nr-b') reqMaFill();
   if (t.id === 'nr-ma') reqMaShow();
   if (t.id === 'ma-filter') { ui.maP = t.value; render(); return; }
+  if (t.id === 'hr-cat' || t.id === 'hr-pid') { ui.hrF[t.id === 'hr-cat' ? 'cat' : 'pid'] = t.value; render(); return; }
   if (t.id === 'ma-out') { const o = t.checked; document.getElementById('ma-boqw').hidden = o; document.getElementById('ma-b').required = !o; document.getElementById('ma-whyw').hidden = !o; document.getElementById('ma-why').required = o; }
   if (t.id === 'ma-p') { const p = P(t.value); if (p) document.getElementById('ma-b').innerHTML = boqOptions(p, '', false); }
   if (t.id === 'pc-p') document.getElementById('pc-b').innerHTML = boqOptions(P(t.value), '', true);
@@ -1947,6 +2089,25 @@ document.addEventListener('submit', async e => {
       await run(sb.rpc('attach_petty_invoice', { p_id: f.dataset.v, p_path: path }), 'انرفقت الفاتورة وتقفل الطلب'); closeModal(); refresh();
     } else if (kind === 'resetPass') {
       if (await callFn({ action: 'password', id: f.dataset.v, password: v('rp') }, 'تم تغيير كلمة المرور')) closeModal();
+    } else if (kind === 'emp') {
+      const id = f.dataset.v, g = k => { const el = document.getElementById('em-' + k); return el ? el.value.trim() : ''; };
+      const row = { full_name: g('name'), name_ar: g('nameAr') || null, nationality: g('nat') || null, gender: g('gender') || null, birth_date: g('birth') || null, marital: g('marital') || null, civil_id: g('civil') || null, passport_no: g('passport') || null,
+        phone: g('phone') || null, email: g('email') || null, address: g('addr') || null, emergency_name: g('emName') || null, emergency_phone: g('emPhone') || null, job_title: g('job') || null, department: g('dept') || null, category: g('cat'),
+        project_id: g('pid') || null, manager_id: g('mgr') || null, profile_id: g('profile') || null, join_date: g('join') || null, contract_type: g('ct') || null, status: g('status'), leave_date: g('leave') || null, notes: g('notes') || null, updated_at: new Date().toISOString() };
+      const ph = fileOf('em-photo'); if (ph) { const pp = await upload(ph, 'hr/photos'); if (!pp) return; row.photo_path = pp; }
+      const r = id ? await run(sb.from('employees').update(row).eq('id', id).select().single(), 'انحفظت البيانات') : await run(sb.from('employees').insert(row).select().single(), 'أُضيف الموظف');
+      closeModal(); location.hash = 'emp-' + r.id; await refresh();
+    } else if (kind === 'edoc') {
+      const id = f.dataset.v, renew = f.dataset.renew, path = fileOf('ed-f') ? await upload(fileOf('ed-f'), 'hr/docs') : null; if (fileOf('ed-f') && !path) return;
+      const row = { employee_id: f.dataset.emp, kind: v('ed-k'), title: v('ed-t').trim() || null, doc_no: v('ed-no').trim() || null, issue_date: v('ed-i') || null, expiry_date: v('ed-e') || null };
+      if (path) row.file_path = path;
+      if (id) await run(sb.from('employee_docs').update(row).eq('id', id), 'انحفظ المستند');
+      else { await run(sb.from('employee_docs').insert(row), renew ? 'انحفظ التجديد' : 'أُضيف المستند'); if (renew) await run(sb.from('employee_docs').update({ renewed: true }).eq('id', renew)); }
+      closeModal(); await refresh();
+    } else if (kind === 'epay') {
+      const n = k => Math.round((+v('py-' + k) || 0) * 1000) / 1000;
+      await run(sb.from('employee_pay').upsert({ employee_id: f.dataset.v, basic: n('basic'), housing: n('housing'), transport: n('transport'), other: n('other'), bank_name: v('py-bank').trim() || null, iban: v('py-iban').trim() || null, updated_at: new Date().toISOString() }), 'انحفظ الراتب');
+      closeModal(); await refresh();
     } else if (kind === 'ma') {
       const out = document.getElementById('ma-out').checked;
       if (out && !v('ma-why').trim()) return toast('اكتب ليش المادة خارج BOQ', true);
@@ -2148,17 +2309,19 @@ function render() {
   if (!me) { root.innerHTML = '<div class="loading">جاري التحميل...</div>'; return; }
   if (me.role === 'pending') { root.innerHTML = vPending(); return; }
   const q = myQueue(); const h = location.hash.slice(1) || 'dashboard';
-  const sec = h.startsWith('p-') || h.startsWith('sr-') || h === 'new-project' ? 'projects' : h.startsWith('r-') ? 'requests' : h.startsWith('rep-') ? 'reports' : h.startsWith('v3d-') ? 'projects' : h;
+  const sec = h.startsWith('p-') || h.startsWith('sr-') || h === 'new-project' ? 'projects' : h.startsWith('r-') ? 'requests' : h.startsWith('rep-') ? 'reports' : h.startsWith('v3d-') ? 'projects' : h.startsWith('emp-') ? 'hr' : h;
   const G = [
     ['', [['dashboard', 'لوحة المتابعة', 'dash', 'الرئيسية'], ['projects', 'المشاريع', 'proj', 'المشاريع'], ['inbox', 'بانتظار إجرائي', 'inbox', 'إجرائي']]],
     ['المشتريات', [['requests', 'طلبات المواد', 'req', 'الطلبات'], canSeeSup() && ['suppliers', 'الموردين', 'sup', 'الموردين'], ['approvals', 'اعتمادات المواد', 'check', 'الاعتمادات'], ['mine', 'طلباتي', 'mine', 'طلباتي']]],
     ['المالية', [canSeeRec() && ['receipts', 'المبالغ المستلمة', 'recv', 'المستلم'], ['petty', 'بيتي كاش', 'cash', 'بيتي كاش'], canFinance() && ['expenses', 'المصروفات', 'exp', 'المصروفات']]],
+    ['الموارد البشرية', canHR() ? [['hr', 'الموظفين', 'users', 'الموظفين'], ['hr-renew', 'التجديدات', 'clock', 'التجديدات']] : []],
     ['التحليلات', [canReports() && ['reports', 'التقارير', 'rep', 'التقارير']]],
     ['الإدارة', me.role === 'admin' ? [['users', 'المستخدمين', 'users', 'المستخدمين'], ['perms', 'الصلاحيات', 'perms', 'الصلاحيات'], ['log', 'سجل النشاط', 'log', 'السجل']] : []]
   ].map(([t, l]) => [t, l.filter(Boolean)]).filter(g => g[1].length);
   const items = G.flatMap(g => g[1]);
   const pendUsers = me.role === 'admin' ? S.profiles.filter(u => u.role === 'pending').length : 0;
-  const badge = k => k === 'inbox' && q.n ? '<span class="badge">' + q.n + '</span>' : k === 'users' && pendUsers ? '<span class="badge">' + pendUsers + '</span>' : '';
+  const rnN = canHR() ? renewDue(30).length : 0;
+  const badge = k => k === 'hr-renew' && rnN ? '<span class="badge">' + rnN + '</span>' : k === 'inbox' && q.n ? '<span class="badge">' + q.n + '</span>' : k === 'users' && pendUsers ? '<span class="badge">' + pendUsers + '</span>' : '';
   const cur = items.find(x => x[0] === sec);
   root.innerHTML = '<div class="app"><div class="scrim" data-act="sidenav"></div><aside class="side"><div class="brand"><img src="assets/mark-light.svg" alt="Carbon"><div><b class="notr">CARBON</b><span class="notr">ERP</span></div></div><nav class="nav">' +
     G.map(([t, l]) => (t ? '<div class="ng">' + t + '</div>' : '') + l.map(([k, lb, i]) => '<a href="#' + k + '" class="' + (sec === k ? 'on' : '') + '">' + ico(i) + '<span>' + lb + '</span>' + badge(k) + '</a>').join('')).join('') +
@@ -2171,6 +2334,7 @@ function render() {
     '<main><div class="wrap">' + views() + '</div></main></div>' +
     '<nav class="bnav">' + [['dashboard', 'dash', 'الرئيسية'], ['projects', 'proj', 'المشاريع'], ['requests', 'req', 'الطلبات'], ['inbox', 'inbox', 'إجرائي'], ['petty', 'cash', 'بيتي كاش']].map(([k, i, s2]) => '<a href="#' + k + '" class="' + (sec === k ? 'on' : '') + '">' + ico(i) + '<span>' + s2 + '</span>' + badge(k) + '</a>').join('') + '</nav></div>';
   enhanceTables();
+  loadPhotos();
   mount3d();
 }
 
