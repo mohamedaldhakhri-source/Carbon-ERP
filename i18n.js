@@ -25,6 +25,8 @@
     [/^صلاحيات خاصة: (\d+)$/g, 'Custom permissions: $1'],
     [/^إيقاف التحقق بخطوتين لـ (.+)؟ بيدخل بكلمة المرور بس\.$/g, 'Turn off two-step for $1? They will sign in with the password only.'],
     [/^موظف رقم (\d+)$/g, 'Employee no. $1'],
+    [/^منهم (\d+) انصرفوا$/g, '$1 of them left'],
+    [/^بصمات (.+)$/g, 'Punches: $1'],
     [/^المكتب الرئيسي - مسقط$/g, 'Head office - Muscat'],
     [/^المنجرة - بركاء$/g, 'Joinery workshop - Barka'],
     [/^ورشة الزجاج والألمنيوم - الرسيل$/g, 'Glass & aluminium workshop - Rusayl'],

@@ -374,6 +374,7 @@ function views() {
   if (h === 'approvals') return vApprovals();
   if (h === 'hr') return vHR();
   if (h === 'att') return vAtt();
+  if (h !== 'punch' && ui.punch) ui.punch.auto = false;
   if (h === 'punch') return vPunch();
   if (h === 'mobile') return vMobile();
   if (h === 'hr-renew') return vRenew();
@@ -1169,7 +1170,7 @@ function vEmp(id) {
     '<div class="card"><h2>العمل</h2><dl class="dl">' + dd('الرقم الوظيفي', '<bdi dir="ltr">' + esc(e.no) + '</bdi>') + dd('الوظيفة', esc(e.job)) + dd('القسم', esc(e.dept)) + dd('مكان العمل', EMP_CAT[e.cat]) + dd('موقع العمل', esc(siteName(SITE(e.site)))) +
     dd('المسؤول المباشر', mgr ? '<a href="#emp-' + mgr.id + '">' + esc(mgr.name) + '</a>' : '') + dd('تاريخ الالتحاق', e.join ? fd(e.join) + ' <span class="muted small">(' + svc(e) + ')</span>' : '') + dd('نوع العقد', EMP_CT[e.ct]) + (empLeft(e) ? dd('تاريخ ترك العمل', e.leave ? fd(e.leave) : '') : '') + '</dl></div></div>';
   const fc = (S.faces || {})[e.id];
-  h += '<div class="card"><div class="ch"><h2>بصمة الوجه للحضور</h2>' + (hrEdit() && !empLeft(e) ? '<button class="btn sm' + (fc ? '' : ' pri') + '" data-act="faceEnroll" data-v="' + e.id + '">' + ico('face') + (fc ? ' إعادة التسجيل' : ' تسجيل بصمة الوجه') + '</button>' : '') + '</div>' +
+  h += '<div class="card"><div class="ch"><h2>بصمة الوجه للحضور</h2>' + (me.role === 'admin' && fc ? '<button class="btn sm bad" data-act="faceDel" data-v="' + e.id + '">حذف البصمة</button>' : '') + (hrEdit() && !empLeft(e) ? '<button class="btn sm' + (fc ? '' : ' pri') + '" data-act="faceEnroll" data-v="' + e.id + '">' + ico('face') + (fc ? ' إعادة التسجيل' : ' تسجيل بصمة الوجه') + '</button>' : '') + '</div>' +
     (fc ? '<p style="margin:0"><span class="pill p-ok">مسجلة</span> <span class="small muted">موافقة الموظف بتاريخ ' + fd(fc.consent_on) + ' · آخر تحديث ' + fd(String(fc.updated_at).slice(0, 10)) + '</span> ' + fileLink(fc.consent_path, 'الموافقة الموقّعة') + '</p>'
       : '<p class="muted small" style="margin:0">غير مسجلة. سجّلها عشان يقدر الموظف يبصم بوجهه في جهاز الموقع. تحتاج موافقة الموظف الكتابية.</p>') + '</div>';
   h += '<div class="card"><div class="ch"><h2>المستندات والتجديدات</h2></div>' + (docs.length ? '<div class="tbl"><table><thead><tr><th>المستند</th><th>الرقم</th><th>الإصدار</th><th>الانتهاء</th><th>الحالة</th><th></th></tr></thead><tbody>' +
@@ -1271,7 +1272,25 @@ async function faceApi() {
   await Promise.all([f.nets.tinyFaceDetector.loadFromUri(m), f.nets.faceLandmark68Net.loadFromUri(m), f.nets.faceRecognitionNet.loadFromUri(m)]);
   FA = f; return f;
 }
-const faceOpts = () => new FA.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
+const faceOpts = () => new FA.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 });
+// Check mode: 'fast' (default) records as soon as a single face looks at the camera for a moment;
+// 'turn' (optional, kiosk setting) also asks the person to turn their head both ways first.
+const liveMode = () => localStorage.getItem('att-live') === 'turn' ? 'turn' : 'fast';
+// One step of the check for a detected face. st keeps state between frames. Returns [ready, message, cls].
+function liveStep(st, f, v) {
+  const w = f.detection.box.width / v.videoWidth, y = faceYaw(f.landmarks);
+  if (w < .15) { st.n = 0; return [false, 'قرّب أكثر من الكاميرا']; }
+  if (liveMode() === 'turn') {
+    if (y < .36) st.l = true; if (y > .64) st.r = true;
+    if (!(st.l && st.r)) return [false, st.l || st.r ? 'زين، الحين للجهة الثانية' : 'حرّك راسك يمين ويسار بهدوء', 'go'];
+  }
+  if (Math.abs(y - .5) > .14) { st.n = 0; return [false, 'طالع الكاميرا مباشرة', 'go']; }
+  st.n = (st.n || 0) + 1;
+  return st.n >= 2 ? [true, 'لحظة…', 'go'] : [false, 'خلك ثابت…', 'go'];
+}
+// Warm the face models up (first run compiles them), so the first real check is quick.
+let faceWarm = null;
+const faceReady = () => faceWarm || (faceWarm = faceApi().then(async f => { try { const c = document.createElement('canvas'); c.width = c.height = 64; await f.detectAllFaces(c, faceOpts()); } catch (x) { } return f; }).catch(e => { faceWarm = null; throw e; }));
 const faceRead = async (v, desc) => { const t = FA.detectAllFaces(v, faceOpts()).withFaceLandmarks(); return desc ? await t.withFaceDescriptors() : await t; };
 // Head turn: where the nose tip sits between the outer eye corners (about 0.5 when facing the camera).
 const faceYaw = lm => { const p = lm.positions, l = p[36], r = p[45], n = p[30]; return (n.x - l.x) / ((r.x - l.x) || 1); };
@@ -1319,19 +1338,16 @@ async function enrollRun() {
 
 // Waits for one live face: the person turns the head both ways, then looks at the camera. Returns its signature and a snapshot.
 async function liveCapture(v, msg, alive, ms) {
-  let l = false, r = false; const t0 = Date.now();
+  const st = {}, t0 = Date.now();
   while (alive() && Date.now() - t0 < (ms || 20000)) {
     const f = await faceRead(v, false).catch(() => []);
-    if (!f.length) msg('خل وجهك داخل الدائرة');
-    else if (f.length > 1) msg('شخص واحد بس قدام الكاميرا', 'warn');
-    else if (f[0].detection.box.width / v.videoWidth < .18) msg('قرّب أكثر من الكاميرا');
+    if (!f.length) { st.n = 0; msg('خل وجهك داخل الدائرة'); }
+    else if (f.length > 1) { st.n = 0; msg('شخص واحد بس قدام الكاميرا', 'warn'); }
     else {
-      const y = faceYaw(f[0].landmarks); if (y < .36) l = true; if (y > .64) r = true;
-      if (!(l && r)) msg(l || r ? 'زين، الحين للجهة الثانية' : 'حرّك راسك يمين ويسار بهدوء', 'go');
-      else if (Math.abs(y - .5) > .1) msg('الحين طالع الكاميرا مباشرة', 'go');
-      else { const full = await faceRead(v, true); if (full.length === 1) return { desc: descArr(full[0].descriptor), img: snap(v, 320).toDataURL('image/jpeg', .6) }; }
+      const [ok, t] = liveStep(st, f[0], v); msg(t);
+      if (ok) { const full = await faceRead(v, true); if (full.length === 1) return { desc: descArr(full[0].descriptor) }; st.n = 0; }
     }
-    await new Promise(z => setTimeout(z, 120));
+    await new Promise(z => setTimeout(z, 40));
   }
   return null;
 }
@@ -1344,6 +1360,8 @@ function vPunch() {
   if (!m.me) return h + '<div class="loading">جاري التحميل...</div>';
   if (m.me.none || !m.me.emp) return h + '<div class="card"><p>حسابك مو مربوط بملف موظف. الموارد البشرية تربطه من ملفك (حساب البرنامج).</p></div>';
   if (!m.me.face) return h + '<div class="card"><p>بصمة وجهك مو مسجلة. الموارد البشرية تسجلها من ملفك بعد موافقتك.</p></div>';
+  // Opening the page starts the camera at once (models are warmed up in the background).
+  if (!m.auto && !m.busy) { m.auto = true; setTimeout(() => punchGo(), 30); } else faceReady().catch(() => {});
   const today = m.me.today || [], last = today[today.length - 1], next = last && last.kind === 'in' ? 'out' : 'in';
   h += '<div class="card punch"><div class="fcam round" id="pc-wrap"' + (m.busy ? '' : ' hidden') + '><video id="pc-v" playsinline muted></video></div><p class="k-msg2" id="pc-msg">' + (m.msg ? esc(m.msg) : '') + '</p>' +
     (m.busy ? '<button class="btn" data-act="punchStop">إلغاء</button>' : '<button class="btn pri big" data-act="punchGo">' + ico('face') + (next === 'in' ? ' تسجيل الحضور' : ' تسجيل الانصراف') + '</button>') + '</div>';
@@ -1355,17 +1373,22 @@ async function punchGo() {
   const v = document.getElementById('pc-v'), msg = t => { m.msg = t; const el = document.getElementById('pc-msg'); if (el) el.textContent = t; };
   const gps = new Promise(ok => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => ok(p.coords), () => ok(null), { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 }) : ok(null));
   try {
-    await faceApi(); await camStart(v);
+    await Promise.all([faceReady(), camStart(v)]);
     const cap = await liveCapture(v, msg, () => m.busy && !!document.getElementById('pc-v'));
-    camStop(); if (!m.busy) return;
-    if (!cap) { m.busy = false; m.msg = 'ما قدرنا نقرأ وجهك. جرّب مكان فيه إضاءة أحسن.'; render(); return; }
+    if (!m.busy) { camStop(); return; }
+    if (!cap) { camStop(); m.busy = false; m.msg = 'ما قدرنا نقرأ وجهك. جرّب مكان فيه إضاءة أحسن.'; render(); return; }
     msg('جاري تحديد موقعك…'); const g = await gps;
     if (!g) { m.busy = false; m.msg = 'لازم تفعّل الموقع (GPS) وتسمح للمتصفح يستخدمه.'; render(); return; }
     msg('جاري التسجيل…');
-    const b = await (await fetch(cap.img)).blob(), path = 'hr/att/' + iso(new Date()) + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
-    const u = await sb.storage.from('attachments').upload(path, b, { contentType: 'image/jpeg' }); if (u.error) throw u.error;
-    const { data: r, error } = await sb.rpc('att_self_punch', { p_desc: cap.desc, p_lat: g.latitude, p_lng: g.longitude, p_accuracy: g.accuracy, p_photo: path, p_device: (navigator.userAgent || '').slice(0, 80) });
-    if (error) throw error;
+    // No photo is kept (Mohamed 2026-12-24): only the face match, time and place.
+    let r, cap2 = cap;
+    for (let i = 0; i < 3; i++) {
+      const q = await sb.rpc('att_self_punch', { p_desc: cap2.desc, p_lat: g.latitude, p_lng: g.longitude, p_accuracy: g.accuracy, p_photo: null, p_device: (navigator.userAgent || '').slice(0, 80) });
+      if (q.error) throw q.error; r = q.data;
+      if (r.ok || i === 2 || !ui.cam) break;
+      msg('لحظة، نعيد القراءة…'); cap2 = await liveCapture(v, msg, () => m.busy && !!document.getElementById('pc-v'), 4000); if (!cap2) break;
+    }
+    camStop();
     m.busy = false;
     m.msg = !r.ok ? 'الوجه ما يطابق بصمتك المسجلة. حاول مرة ثانية.' : r.dup ? 'مسجل قبل شوي.' : (r.kind === 'in' ? 'تم تسجيل الحضور ' : 'تم تسجيل الانصراف ') + hm(r.at) + (r.outside ? '. أنت خارج موقع المشروع، انسجلت مع ملاحظة.' : '.');
     toast(m.msg, !r.ok); m.me = null; render();
@@ -1446,31 +1469,26 @@ async function kioskStart() {
   if (navigator.geolocation) k.geo = navigator.geolocation.watchPosition(p => { k.gps = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }; set('k-gps', 'الموقع محدد (±' + Math.round(p.coords.accuracy) + ' م)'); }, () => set('k-gps', 'الموقع غير متاح: فعّل الـ GPS'), { enableHighAccuracy: true, maximumAge: 60000 });
   try { if (navigator.wakeLock) k.lock = await navigator.wakeLock.request('screen'); } catch (x) { }
   k.sync = setInterval(kioskSync, 20000); kioskSync();
-  try { set('k-msg', 'جاري تحميل برنامج الوجه…'); await faceApi(); await camStart(v); } catch (x) { set('k-msg', camErr(x)); k.on = false; return; }
+  try { set('k-msg', 'جاري تحميل برنامج الوجه…'); await Promise.all([faceReady(), camStart(v)]); } catch (x) { set('k-msg', camErr(x)); k.on = false; return; }
   set('k-msg', 'قف قدام الكاميرا');
   while (k.on && document.getElementById('k-v')) {
     try { await kioskStep(v); } catch (x) { console.warn(x); }
-    await new Promise(z => setTimeout(z, 120));
+    await new Promise(z => setTimeout(z, 40));
   }
 }
 async function kioskStep(v) {
   const k = ui.kiosk, msg = (t, c) => { const m = document.getElementById('k-msg'), r = document.getElementById('k-ring'); if (m) m.textContent = t; if (r) r.className = 'k-ring ' + (c || ''); };
   if (k.ph === 'busy' || k.ph === 'res' || document.querySelector('#layer .ov')) return;
   const r = await faceRead(v, false);
-  if (!r.length) { if (k.ph !== 'idle') { k.ph = 'idle'; } msg('قف قدام الكاميرا'); return; }
+  if (!r.length) { if (k.ph !== 'idle') { k.ph = 'idle'; } k.tries = 0; msg('قف قدام الكاميرا'); return; }
   if (r.length > 1) { k.ph = 'idle'; msg('شخص واحد بس قدام الكاميرا', 'warn'); return; }
-  const f = r[0], w = f.detection.box.width / v.videoWidth, y = faceYaw(f.landmarks);
-  if (w < .18) { msg('قرّب أكثر من الكاميرا'); return; }
-  if (k.ph === 'idle') { k.ph = 'turn'; k.l = k.r = false; k.t0 = Date.now(); }
-  if (y < .36) k.l = true; if (y > .64) k.r = true;
-  if (Date.now() - k.t0 > 10000) { k.ph = 'idle'; msg('حاول مرة ثانية: حرّك راسك يمين ويسار', 'warn'); return; }
-  if (!(k.l && k.r)) { msg(k.l || k.r ? 'زين، الحين للجهة الثانية' : 'حرّك راسك يمين ويسار بهدوء', 'go'); return; }
-  if (Math.abs(y - .5) > .1) { msg('الحين طالع الكاميرا مباشرة', 'go'); return; }
+  if (k.ph === 'idle') { k.ph = 'turn'; k.st = {}; k.t0 = Date.now(); }
+  if (Date.now() - k.t0 > 12000) { k.ph = 'idle'; msg('حاول مرة ثانية', 'warn'); return; }
+  const [ok, t, cl] = liveStep(k.st, r[0], v); if (!ok) { msg(t, cl); return; }
   k.ph = 'busy'; msg('لحظة…', 'go');
   const full = await faceRead(v, true);
   if (full.length !== 1) { k.ph = 'idle'; return; }
-  const c = snap(v, 320), img = c.toDataURL('image/jpeg', .6);
-  await kioskPunch({ desc: descArr(full[0].descriptor), img, at: new Date().toISOString(), site: k.site.id, lat: k.gps && k.gps.lat, lng: k.gps && k.gps.lng, acc: k.gps && k.gps.acc });
+  await kioskPunch({ desc: descArr(full[0].descriptor), at: new Date().toISOString(), site: k.site.id, lat: k.gps && k.gps.lat, lng: k.gps && k.gps.lng, acc: k.gps && k.gps.acc });
 }
 async function punchSend(p, queued) {
   let photo = null;
@@ -1483,6 +1501,8 @@ async function kioskPunch(p) {
   try { res = navigator.onLine ? await punchSend(p, false) : null; if (!res) throw new Error('offline'); }
   catch (e) { if (!netErr(e) && e.message !== 'offline') { kioskShow('bad', 'صار خطأ', errMsg(e)); return; } kqSet(kq().concat([p])); kioskShow('ok', 'انحفظت البصمة', 'ما في إنترنت الحين. بتنرسل تلقائياً لما يرجع.'); return; }
   const nm = res.name_ar && (document.documentElement.lang || 'en') === 'ar' ? res.name_ar : res.name;
+  if (!res.ok && (k.tries || 0) < 2) { k.tries = (k.tries || 0) + 1; k.ph = 'turn'; k.st = { n: 0, l: true, r: true }; return; }
+  k.tries = 0;
   if (!res.ok) kioskShow('bad', 'ما تعرفت عليك', 'تأكد إن بصمة وجهك مسجلة عند الموارد البشرية، وحاول مرة ثانية.');
   else if (res.dup) kioskShow('ok', nm, (res.kind === 'in' ? 'حضورك' : 'انصرافك') + ' مسجل قبل شوي ' + hm(res.at));
   else kioskShow(res.outside ? 'warn' : 'ok', (res.kind === 'in' ? 'صباح الخير، ' : 'مع السلامة، ') + nm, (res.kind === 'in' ? 'تم تسجيل الحضور ' : 'تم تسجيل الانصراف ') + hm(res.at) + (res.outside ? ' · أنت خارج موقع المشروع، انسجلت مع ملاحظة' : ''));
@@ -1492,7 +1512,7 @@ function kioskShow(cls, t, sub) {
   const k = ui.kiosk, el = document.getElementById('k-res');
   if (el) { el.className = 'k-res ' + cls; el.innerHTML = '<b>' + esc(t) + '</b><span>' + esc(sub) + '</span>'; el.hidden = false; }
   try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(); o.frequency.value = cls === 'bad' ? 220 : 880; o.connect(a.destination); o.start(); o.stop(a.currentTime + .15); } catch (x) { }
-  k.ph = 'res'; setTimeout(() => { if (el) el.hidden = true; k.ph = 'idle'; }, 3500);
+  k.ph = 'res'; setTimeout(() => { if (el) el.hidden = true; k.ph = 'idle'; }, 2500);
 }
 async function kioskSync() {
   if (!navigator.onLine || ui.kSyncing) return; const q = kq(); if (!q.length) return;
@@ -1512,30 +1532,46 @@ function vAtt() {
   const inP = r => !f.pid || r.project_id === f.pid || r.site_id === f.pid;
   let h = '<div class="head"><div class="t"><h1>الحضور</h1><span class="muted">بصمة الوجه من أجهزة المواقع. بصمات الوجه المسجلة: ' + Object.keys(faces).length + ' من ' + work.length + ' موظف</span></div><div class="actions">' +
     (hrEdit() ? '<button class="btn" data-act="attSites">' + ico('proj') + ' مواقع الحضور</button><button class="btn" data-act="attManual">+ تسجيل يدوي</button>' : '') + (can('att.kiosk') ? '<a class="btn pri" href="#kiosk">' + ico('face') + ' شاشة البصمة</a>' : '') + '</div></div>';
-  h += '<div class="card"><div class="fr filters"><label class="fld"><span>العرض</span><select id="at-mode"><option value="day"' + (f.mode === 'day' ? ' selected' : '') + '>يومي</option><option value="month"' + (f.mode === 'month' ? ' selected' : '') + '>شهري</option></select></label>' +
-    (f.mode === 'day' ? '<label class="fld"><span>التاريخ</span><input id="at-date" type="date" value="' + f.date + '"></label>' : '<label class="fld"><span>الشهر</span><input id="at-month" type="month" value="' + f.month + '"></label>') +
-    '<label class="fld"><span>المكان</span><select id="at-p"><option value="">كل الأماكن</option><optgroup label="مواقع الشركة">' + (S.sites || []).map(w => '<option value="' + w.id + '"' + (w.id === f.pid ? ' selected' : '') + '>' + esc(siteName(w)) + '</option>').join('') + '</optgroup><optgroup label="المشاريع">' + projOptions(f.pid) + '</optgroup></select></label></div></div>';
+  const dayLbl = new Date(f.date + 'T12:00:00').toLocaleDateString(window.LANG === 'en' ? 'en-GB' : 'ar-OM', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  h += '<div class="att-tb"><div class="seg" role="group" aria-label="العرض">' + [['day', 'يومي'], ['month', 'شهري']].map(([k, l]) => '<button data-act="attMode" data-v="' + k + '" class="' + (f.mode === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
+    (f.mode === 'day' ? '<div class="att-dnav"><button class="btn sm ic" data-act="attStep" data-v="-1" aria-label="اليوم السابق">‹</button><label class="att-date"><b>' + esc(dayLbl) + '</b><input id="at-date" type="date" value="' + f.date + '"></label><button class="btn sm ic" data-act="attStep" data-v="1" aria-label="اليوم التالي">›</button>' + (f.date !== iso(new Date()) ? '<button class="btn sm" data-act="attStep" data-v="0">اليوم</button>' : '') + '</div>'
+      : '<label class="att-date"><input id="at-month" type="month" value="' + f.month + '"></label>') +
+    '<select id="at-p" class="att-p" aria-label="المكان"><option value="">كل الأماكن</option><optgroup label="مواقع الشركة">' + (S.sites || []).map(w => '<option value="' + w.id + '"' + (w.id === f.pid ? ' selected' : '') + '>' + esc(siteName(w)) + '</option>').join('') + '</optgroup><optgroup label="المشاريع">' + projOptions(f.pid) + '</optgroup></select></div>';
   if (ui.attKey !== key) return h + '<div class="loading">جاري التحميل...</div>';
   const by = {}; rows.filter(inP).forEach(r => (by[r.employee_id] = by[r.employee_id] || []).push(r));
-  const hours = list => { let s = 0, open = null; list.forEach(r => { if (r.kind === 'in') open = r.at; else if (open) { s += (new Date(r.at) - new Date(open)) / 36e5; open = null; } }); return s; };
+  // The day counts only the first and the last punch (Mohamed 2026-12-24).
+  const hours = list => list.length < 2 ? 0 : (new Date(list[list.length - 1].at) - new Date(list[0].at)) / 36e5;
   const flags = list => [list.some(r => r.outside) && '<span class="pill p-bad">خارج الموقع</span>', list.some(r => r.offline) && '<span class="pill p-idle">بدون نت</span>', list.some(r => r.source === 'manual') && '<span class="pill p-acc">يدوي</span>'].filter(Boolean).join(' ');
-  const who = e => '<a href="#emp-' + e.id + '"><b>' + esc(e.name) + '</b></a><div class="small muted"><bdi dir="ltr">' + esc(e.no) + '</bdi>' + (e.job ? ' · ' + esc(e.job) : '') + '</div>';
+  const who = e => '<a class="att-who" href="#emp-' + e.id + '">' + avatar(e.name, true) + '<div><b>' + esc(titleCase(e.name)) + '</b><span><bdi dir="ltr">' + esc(e.no) + '</bdi>' + (e.job ? ' · ' + esc(e.job) : '') + '</span></div></a>';
+  const tchip = (t, c) => t ? '<span class="tchip ' + c + '"><i></i>' + hm(t) + '</span>' : '<span class="muted">—</span>';
+  const hbar = hs => hs ? '<div class="hbar"><b>' + hs.toFixed(1) + '</b><span>ساعات</span><i><em style="width:' + Math.min(100, hs / 9 * 100).toFixed(0) + '%"></em></i></div>' : '<span class="muted">—</span>';
   if (f.mode === 'day') {
     const present = work.filter(e => by[e.id]), absent = work.filter(e => !by[e.id] && (!f.pid || e.site === f.pid));
-    h += '<div class="kpis k4">' + kpiC('check', 'g', 'حاضرين', present.length, '') + kpiC('alert', 'r', 'ما بصموا', f.pid && !SITE(f.pid) ? '—' : absent.length, '') + kpiC('proj', 'y', 'خارج الموقع', present.filter(e => by[e.id].some(r => r.outside)).length, '') + kpiC('face', 'b', 'بصمات مسجلة', Object.keys(faces).length, 'من ' + work.length) + '</div>';
-    h += '<div class="card"><div class="tbl"><table class="dt" data-name="attendance-' + f.date + '"><thead><tr><th>الموظف</th><th>المكان</th><th>وقت الحضور</th><th>وقت الانصراف</th><th>الساعات</th><th>ملاحظات</th><th>الصور</th></tr></thead><tbody>' +
-      present.map(e => { const l = by[e.id].sort((a, b) => a.at < b.at ? -1 : 1), fi = l.find(r => r.kind === 'in'), lo = [...l].reverse().find(r => r.kind === 'out'), hs = hours(l);
-        return '<tr><td>' + who(e) + '</td><td class="small">' + esc(placeName(l[0].project_id, l[0].site_id) || '—') + '</td><td dir="ltr">' + (fi ? hm(fi.at) : '—') + '</td><td dir="ltr">' + (lo ? hm(lo.at) : '<span class="muted">لسا ما انصرف</span>') + '</td><td>' + (hs ? hs.toFixed(1) : '—') + '</td><td>' + flags(l) + '</td><td>' +
-          l.filter(r => r.photo_path).map(r => '<button class="linkbtn small" data-act="file" data-v="' + esc(r.photo_path) + '">' + (r.kind === 'in' ? 'دخول ' : 'خروج ') + hm(r.at) + '</button>').join(' ') + '</td></tr>'; }).join('') +
-      absent.map(e => '<tr class="muted"><td>' + who(e) + '</td><td>—</td><td colspan="3"><span class="pill p-bad">ما بصم</span>' + (e.status === 'leave' ? ' <span class="pill p-idle">إجازة</span>' : '') + (faces[e.id] ? '' : ' <span class="small">(بصمة الوجه غير مسجلة)</span>') + '</td><td></td><td></td></tr>').join('') +
+    const left = present.filter(e => by[e.id].length > 1).length;
+    h += '<div class="kpis k4">' + kpiC('users', 'g', 'حاضرين', present.length, left ? 'منهم ' + left + ' انصرفوا' : '') + kpiC('alert', 'r', 'ما بصموا', f.pid && !SITE(f.pid) ? '—' : absent.length, '') + kpiC('proj', 'y', 'خارج الموقع', present.filter(e => by[e.id].some(r => r.outside)).length, '') + kpiC('face', 'b', 'بصمات الوجه المسجلة', Object.keys(faces).length, 'من ' + work.length) + '</div>';
+    h += '<div class="card att-card"><div class="tbl"><table class="dt att" data-name="attendance-' + f.date + '"><thead><tr><th>الموظف</th><th>الحالة</th><th>دخول</th><th>خروج</th><th>ساعات العمل</th><th>المكان</th><th></th></tr></thead><tbody>' +
+      present.map(e => { const l = by[e.id].sort((a, b) => a.at < b.at ? -1 : 1), fi = l[0], lo = l.length > 1 ? l[l.length - 1] : null, hs = hours(l);
+        const st = lo ? '<span class="pill p-idle">انصرف</span>' : '<span class="pill p-ok">حاضر</span>';
+        return '<tr><td>' + who(e) + '</td><td>' + st + '</td><td>' + tchip(fi.at, 'in') + '</td><td>' + (lo ? tchip(lo.at, 'out') : '<span class="muted small">لسا ما انصرف</span>') + '</td><td>' + hbar(hs) + '</td>' +
+          '<td class="small">' + esc(placeName(l[0].project_id, l[0].site_id) || '—') + (flags(l) ? '<div>' + flags(l) + '</div>' : '') + '</td><td class="c"><button class="btn sm" data-act="attDay" data-v="' + e.id + '">البصمات <span class="cnt">' + l.length + '</span></button></td></tr>'; }).join('') +
+      absent.map(e => '<tr class="att-abs"><td>' + who(e) + '</td><td>' + (e.status === 'leave' ? '<span class="pill p-idle">إجازة</span>' : '<span class="pill p-bad">ما بصم</span>') + '</td><td><span class="muted">—</span></td><td><span class="muted">—</span></td><td><span class="muted">—</span></td><td class="small muted">' + (faces[e.id] ? esc(siteName(SITE(e.site)) || '—') : 'بصمة الوجه غير مسجلة') + '</td><td></td></tr>').join('') +
       '</tbody></table></div></div>';
   } else {
-    h += '<div class="card"><div class="tbl"><table class="dt" data-name="attendance-' + f.month + '"><thead><tr><th>الموظف</th><th>أيام الحضور</th><th>مجموع الساعات</th><th>متوسط الساعات باليوم</th><th>ملاحظات</th></tr></thead><tbody>' +
+    const dim = new Date(+f.month.slice(0, 4), +f.month.slice(5, 7), 0).getDate();
+    h += '<div class="card att-card"><div class="tbl"><table class="dt att" data-name="attendance-' + f.month + '"><thead><tr><th>الموظف</th><th>أيام الحضور</th><th>مجموع الساعات</th><th>متوسط اليوم</th><th>ملاحظات</th></tr></thead><tbody>' +
       work.map(e => { const l = (by[e.id] || []).sort((a, b) => a.at < b.at ? -1 : 1), days = {}; l.forEach(r => { const d = iso(new Date(r.at)); (days[d] = days[d] || []).push(r); });
         const n = Object.keys(days).length, hs = Object.values(days).reduce((s, x) => s + hours(x), 0);
-        return '<tr><td>' + who(e) + '</td><td>' + n + '</td><td>' + hs.toFixed(1) + '</td><td>' + (n ? (hs / n).toFixed(1) : '—') + '</td><td>' + flags(l) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+        return '<tr><td>' + who(e) + '</td><td><div class="hbar"><b>' + n + '</b><span>من ' + dim + '</span><i><em style="width:' + (n / dim * 100).toFixed(0) + '%"></em></i></div></td><td><b>' + hs.toFixed(1) + '</b> <span class="small muted">ساعة</span></td><td>' + (n ? hbar(hs / n) : '<span class="muted">—</span>') + '</td><td>' + (flags(l) || '<span class="muted">—</span>') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
   }
   return h;
+}
+// All punches of one employee on the shown day. First = check-in, last = check-out, the ones between don't count.
+function attDay(empId) {
+  const e = EMP(empId), d = (ui.attF || {}).date, l = (ui.attRows || []).filter(r => r.employee_id === empId && (!d || iso(new Date(r.at)) === d)).sort((a, b) => a.at < b.at ? -1 : 1), adm = me.role === 'admin';
+  const src = { kiosk: 'جهاز الموقع', phone: 'الهاتف', manual: 'يدوي' };
+  modal('بصمات ' + e.name, '<p class="small muted">يحتسب أول بصمة حضور وآخر بصمة انصراف، واللي بينهم ما تنحسب.' + (adm ? '' : ' الحذف لمدير النظام بس.') + '</p><table><thead><tr><th>الوقت</th><th>النوع</th><th>المكان</th><th>المصدر</th>' + (adm ? '<th></th>' : '') + '</tr></thead><tbody>' +
+    l.map((r, i) => '<tr><td dir="ltr">' + hm(r.at) + '</td><td>' + (i === 0 ? '<span class="pill p-ok">حضور</span>' : i === l.length - 1 ? '<span class="pill p-acc">انصراف</span>' : '<span class="pill p-idle">ما تنحسب</span>') + (r.outside ? ' <span class="pill p-bad">خارج الموقع</span>' : '') + '</td><td class="small">' + esc(placeName(r.project_id, r.site_id) || '—') + '</td><td class="small">' + (src[r.source] || r.source || '') + '</td>' +
+      (adm ? '<td><button class="btn sm bad" data-act="attDel" data-v="' + r.id + '">حذف</button></td>' : '') + '</tr>').join('') + '</tbody></table>');
 }
 async function loadAtt(key) {
   const f = ui.attF; let a, b;
@@ -2293,6 +2329,9 @@ const A = {
   delEdoc: async d => { const o = S.edocs.find(x => x.id === d.v); if (!o || !confirm('حذف ' + EDOC[o.kind] + '؟')) return; try { await run(sb.from('employee_docs').delete().eq('id', d.v), 'انحذف المستند'); } catch (e) { return; } refresh(); },
   hrSt: d => { ui.hrF.st = d.v; render(); }, rnD: d => { ui.rnD = /^\d+$/.test(d.v) ? +d.v : d.v; render(); },
   newReq: d => newReqForm(d.p), newPetty: d => newPettyForm(d.p), newVO: d => newVOForm(d.p), projStatus: d => projStatusForm(d.p),
+  faceDel: async d => { if (!confirm('حذف بصمة الوجه لهذا الموظف؟ ما بيقدر يبصم لين تنسجل من جديد.')) return; await run(sb.from('employee_faces').delete().eq('employee_id', d.v), 'انحذفت البصمة'); delete S.faces[d.v]; render(); },
+  attMode: d => { ui.attF.mode = d.v; render(); }, attStep: d => { const f = ui.attF; if (d.v === '0') f.date = iso(new Date()); else { const x = new Date(f.date + 'T12:00:00'); x.setDate(x.getDate() + +d.v); f.date = iso(x); } render(); },
+  attDay: d => attDay(d.v), attDel: async d => { if (!confirm('حذف هذي البصمة؟')) return; await run(sb.from('attendance').delete().eq('id', d.v), 'انحذفت البصمة'); closeModal(); ui.attKey = null; render(); },
   faceEnroll: d => faceEnroll(d.v), faceRetry: () => { if (ui.enr) { ui.enr = { emp: ui.enr.emp, samples: [] }; document.querySelectorAll('#fc-dots i').forEach(x => x.classList.remove('on')); const b = document.getElementById('fc-save'); if (b) b.disabled = true; enrollRun(); } },
   punchGo: () => punchGo(), punchStop: () => { if (ui.punch) { ui.punch.busy = false; ui.punch.msg = ''; } camStop(); render(); },
   attSites: () => attSites(), wsNew: () => { const w = document.getElementById('ws-new'); if (w && !w.innerHTML) w.innerHTML = wsForm({}); }, attManual: () => attManual(),
