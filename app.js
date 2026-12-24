@@ -16,7 +16,7 @@ const OMAN = {
   'الظاهرة': ['عبري', 'ينقل', 'ضنك'],
   'الوسطى': ['هيماء', 'محوت', 'الدقم', 'الجازر']
 };
-const ROLES = { admin: 'مدير النظام', owner: 'صاحب الشركة', gm: 'المدير العام', head: 'رئيس قسم', site: 'مهندس موقع', procurement: 'المشتريات', qs: 'مهندس الكميات (QS)', finance: 'المالية', hr: 'الموارد البشرية', pending: 'بانتظار التفعيل' };
+const ROLES = { admin: 'مدير النظام', owner: 'صاحب الشركة', gm: 'المدير العام', head: 'رئيس قسم', site: 'مهندس موقع', procurement: 'المشتريات', qs: 'مهندس الكميات (QS)', finance: 'المالية', hr: 'الموارد البشرية', device: 'جهاز حضور', pending: 'بانتظار التفعيل' };
 const STAGES = [
   { k: 'dept', l: 'موافقة رئيس القسم', role: 'head', perm: 'mr.head' },
   { k: 'procurement', l: 'التسعير والكوتيشن', role: 'procurement', perm: 'mr.price' },
@@ -1033,7 +1033,7 @@ const PERMS = [
 ];
 // Given to each person from the Users page, not by role.
 const PER_PERSON = k => false;
-const PERM_ROLES = ['owner', 'gm', 'hr', 'head', 'site', 'procurement', 'qs', 'finance'];
+const PERM_ROLES = ['owner', 'gm', 'hr', 'head', 'site', 'procurement', 'qs', 'finance', 'device'];
 function vPerms() {
   if (me.role !== 'admin') return '<div class="empty">الصلاحيات لمدير النظام فقط.</div>';
   const KN = { any: 'يكفي واحد', all: 'لازم الكل يوافقون', step: 'خطوة' };
@@ -1614,6 +1614,7 @@ function vInbox() {
 // "الكل" ticks every department (saved as none = all). Admin, owner and GM always cover every department.
 function deptChecks(id, sel, role) {
   if (role === 'admin') return '<span class="muted small">مسؤول النظام: يشوف كل شي ويسوي كل شي</span>';
+  if (role === 'device') return '<span class="muted small">جهاز الحضور يفتح على شاشة البصمة بس، وما يشوف أي شي ثاني. يقدر يسجل وجوه العمال برمز المسؤول.</span>';
   if (['owner', 'gm', 'procurement', 'qs', 'finance'].includes(role)) return '<span class="muted small">كل الأقسام</span>';
   const all = !sel.length || Object.keys(DEPTS).every(k => sel.includes(k));
   return '<div class="dchk" id="' + id + '"><label><input type="checkbox" value="*"' + (all ? ' checked' : '') + '> <b>الكل</b></label>' + Object.entries(DEPTS).map(([k, l]) => '<label><input type="checkbox" value="' + k + '"' + (all || sel.includes(k) ? ' checked' : '') + '> ' + l + '</label>').join('') + '</div>';

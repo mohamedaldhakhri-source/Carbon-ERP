@@ -2186,5 +2186,7 @@ window.EN = {
   "أي تحديث في النظام يوصلك بدون ما تنزله من جديد.": "Every system update reaches you without downloading again.",
   "تقدر تثبت البرنامج على الكمبيوتر بعد ويفتح من أيقونته.": "You can also install the system on your computer and open it from its icon.",
   "تثبيت على الكمبيوتر": "Install on this computer",
-  "على جهاز الكمبيوتر": "On a computer"
+  "على جهاز الكمبيوتر": "On a computer",
+  "جهاز حضور": "Attendance device",
+  "جهاز الحضور يفتح على شاشة البصمة بس، وما يشوف أي شي ثاني. يقدر يسجل وجوه العمال برمز المسؤول.": "The attendance device opens only the face check-in screen and sees nothing else. It can register workers' faces with the supervisor PIN."
 };
