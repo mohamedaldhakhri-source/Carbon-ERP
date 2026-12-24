@@ -1989,5 +1989,9 @@ window.EN = {
   "اكتب اسم المستند": "Write the document name",
   "الزجاج والألمنيوم": "Glass & aluminium",
   "كل مستند إضافي يحتاج ملف": "Each extra document needs a file",
-  "مستندات إضافية (اختياري، حتى 5)": "Extra documents (optional, up to 5)"
+  "مستندات إضافية (اختياري، حتى 5)": "Extra documents (optional, up to 5)",
+  "مهندس الكميات (QS)": "Quantity surveyor (QS)",
+  "يضيف مستخدمين جدد للبرنامج": "Adds new users to the system",
+  "تنعطى لكل شخص من صفحة المستخدمين": "Given per person from the Users page",
+  "إضافة مدير نظام لمدير النظام فقط": "Only the system admin can add a system admin"
 };

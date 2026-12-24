@@ -1017,8 +1017,12 @@ const PERMS = [
   ['الموارد البشرية', [
     ['hr.view', 'يشوف ملفات الموظفين ومستنداتهم'],
     ['hr.edit', 'يضيف ويعدل الموظفين ومستنداتهم وتجديداتها'],
-    ['hr.salary', 'يشوف ويعدل رواتب الموظفين']]]
+    ['hr.salary', 'يشوف ويعدل رواتب الموظفين']]],
+  ['الإدارة', [
+    ['users.add', 'يضيف مستخدمين جدد للبرنامج']]]
 ];
+// Given to each person from the Users page, not by role.
+const PER_PERSON = k => k.startsWith('hr.') || k === 'users.add';
 const PERM_ROLES = ['owner', 'gm', 'head', 'site', 'procurement', 'qs', 'finance'];
 function vPerms() {
   if (me.role !== 'admin') return '<div class="empty">الصلاحيات لمدير النظام فقط.</div>';
@@ -1028,8 +1032,8 @@ function vPerms() {
   PERMS.forEach(([g, list]) => {
     h += '<h2 style="margin:18px 0 8px">' + g + '</h2><div class="tbl"><table class="perm"><thead><tr><th>الصلاحية</th>' + PERM_ROLES.map(r => '<th class="c">' + ROLES[r] + '</th>').join('') + '<th class="c">' + ROLES.admin + '</th></tr></thead><tbody>' +
       list.map(([k, l, kind]) => { const n = (S.perms[k] || []).length;
-        return '<tr><td><b>' + l + '</b>' + (kind ? ' <span class="tag">' + KN[kind] + '</span>' : '') + (k.startsWith('hr.') ? '<div class="small muted">تنعطى لكل شخص: المستخدمين ← الصلاحيات</div>' : '') + (!n ? '<div class="small" style="color:var(--warn)">' + (kind === 'step' ? 'الخطوة موقفة، الطلب يتعداها' : 'ما فيه أحد غير مدير النظام') + '</div>' : '') + '</td>' +
-          PERM_ROLES.map(r => '<td class="c"><input type="checkbox"' + (k.startsWith('hr.') ? ' disabled title="صلاحيات HR تنعطى لكل شخص من صفحة المستخدمين"' : '') + ' data-perm="' + k + '" data-role="' + r + '"' + ((S.perms[k] || []).includes(r) ? ' checked' : '') + ' aria-label="' + esc(l + ' - ' + ROLES[r]) + '"></td>').join('') +
+        return '<tr><td><b>' + l + '</b>' + (kind ? ' <span class="tag">' + KN[kind] + '</span>' : '') + (PER_PERSON(k) ? '<div class="small muted">تنعطى لكل شخص: المستخدمين ← الصلاحيات</div>' : '') + (!n ? '<div class="small" style="color:var(--warn)">' + (kind === 'step' ? 'الخطوة موقفة، الطلب يتعداها' : 'ما فيه أحد غير مدير النظام') + '</div>' : '') + '</td>' +
+          PERM_ROLES.map(r => '<td class="c"><input type="checkbox"' + (PER_PERSON(k) ? ' disabled title="تنعطى لكل شخص من صفحة المستخدمين"' : '') + ' data-perm="' + k + '" data-role="' + r + '"' + ((S.perms[k] || []).includes(r) ? ' checked' : '') + ' aria-label="' + esc(l + ' - ' + ROLES[r]) + '"></td>').join('') +
           '<td class="c"><input type="checkbox" checked disabled aria-label="مدير النظام"></td></tr>'; }).join('') + '</tbody></table></div>';
   });
   return h + '</div>';
@@ -1366,16 +1370,19 @@ function vLog() {
   return h;
 }
 function vUsers() {
-  if (me.role !== 'admin') return '<div class="empty">صفحة المستخدمين لمدير النظام فقط.</div>';
   const sysAdmin = me.role === 'admin';
-  const roleOpts = sel => Object.entries(ROLES).filter(([k]) => k !== 'pending' || sel === 'pending').map(([k, l]) => '<option value="' + k + '"' + (sel === k ? ' selected' : '') + '>' + (k === 'pending' ? 'موقوف' : l) + '</option>').join('');
+  if (!sysAdmin && !can('users.add')) return '<div class="empty">صفحة المستخدمين لمدير النظام فقط.</div>';
+  // Someone with "add users" (not the system admin) can add people but cannot make a system admin or change existing accounts.
+  const roleOpts = sel => Object.entries(ROLES).filter(([k]) => (k !== 'pending' || sel === 'pending') && (sysAdmin || k !== 'admin')).map(([k, l]) => '<option value="' + k + '"' + (sel === k ? ' selected' : '') + '>' + (k === 'pending' ? 'موقوف' : l) + '</option>').join('');
   // Several departments per person: ticked boxes; none ticked = all departments.
   let h = '<div class="head"><div class="t"><h1>المستخدمين</h1><span class="muted">' + S.profiles.length + ' مستخدم</span></div></div>';
-  if (sysAdmin) h += '<div class="card"><h2>إضافة موظف</h2><form class="f" data-form="newUser"><div class="fr"><label class="fld"><span>الاسم الكامل</span><input id="nu-name" required></label><label class="fld"><span>اسم المستخدم (للدخول)</span><input id="nu-user" required pattern="[A-Za-z0-9._\-]{3,30}" title="3 إلى 30 حرف إنجليزي أو رقم بدون مسافات" dir="ltr" autocapitalize="none" spellcheck="false" autocomplete="off"></label></div>' +
+  h += '<div class="card"><h2>إضافة موظف</h2><form class="f" data-form="newUser"><div class="fr"><label class="fld"><span>الاسم الكامل</span><input id="nu-name" required></label><label class="fld"><span>اسم المستخدم (للدخول)</span><input id="nu-user" required pattern="[A-Za-z0-9._\-]{3,30}" title="3 إلى 30 حرف إنجليزي أو رقم بدون مسافات" dir="ltr" autocapitalize="none" spellcheck="false" autocomplete="off"></label></div>' +
     '<div class="fr"><label class="fld"><span>البريد الإلكتروني (اختياري)</span><input id="nu-email" type="email" dir="ltr"></label>' +
     '<label class="fld"><span>كلمة المرور</span><input id="nu-pass" type="text" required minlength="6" dir="ltr" autocomplete="off"></label></div><div class="fr"><label class="fld"><span>الدور الوظيفي</span><select id="nu-role" required>' + roleOpts('site') + '</select></label></div>' +
     '<div class="fld"><span>الأقسام اللي يمسكها (تقدر تختار أكثر من قسم)</span>' + '<div id="nu-dwrap">' + deptChecks('nu-dept', [], 'site') + '</div>' + '</div><div class="fr"><div class="fld" style="justify-content:flex-end"><button class="btn pri" type="submit">إضافة الموظف</button></div></div>' +
     '<span class="hint">أعطِ الموظف اسم المستخدم وكلمة المرور، ويقدر يدخل مباشرة. رئيس القسم يعتمد طلبات أقسامه فقط، واتركه بدون أقسام إذا يعتمد كل الأقسام.</span></form></div>';
+  if (!sysAdmin) return h + '<div class="card"><div class="tbl"><table class="dt" data-name="users"><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الدور الوظيفي</th><th>الأقسام</th></tr></thead><tbody>' +
+    S.profiles.filter(u => u.role !== 'admin').map(u => '<tr><td><b>' + esc(u.full_name) + '</b>' + (u.role === 'pending' ? ' <span class="pill p-idle">موقوف</span>' : '') + '</td><td dir="ltr">' + esc(u.username || '') + '</td><td>' + (ROLES[u.role] || '') + '</td><td class="small">' + (myDepts(u).length ? myDepts(u).map(d => DEPTS[d]).join('، ') : 'الكل') + '</td></tr>').join('') + '</tbody></table></div></div>';
   h += '<div class="card"><div class="tbl"><table class="dt" data-name="users"><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>الدور الوظيفي</th><th>الأقسام</th><th></th></tr></thead><tbody>' +
     S.profiles.map(u => '<tr><td><b>' + esc(u.full_name) + '</b>' + (u.role === 'pending' ? ' <span class="pill p-idle">موقوف</span>' : '') + (Object.keys((S.uperm || {})[u.id] || {}).length ? '<div><span class="pill p-acc">صلاحيات خاصة: ' + Object.keys(S.uperm[u.id]).length + '</span></div>' : '') + '</td><td><input id="un-' + u.id + '" class="uname" value="' + esc(u.username || '') + '" dir="ltr" aria-label="اسم المستخدم" autocapitalize="none" spellcheck="false">' + (u.email ? '<div class="small muted" dir="ltr">' + esc(u.email) + '</div>' : '') + '</td><td><select id="ur-' + u.id + '" aria-label="الدور الوظيفي"' + (u.id === me.id ? ' disabled' : '') + '>' + roleOpts(u.role) + '</select></td><td>' + deptChecks('ud-' + u.id, myDepts(u), u.role) + '</td><td><div class="actions"><button class="btn sm" data-act="saveUser" data-v="' + u.id + '">حفظ</button>' +
       (sysAdmin ? '<button class="btn sm" data-act="resetPass" data-v="' + u.id + '">كلمة مرور جديدة</button><a class="btn sm" href="#uperm-' + u.id + '">الصلاحيات</a><button class="btn sm" data-act="resetMfa" data-v="' + u.id + '">إعادة ضبط التحقق</button>' + (u.id !== me.id ? '<button class="btn sm bad" data-act="delUser" data-v="' + u.id + '">حذف</button>' : '') : '') + '</div></td></tr>').join('') + '</tbody></table></div></div>';
@@ -2076,8 +2083,8 @@ document.addEventListener('submit', async e => {
       else if (!data.session) { ui.authMode = 'login'; ui.authErr = ''; render(); toast('أرسلنا رسالة تأكيد لبريدك. أكّده ثم سجّل دخول.'); }
     } else if (kind === 'newUser') {
       const ds = checkedDepts('nu-dept'); if (!ds) { toast('اختر قسم واحد على الأقل أو الكل', true); return; }
-      const res = await callFn({ action: 'create', full_name: v('nu-name'), username: v('nu-user').trim().toLowerCase(), email: v('nu-email').trim(), password: v('nu-pass'), role: v('nu-role'), dept: ds[0] || '' }, 'أُضيف الموظف ويقدر يدخل الحين');
-      if (res) { if (res.id && (ds.length > 1 || !ds.length)) await run(sb.rpc('set_user_depts', { p_user: res.id, p_depts: ds })); f.reset(); refresh(); }
+      const res = await callFn({ action: 'create', full_name: v('nu-name'), username: v('nu-user').trim().toLowerCase(), email: v('nu-email').trim(), password: v('nu-pass'), role: v('nu-role'), dept: ds[0] || '', depts: ds }, 'أُضيف الموظف ويقدر يدخل الحين');
+      if (res) { f.reset(); refresh(); }
     } else if (kind === 'secRename') {
       await run(sb.rpc('rename_section', { p_project: f.dataset.p, p_code: f.dataset.v, p_name: v('sr-n') }), 'تم تعديل اسم القسم'); closeModal(); refresh();
     } else if (kind === 'cinv') {
@@ -2345,7 +2352,7 @@ function render() {
     ['المالية', [canSeeRec() && ['receipts', 'المبالغ المستلمة', 'recv', 'المستلم'], ['petty', 'بيتي كاش', 'cash', 'بيتي كاش'], canFinance() && ['expenses', 'المصروفات', 'exp', 'المصروفات']]],
     ['الموارد البشرية', canHR() ? [['hr', 'الموظفين', 'users', 'الموظفين'], ['hr-renew', 'التجديدات', 'clock', 'التجديدات']] : []],
     ['التحليلات', [canReports() && ['reports', 'التقارير', 'rep', 'التقارير']]],
-    ['الإدارة', me.role === 'admin' ? [['users', 'المستخدمين', 'users', 'المستخدمين'], ['perms', 'الصلاحيات', 'perms', 'الصلاحيات'], ['log', 'سجل النشاط', 'log', 'السجل']] : []]
+    ['الإدارة', me.role === 'admin' ? [['users', 'المستخدمين', 'users', 'المستخدمين'], ['perms', 'الصلاحيات', 'perms', 'الصلاحيات'], ['log', 'سجل النشاط', 'log', 'السجل']] : can('users.add') ? [['users', 'المستخدمين', 'users', 'المستخدمين']] : []]
   ].map(([t, l]) => [t, l.filter(Boolean)]).filter(g => g[1].length);
   const items = G.flatMap(g => g[1]);
   const pendUsers = me.role === 'admin' ? S.profiles.filter(u => u.role === 'pending').length : 0;

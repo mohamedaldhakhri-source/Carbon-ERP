@@ -23,8 +23,8 @@ Deno.serve(async (req) => {
     const { data: who, error: whoErr } = await admin.auth.getUser(token);
     if (whoErr || !who?.user) return json({ error: "سجّل دخول أولاً" }, 401);
     const { data: me } = await admin.from("profiles").select("role").eq("id", who.user.id).single();
-    if (!me || me.role !== "admin") return json({ error: "هذه العملية لمدير النظام فقط" }, 403);
-    // The admin's own session must have passed two-step sign-in (migration 037).
+    if (!me) return json({ error: "هذه العملية لمدير النظام فقط" }, 403);
+    // The caller's own session must have passed two-step sign-in (migration 037).
     const asUser = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
       auth: { persistSession: false }, global: { headers: { Authorization: "Bearer " + token } },
     });
@@ -32,6 +32,14 @@ Deno.serve(async (req) => {
     if (mfaOk !== true) return json({ error: "أكمل التحقق بخطوتين أولاً" }, 403);
 
     const body = await req.json();
+    const isAdmin = me.role === "admin";
+    // Adding people can be given to others with the per-person permission users.add (Mohamed 2026-12-24);
+    // they cannot create a system admin. Every other action stays with the system admin.
+    if (!isAdmin) {
+      const { data: mayAdd } = await asUser.rpc("can", { p_perm: "users.add" });
+      if (body.action !== "create" || mayAdd !== true) return json({ error: "هذه العملية لمدير النظام فقط" }, 403);
+      if (String(body.role || "") === "admin") return json({ error: "إضافة مدير نظام لمدير النظام فقط" }, 403);
+    }
     if (body.action === "create") {
       // Sign-in is by username; the email is optional (Mohamed 2026-12-22).
       const username = String(body.username || "").trim().toLowerCase();
@@ -39,13 +47,14 @@ Deno.serve(async (req) => {
       const password = String(body.password || "");
       const full_name = String(body.full_name || "").trim();
       const role = String(body.role || "");
-      const dept = body.dept ? String(body.dept) : null;
+      const depts: string[] = Array.isArray(body.depts) ? body.depts.map(String) : (body.dept ? [String(body.dept)] : []);
+      const dept = depts[0] || null;
       if (!username || !full_name) return json({ error: "الاسم واسم المستخدم مطلوبين" }, 400);
       if (!/^[a-z0-9._-]{3,30}$/.test(username)) return json({ error: "اسم المستخدم من 3 إلى 30 حرف إنجليزي أو رقم بدون مسافات" }, 400);
       if (realEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(realEmail)) return json({ error: "البريد غير صحيح" }, 400);
       if (password.length < 6) return json({ error: "كلمة المرور لازم تكون 6 أحرف أو أكثر" }, 400);
       if (!ROLES.includes(role)) return json({ error: "اختر دور الموظف" }, 400);
-      if (dept && !DEPTS.includes(dept)) return json({ error: "قسم غير معروف" }, 400);
+      if (depts.some((d) => !DEPTS.includes(d))) return json({ error: "قسم غير معروف" }, 400);
       const { data: taken } = await admin.from("profiles").select("id").eq("username", username).maybeSingle();
       if (taken) return json({ error: "اسم المستخدم مستخدم من قبل" }, 400);
       const email = realEmail || username + "@users.carbon.local";
@@ -53,7 +62,7 @@ Deno.serve(async (req) => {
         email, password, email_confirm: true, user_metadata: { full_name, username },
       });
       if (error) return json({ error: /already/i.test(error.message) ? "هذا البريد مسجل من قبل" : error.message }, 400);
-      const { error: pErr } = await admin.from("profiles").update({ role, dept, full_name, username, email: realEmail || null }).eq("id", data.user.id);
+      const { error: pErr } = await admin.from("profiles").update({ role, dept, depts, full_name, username, email: realEmail || null }).eq("id", data.user.id);
       if (pErr) { await admin.auth.admin.deleteUser(data.user.id); return json({ error: pErr.message }, 400); }
       return json({ id: data.user.id });
     }
