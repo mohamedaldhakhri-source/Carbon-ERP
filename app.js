@@ -16,7 +16,7 @@ const OMAN = {
   'الظاهرة': ['عبري', 'ينقل', 'ضنك'],
   'الوسطى': ['هيماء', 'محوت', 'الدقم', 'الجازر']
 };
-const ROLES = { admin: 'مدير النظام', owner: 'صاحب الشركة', gm: 'المدير العام', head: 'رئيس قسم', site: 'مهندس موقع', procurement: 'المشتريات', qs: 'مهندس الكميات (QS)', finance: 'المالية', pending: 'بانتظار التفعيل' };
+const ROLES = { admin: 'مدير النظام', owner: 'صاحب الشركة', gm: 'المدير العام', head: 'رئيس قسم', site: 'مهندس موقع', procurement: 'المشتريات', qs: 'مهندس الكميات (QS)', finance: 'المالية', hr: 'الموارد البشرية', pending: 'بانتظار التفعيل' };
 const STAGES = [
   { k: 'dept', l: 'موافقة رئيس القسم', role: 'head', perm: 'mr.head' },
   { k: 'procurement', l: 'التسعير والكوتيشن', role: 'procurement', perm: 'mr.price' },
