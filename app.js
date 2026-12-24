@@ -1030,8 +1030,8 @@ const PERMS = [
     ['att.enroll', 'يسجل بصمات العمال من جهاز الموقع']]]
 ];
 // Given to each person from the Users page, not by role.
-const PER_PERSON = k => k.startsWith('hr.') || k === 'users.add' || k.startsWith('att.');
-const PERM_ROLES = ['owner', 'gm', 'head', 'site', 'procurement', 'qs', 'finance'];
+const PER_PERSON = k => false;
+const PERM_ROLES = ['owner', 'gm', 'hr', 'head', 'site', 'procurement', 'qs', 'finance'];
 function vPerms() {
   if (me.role !== 'admin') return '<div class="empty">الصلاحيات لمدير النظام فقط.</div>';
   const KN = { any: 'يكفي واحد', all: 'لازم الكل يوافقون', step: 'خطوة' };
@@ -2330,7 +2330,7 @@ document.addEventListener('change', async e => {
   if (e.target.id === 'sup-q') { ui.supQ = e.target.value; render(); return; }
   const t = e.target;
   if (t.dataset.uperm) { t.disabled = true; try { await run(sb.rpc('set_user_perm', { p_user: t.dataset.user, p_perm: t.dataset.uperm, p_allow: t.value === 'role' ? null : t.value === 'allow' }), 'انحفظت الصلاحية'); } catch (x) { } t.disabled = false; refresh(); return; }
-  if (t.dataset.perm) { t.disabled = true; try { await run(sb.rpc('set_role_perm', { p_perm: t.dataset.perm, p_role: t.dataset.role, p_on: t.checked }), 'انحفظت الصلاحية'); } catch (x) { t.checked = !t.checked; } t.disabled = false; refresh(); return; }
+  if (t.dataset.perm) { t.disabled = true; try { await run(sb.rpc('set_role_perm2', { p_perm: t.dataset.perm, p_role: t.dataset.role, p_on: t.checked }), 'انحفظت الصلاحية'); } catch (x) { t.checked = !t.checked; } t.disabled = false; refresh(); return; }
   if (t.dataset.payinv) { if (t.value) { try { await run(sb.from('client_payments').update({ invoice_id: t.value }).eq('id', t.dataset.payinv), 'انربط المبلغ بالفاتورة'); } catch (x) { } refresh(); } return; }
   if (t.dataset.prog) { try { await run(sb.rpc('set_progress', { p_item: t.dataset.prog, p_progress: Math.round(+t.value || 0) }), 'تم تحديث الإنجاز'); } catch (x) { } refresh(); return; }
   if (t.id === 'nr-p') { const p = P(t.value); document.getElementById('nr-d').innerHTML = deptOptions(p); reqBoqFill(); }
