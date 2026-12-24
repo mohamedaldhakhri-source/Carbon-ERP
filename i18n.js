@@ -21,6 +21,7 @@
   // phrases whose word order changes, or that span numbers and symbols
   const RULES = [
     [/منتهي من (\d+) يوم/g, 'Expired $1 days ago'],
+    [/الرقم الوظيفي (\d+) مستخدم لموظف ثاني/g, 'Employee number $1 is already used by another employee'],
     [/ر\.ع/g, 'OMR'],
     [/تجاوز موعد التسليم ب ?(\d+) يوم( والإنجاز)?/g, (m, n, g) => 'Passed the handover date by ' + n + (n == 1 ? ' day' : ' days') + (g ? ' and progress' : '')],
     [/الطلب يتجاوز قيمة البند ب /g, 'The request exceeds the item value by '],

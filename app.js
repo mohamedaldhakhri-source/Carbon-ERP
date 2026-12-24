@@ -1186,6 +1186,8 @@ function vRenew() {
 const NATS = ['عُماني', 'هندي', 'باكستاني', 'بنغلاديشي', 'مصري', 'فلبيني', 'نيبالي', 'سريلانكي', 'أردني', 'سوري', 'يمني', 'سوداني', 'إماراتي', 'سعودي', 'كويتي', 'بحريني', 'قطري', 'أخرى'];
 const EMP_DEPTS = () => Object.values(DEPTS).concat(['الإدارة', 'المالية', 'المشتريات', 'الموارد البشرية', 'أخرى']);
 const MARITAL = ['أعزب', 'متزوج', 'مطلق', 'أرمل'];
+// Next free employee number (the system suggests it; HR can change it).
+const nextEmpNo = () => String(Math.max(1000, ...S.emps.map(x => /^\d+$/.test(x.no || '') ? +x.no : 0)) + 1);
 const withCur = (list, cur) => Object.fromEntries((cur && !list.includes(cur) ? list.concat([cur]) : list).map(x => [x, x]));
 // Identity documents asked for when adding an employee: Omanis the civil ID, others the passport and the resident card.
 const isOmani = nat => nat === 'عُماني';
@@ -1213,7 +1215,7 @@ function empForm(id) {
       '<b class="small">مستندات إضافية (اختياري، حتى ' + EXTRA_MAX + ')</b><div id="em-xdocs"></div><div><button type="button" class="btn sm" data-act="addXdoc">+ مستند إضافي</button></div>') +
     '<b class="small">التواصل</b><div class="fr">' + t('phone', 'الهاتف', e.phone, ' dir="ltr" type="tel"') + t('email', 'البريد (اختياري)', e.email, ' dir="ltr" type="email"') + t('addr', 'العنوان', e.addr) + '</div>' +
     '<div class="fr">' + t('emName', 'شخص للطوارئ', e.emName) + t('emPhone', 'هاتف الطوارئ', e.emPhone, ' dir="ltr" type="tel"') + '</div>' +
-    '<b class="small">العمل</b><div class="fr">' + t('job', 'الوظيفة', e.job, ' required placeholder="مثال: نجار، مهندس موقع، محاسب"') + sel('dept', 'القسم', withCur(EMP_DEPTS(), e.dept), e.dept, true) + sel('cat', 'مكان العمل', EMP_CAT, e.cat) + '</div>' +
+    '<b class="small">العمل</b><div class="fr">' + t('no', 'الرقم الوظيفي', id ? e.no : nextEmpNo(), ' required dir="ltr" inputmode="numeric" pattern="[0-9]{4,10}" title="رقم من 4 إلى 10 أرقام"') + '</div><div class="fr">' + t('job', 'الوظيفة', e.job, ' required placeholder="مثال: نجار، مهندس موقع، محاسب"') + sel('dept', 'القسم', withCur(EMP_DEPTS(), e.dept), e.dept, true) + sel('cat', 'مكان العمل', EMP_CAT, e.cat) + '</div>' +
     '<div class="fr">' + sel('mgr', 'المسؤول المباشر', mgrs, e.mgr, true) + sel('profile', 'حساب البرنامج (إذا عنده)', accs, e.profile, true) + '</div>' +
     '<div class="fr">' + t('join', 'تاريخ الالتحاق', e.join, ' type="date"') + sel('ct', 'نوع العقد', EMP_CT, e.ct, true) + sel('status', 'الحالة', EMP_ST, e.status) + t('leave', 'تاريخ ترك العمل', e.leave, ' type="date"') + '</div>' +
     (id ? '' : '<label class="fld"><span>صورة الموظف (اختياري)</span><input id="em-photo" type="file" accept="image/*"></label>') +
@@ -2117,7 +2119,9 @@ document.addEventListener('submit', async e => {
       if (await callFn({ action: 'password', id: f.dataset.v, password: v('rp') }, 'تم تغيير كلمة المرور')) closeModal();
     } else if (kind === 'emp') {
       const id = f.dataset.v, g = k => { const el = document.getElementById('em-' + k); return el ? el.value.trim() : ''; };
-      const row = { full_name: g('name'), name_ar: g('nameAr') || null, nationality: g('nat') || null, gender: g('gender') || null, birth_date: g('birth') || null, marital: g('marital') || null,
+      const no = g('no').trim(); if (!/^\d{4,10}$/.test(no)) return toast('الرقم الوظيفي لازم يكون من 4 إلى 10 أرقام', true);
+      if (S.emps.some(x => x.no === no && x.id !== id)) return toast('الرقم الوظيفي ' + no + ' مستخدم لموظف ثاني', true);
+      const row = { emp_no: no, full_name: g('name'), name_ar: g('nameAr') || null, nationality: g('nat') || null, gender: g('gender') || null, birth_date: g('birth') || null, marital: g('marital') || null,
         phone: g('phone') || null, email: g('email') || null, address: g('addr') || null, emergency_name: g('emName') || null, emergency_phone: g('emPhone') || null, job_title: g('job') || null, department: g('dept') || null, category: g('cat'),
         manager_id: g('mgr') || null, profile_id: g('profile') || null, join_date: g('join') || null, contract_type: g('ct') || null, status: g('status'), leave_date: g('leave') || null, notes: g('notes') || null, updated_at: new Date().toISOString() };
       // a new employee comes with the identity documents for their nationality

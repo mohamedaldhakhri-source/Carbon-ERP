@@ -1998,5 +1998,7 @@ window.EN = {
   "متزوج": "Married",
   "مطلق": "Divorced",
   "أرمل": "Widowed",
-  "× إزالة": "× Remove"
+  "× إزالة": "× Remove",
+  "رقم من 4 إلى 10 أرقام": "A number of 4 to 10 digits",
+  "الرقم الوظيفي لازم يكون من 4 إلى 10 أرقام": "The employee number must be 4 to 10 digits"
 };
