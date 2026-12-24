@@ -2736,7 +2736,7 @@ function render() {
   const q = myQueue(); const h = location.hash.slice(1) || 'dashboard';
   const sec = h.startsWith('p-') || h.startsWith('sr-') || h === 'new-project' ? 'projects' : h.startsWith('r-') ? 'requests' : h.startsWith('rep-') ? 'reports' : h.startsWith('v3d-') ? 'projects' : h.startsWith('emp-') ? 'hr' : h;
   const G = [
-    ['', [['dashboard', 'لوحة المتابعة', 'dash', 'الرئيسية'], ['projects', 'المشاريع', 'proj', 'المشاريع'], ['inbox', 'بانتظار إجرائي', 'inbox', 'إجرائي'], can('att.phone') && me.role !== 'admin' && ['punch', 'بصمتي', 'face', 'بصمتي']].filter(Boolean)],
+    ['', [['dashboard', 'لوحة المتابعة', 'dash', 'الرئيسية'], ['projects', 'المشاريع', 'proj', 'المشاريع'], ['inbox', 'بانتظار إجرائي', 'inbox', 'إجرائي'], can('att.phone') && (me.role !== 'admin' || IS_APP) && ['punch', 'بصمتي', 'face', 'بصمتي']].filter(Boolean)],
     ['المشتريات', [['requests', 'طلبات المواد', 'req', 'الطلبات'], canSeeSup() && ['suppliers', 'الموردين', 'sup', 'الموردين'], ['approvals', 'اعتمادات المواد', 'check', 'الاعتمادات'], ['mine', 'طلباتي', 'mine', 'طلباتي']]],
     ['المالية', [canSeeRec() && ['receipts', 'المبالغ المستلمة', 'recv', 'المستلم'], ['petty', 'بيتي كاش', 'cash', 'بيتي كاش'], canFinance() && ['expenses', 'المصروفات', 'exp', 'المصروفات']]],
     ['الموارد البشرية', canHR() ? [['hr', 'الموظفين', 'users', 'الموظفين'], ['hr-renew', 'التجديدات', 'clock', 'التجديدات'], ['att', 'الحضور', 'face', 'الحضور']] : []],
