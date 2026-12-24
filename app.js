@@ -1698,8 +1698,12 @@ function vLog() {
 const mfaOff = u => u.role !== 'admin' && u.role !== 'pending' && userCan(u, 'mfa.off');
 const deptText = u => ['admin', 'owner', 'gm', 'procurement', 'qs', 'finance', 'hr', 'device'].includes(u.role) ? '—' : myDepts(u).length ? myDepts(u).map(d => DEPTS[d]).join('، ') : 'كل الأقسام';
 const roleOptsFor = (sel, sysAdmin) => Object.entries(ROLES).filter(([k]) => (k !== 'pending' || sel === 'pending') && (sysAdmin || k !== 'admin')).map(([k, l]) => '<option value="' + k + '"' + (sel === k ? ' selected' : '') + '>' + (k === 'pending' ? 'موقوف' : l) + '</option>').join('');
+const empOf = uid => (S.emps || []).find(e => e.profile === uid);
+const titleCase = n => String(n || '').toLowerCase().replace(/(^|[\s-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+const empOpts = (uid, cur) => '<option value="">بدون ربط</option>' + (S.emps || []).filter(e => !empLeft(e) && (!e.profile || e.profile === uid))
+  .map(e => '<option value="' + e.id + '"' + (cur === e.id ? ' selected' : '') + '>' + esc(e.no + ' · ' + e.name + (e.job ? ' · ' + e.job : '')) + '</option>').join('');
 function newUserForm() {
-  return '<form class="f" data-form="newUser"><div class="fr"><label class="fld"><span>الاسم الكامل</span><input id="nu-name" required></label><label class="fld"><span>اسم المستخدم (للدخول)</span><input id="nu-user" required pattern="[A-Za-z0-9._\-]{3,30}" title="3 إلى 30 حرف إنجليزي أو رقم بدون مسافات" dir="ltr" autocapitalize="none" spellcheck="false" autocomplete="off"></label></div>' +
+  return '<form class="f" data-form="newUser">' + (S.emps && S.emps.length ? '<div class="fr"><label class="fld"><span>ربط بموظف مسجل (اختياري)</span><select id="nu-emp">' + empOpts(null, '') + '</select><small class="muted">يعبّي الاسم والبريد واسم المستخدم من ملف الموظف، ويربط بصمته وطلباته بحسابه.</small></label></div>' : '') + '<div class="fr"><label class="fld"><span>الاسم الكامل</span><input id="nu-name" required></label><label class="fld"><span>اسم المستخدم (للدخول)</span><input id="nu-user" required pattern="[A-Za-z0-9._\-]{3,30}" title="3 إلى 30 حرف إنجليزي أو رقم بدون مسافات" dir="ltr" autocapitalize="none" spellcheck="false" autocomplete="off"></label></div>' +
     '<div class="fr"><label class="fld"><span>البريد الإلكتروني (اختياري)</span><input id="nu-email" type="email" dir="ltr"></label>' +
     '<label class="fld"><span>كلمة المرور</span><input id="nu-pass" type="text" required minlength="6" dir="ltr" autocomplete="off"></label></div><div class="fr"><label class="fld"><span>الدور الوظيفي</span><select id="nu-role" required>' + roleOptsFor('site', me.role === 'admin') + '</select></label></div>' +
     '<div class="fld"><span>الأقسام اللي يمسكها (تقدر تختار أكثر من قسم)</span><div id="nu-dwrap">' + deptChecks('nu-dept', [], 'site') + '</div></div>' +
@@ -1716,7 +1720,7 @@ function vUsers() {
   h += '<div class="card"><div class="tbl"><table class="dt utbl" data-name="users"><thead><tr><th>المستخدم</th><th>الدور الوظيفي</th><th>الأقسام</th><th>التحقق بخطوتين</th>' + (sysAdmin ? '<th></th>' : '') + '</tr></thead><tbody>' +
     list.map(u => {
       const sp = Object.keys((S.uperm || {})[u.id] || {}).filter(k => k !== 'mfa.off').length, off = mfaOff(u), lock = !sysAdmin || u.role === 'admin' || u.role === 'pending';
-      return '<tr><td><div class="ucell">' + avatar(u.full_name) + '<div><b>' + esc(u.full_name) + '</b><span dir="ltr">' + esc([u.username, u.email].filter(Boolean).join(' · ')) + '</span></div></div></td>' +
+      return '<tr><td><div class="ucell">' + avatar(u.full_name) + '<div><b>' + esc(u.full_name) + '</b><span dir="ltr">' + esc([u.username, u.email].filter(Boolean).join(' · ')) + '</span>' + (empOf(u.id) ? '<span>موظف رقم ' + esc(empOf(u.id).no) + '</span>' : '') + '</div></div></td>' +
         '<td><span class="pill ' + (u.role === 'pending' ? 'p-idle' : u.role === 'admin' ? 'p-acc' : 'p-ok') + '">' + (u.role === 'pending' ? 'موقوف' : ROLES[u.role] || '') + '</span>' + (sp ? '<div class="small muted">صلاحيات خاصة: ' + sp + '</div>' : '') + '</td>' +
         '<td class="small">' + esc(deptText(u)) + '</td>' +
         '<td><label class="sw' + (lock ? ' dis' : '') + '" title="' + (u.role === 'admin' ? 'مدير النظام يظل بالتحقق دايماً' : '') + '"><input type="checkbox" data-mfa="' + u.id + '"' + (off ? '' : ' checked') + (lock ? ' disabled' : '') + '><i></i><span>' + (off ? 'موقف' : 'مفعّل') + '</span></label></td>' +
@@ -1729,6 +1733,7 @@ function editUser(id) {
   modal(u.full_name, '<div class="ucell big">' + avatar(u.full_name) + '<div><b>' + esc(u.full_name) + '</b><span dir="ltr">' + esc(u.email || '') + '</span></div></div>' +
     '<div class="f"><div class="fr"><label class="fld"><span>اسم المستخدم</span><input id="un-' + u.id + '" value="' + esc(u.username || '') + '" dir="ltr" autocapitalize="none" spellcheck="false"></label>' +
     '<label class="fld"><span>الدور الوظيفي</span><select id="ur-' + u.id + '"' + (u.id === me.id ? ' disabled' : '') + '>' + roleOptsFor(u.role, true) + '</select></label></div>' +
+    (S.emps && S.emps.length ? '<div class="fr"><label class="fld"><span>الموظف المرتبط</span><select id="ue-emp">' + empOpts(u.id, (empOf(u.id) || {}).id || '') + '</select></label></div>' : '') +
     '<div class="fld"><span>الأقسام</span><div id="ue-dwrap">' + deptChecks('ud-' + u.id, myDepts(u), u.role) + '</div></div>' +
     '<div class="actions"><button class="btn pri" data-act="saveUser" data-v="' + u.id + '">حفظ</button></div></div>' +
     '<h3 style="margin:18px 0 8px">الحساب</h3><div class="actions"><button class="btn sm" data-act="resetPass" data-v="' + u.id + '">كلمة مرور جديدة</button><button class="btn sm" data-act="resetMfa" data-v="' + u.id + '">إعادة ضبط تطبيق المصادقة</button>' +
@@ -2351,7 +2356,10 @@ const A = {
   editUser: d => editUser(d.v),
   saveUser: async d => { const ds = checkedDepts('ud-' + d.v); if (!ds) { toast('اختر قسم واحد على الأقل أو الكل', true); return; }
     const un = (document.getElementById('un-' + d.v) || {}).value; const cur = (S.profiles.find(x => x.id === d.v) || {}).username || '';
-    if (un != null && un.trim().toLowerCase() !== cur) { await run(sb.rpc('set_username', { p_user: d.v, p_username: un })); } await run(sb.rpc('set_user_role', { p_user: d.v, p_role: document.getElementById('ur-' + d.v).value, p_dept: ds[0] || '' })); await run(sb.rpc('set_user_depts', { p_user: d.v, p_depts: ds }), 'تم الحفظ'); closeModal(); refresh(); },
+    if (un != null && un.trim().toLowerCase() !== cur) { await run(sb.rpc('set_username', { p_user: d.v, p_username: un })); } await run(sb.rpc('set_user_role', { p_user: d.v, p_role: document.getElementById('ur-' + d.v).value, p_dept: ds[0] || '' })); await run(sb.rpc('set_user_depts', { p_user: d.v, p_depts: ds }), 'تم الحفظ');
+    const ue = document.getElementById('ue-emp'), old = (empOf(d.v) || {}).id || '';
+    if (ue && ue.value !== old) { if (old) await run(sb.from('employees').update({ profile_id: null }).eq('id', old)); if (ue.value) await run(sb.from('employees').update({ profile_id: d.v }).eq('id', ue.value)); }
+    closeModal(); refresh(); },
   pcInv: d => { const c = S.petty.find(x => x.id === d.v); modal('إرفاق فاتورة ' + c.no, '<form class="f" data-form="pcInv" data-v="' + c.id + '"><p class="muted">' + esc(c.d) + ' · ' + moneyRaw(c.amt) + ' ر.ع</p><label class="fld"><span>الفاتورة (صورة أو PDF)</span><input id="pi-f" type="file" accept="image/*,.pdf" required></label><div class="actions"><button class="btn pri" type="submit">إرفاق</button></div></form>'); }
 };
 document.addEventListener('click', e => {
@@ -2365,6 +2373,13 @@ document.addEventListener('change', async e => {
   if (e.target.closest && e.target.closest('.dchk')) {
     const box = e.target.closest('.dchk'), others = [...box.querySelectorAll('input:not([value="*"])')], all = box.querySelector('input[value="*"]');
     if (e.target.value === '*') others.forEach(x => { x.checked = e.target.checked; }); else all.checked = others.every(x => x.checked);
+    return;
+  }
+  if (e.target.id === 'nu-emp') {
+    const em = (S.emps || []).find(x => x.id === e.target.value), set = (id, val) => { const el = document.getElementById(id); if (el && val != null) el.value = val; };
+    if (em) { const w = String(em.name || '').toLowerCase().replace(/[^a-z\s]/g, '').split(/\s+/).filter(Boolean);
+      set('nu-name', titleCase(em.name)); if (em.email) set('nu-email', em.email);
+      set('nu-user', (w.length > 1 ? w[0] + '.' + w[w.length - 1] : w[0] || '').slice(0, 30)); }
     return;
   }
   if (e.target.id === 'nu-role') { document.getElementById('nu-dwrap').innerHTML = deptChecks('nu-dept', [], e.target.value); return; }
@@ -2457,7 +2472,7 @@ document.addEventListener('submit', async e => {
     } else if (kind === 'newUser') {
       const ds = checkedDepts('nu-dept'); if (!ds) { toast('اختر قسم واحد على الأقل أو الكل', true); return; }
       const res = await callFn({ action: 'create', full_name: v('nu-name'), username: v('nu-user').trim().toLowerCase(), email: v('nu-email').trim(), password: v('nu-pass'), role: v('nu-role'), dept: ds[0] || '', depts: ds }, 'أُضيف الموظف ويقدر يدخل الحين');
-      if (res) { f.reset(); closeModal(); refresh(); }
+      if (res) { const eid = (document.getElementById('nu-emp') || {}).value; if (eid && res.id) await run(sb.from('employees').update({ profile_id: res.id }).eq('id', eid)); f.reset(); closeModal(); refresh(); }
     } else if (kind === 'secRename') {
       await run(sb.rpc('rename_section', { p_project: f.dataset.p, p_code: f.dataset.v, p_name: v('sr-n') }), 'تم تعديل اسم القسم'); closeModal(); refresh();
     } else if (kind === 'cinv') {

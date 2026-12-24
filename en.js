@@ -2206,5 +2206,9 @@ window.EN = {
   "لإيقاف دخوله بدون حذف: غيّر الدور إلى \"موقوف\".": "To stop sign-in without deleting: set the role to \"Suspended\".",
   "انوقف التحقق بخطوتين": "Two-step turned off",
   "انفعّل التحقق بخطوتين": "Two-step turned on",
-  "المستخدم": "User"
+  "المستخدم": "User",
+  "ربط بموظف مسجل (اختياري)": "Link to a registered employee (optional)",
+  "بدون ربط": "Not linked",
+  "يعبّي الاسم والبريد واسم المستخدم من ملف الموظف، ويربط بصمته وطلباته بحسابه.": "Fills the name, email and username from the employee file, and links their check-ins and requests to this account.",
+  "الموظف المرتبط": "Linked employee"
 };
