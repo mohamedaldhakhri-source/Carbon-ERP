@@ -1128,7 +1128,7 @@ function vHR() {
     '<a class="kpi-link" href="#hr-renew">' + kpiC('alert', 'r', 'مستندات منتهية', expired.length, '', expired.length > 0) + '</a></div>';
   h += '<div class="card"><div class="filters"><div class="seg" role="group" aria-label="الحالة">' + [['working', 'على رأس العمل'], ['left', 'تركوا العمل'], ['all', 'الكل']].map(([k, l]) => '<button data-act="hrSt" data-v="' + k + '" class="' + (f.st === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
     '<select id="hr-cat" aria-label="مكان العمل"><option value="">المكتب والمواقع</option>' + Object.entries(EMP_CAT).map(([k, l]) => '<option value="' + k + '"' + (f.cat === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
-    '<select id="hr-pid" aria-label="المشروع"><option value="">كل المشاريع</option>' + S.projects.map(p => '<option value="' + p.id + '"' + (f.pid === p.id ? ' selected' : '') + '>' + esc(pName(p)) + '</option>').join('') + '</select></div>';
+    '</div>';
   if (!S.emps.length) return h + '<div class="empty">ما في موظفين مسجلين بعد.' + (hrEdit() ? ' اضغط "+ موظف جديد" وابدأ بإضافة الموظفين.' : '') + '</div></div>';
   h += '<div class="tbl"><table class="dt" data-name="employees" data-size="20"><thead><tr><th class="srt">الموظف</th><th class="srt">الرقم الوظيفي</th><th class="srt">الوظيفة</th><th class="srt">مكان العمل</th><th class="srt">الجنسية</th><th>الهاتف</th><th class="srt">الحالة</th><th>أقرب انتهاء</th></tr></thead><tbody>' +
     list.map(e => { const p = e.pid ? P(e.pid) : null, nx = empNext(e), st = EMP_ST[e.status] || EMP_ST.active;
@@ -1151,7 +1151,7 @@ function vEmp(id) {
     dd('الحالة الاجتماعية', esc(e.marital)) + dd('الرقم المدني', e.civil ? '<bdi dir="ltr">' + esc(e.civil) + '</bdi>' : '') + dd('رقم الجواز', e.passport ? '<bdi dir="ltr">' + esc(e.passport) + '</bdi>' : '') + '</dl></div>' +
     '<div class="card"><h2>التواصل</h2><dl class="dl">' + dd('الهاتف', e.phone ? '<bdi dir="ltr">' + esc(e.phone) + '</bdi>' : '') + dd('البريد', e.email ? '<bdi dir="ltr">' + esc(e.email) + '</bdi>' : '') + dd('العنوان', esc(e.addr)) +
     dd('للطوارئ', esc([e.emName, e.emPhone].filter(Boolean).join(' · '))) + dd('حساب البرنامج', acc ? esc(acc.full_name) + ' <span class="muted small" dir="ltr">' + esc(acc.username || '') + '</span>' : '') + '</dl></div>' +
-    '<div class="card"><h2>العمل</h2><dl class="dl">' + dd('الرقم الوظيفي', '<bdi dir="ltr">' + esc(e.no) + '</bdi>') + dd('الوظيفة', esc(e.job)) + dd('القسم', esc(e.dept)) + dd('مكان العمل', EMP_CAT[e.cat]) + dd('المشروع الحالي', p ? '<a href="#p-' + p.id + '">' + esc(pName(p)) + '</a>' : '') +
+    '<div class="card"><h2>العمل</h2><dl class="dl">' + dd('الرقم الوظيفي', '<bdi dir="ltr">' + esc(e.no) + '</bdi>') + dd('الوظيفة', esc(e.job)) + dd('القسم', esc(e.dept)) + dd('مكان العمل', EMP_CAT[e.cat]) +
     dd('المسؤول المباشر', mgr ? '<a href="#emp-' + mgr.id + '">' + esc(mgr.name) + '</a>' : '') + dd('تاريخ الالتحاق', e.join ? fd(e.join) + ' <span class="muted small">(' + svc(e) + ')</span>' : '') + dd('نوع العقد', EMP_CT[e.ct]) + (empLeft(e) ? dd('تاريخ ترك العمل', e.leave ? fd(e.leave) : '') : '') + '</dl></div></div>';
   h += '<div class="card"><div class="ch"><h2>المستندات والتجديدات</h2></div>' + (docs.length ? '<div class="tbl"><table><thead><tr><th>المستند</th><th>الرقم</th><th>الإصدار</th><th>الانتهاء</th><th>الحالة</th><th></th></tr></thead><tbody>' +
     docs.map(d => '<tr' + (d.renewed ? ' class="muted"' : '') + '><td><b>' + (EDOC[d.kind] || '') + '</b>' + (d.title ? '<div class="small muted">' + esc(d.title) + '</div>' : '') + '</td><td class="small" dir="ltr">' + esc(d.no || '') + '</td><td>' + (d.issue ? fd(d.issue) : '—') + '</td><td>' + (d.exp ? fd(d.exp) : '—') + '</td><td>' + docPill(d) + '</td>' +
@@ -1182,25 +1182,32 @@ function vRenew() {
 const NATS = ['عُماني', 'هندي', 'باكستاني', 'بنغلاديشي', 'مصري', 'فلبيني', 'نيبالي', 'سريلانكي', 'أردني', 'سوري', 'يمني', 'سوداني', 'إماراتي', 'سعودي', 'كويتي', 'بحريني', 'قطري', 'أخرى'];
 const EMP_DEPTS = () => Object.values(DEPTS).concat(['الإدارة', 'المالية', 'المشتريات', 'الموارد البشرية', 'أخرى']);
 const withCur = (list, cur) => Object.fromEntries((cur && !list.includes(cur) ? list.concat([cur]) : list).map(x => [x, x]));
+// Identity documents asked for when adding an employee: Omanis the civil ID, others the passport and the resident card.
+const isOmani = nat => nat === 'عُماني';
+const ID_DOCS = nat => isOmani(nat) ? [['civil_id', 'civil']] : [['passport', 'passport'], ['resident_card', 'resident']];
+function idDocsBlock(nat) {
+  if (!nat) return '<p class="hint">اختر الجنسية أولاً: العُماني يحتاج البطاقة الشخصية، وغير العُماني يحتاج الجواز وبطاقة الإقامة.</p>';
+  return ID_DOCS(nat).map(([kind, k]) => '<div class="sub-card"><b>' + EDOC[kind] + '</b><div class="fr"><label class="fld"><span>الرقم</span><input id="em-' + k + '-no" dir="ltr" required></label><label class="fld"><span>تاريخ الانتهاء</span><input id="em-' + k + '-exp" type="date" required></label><label class="fld"><span>نسخة المستند</span><input id="em-' + k + '-f" type="file" accept="image/*,.pdf" required></label></div></div>').join('');
+}
 function empForm(id) {
   const e = id ? EMP(id) : { cat: 'site', status: 'active' };
   const t = (k, l, v, x) => '<label class="fld"><span>' + l + '</span><input id="em-' + k + '" value="' + esc(v || '') + '"' + (x || '') + '></label>';
   const sel = (k, l, o, v, none) => '<label class="fld"><span>' + l + '</span><select id="em-' + k + '">' + (none ? '<option value="">—</option>' : '') + Object.entries(o).map(([a, b]) => '<option value="' + a + '"' + (v === a ? ' selected' : '') + '>' + (Array.isArray(b) ? b[0] : b) + '</option>').join('') + '</select></label>';
   const mgrs = Object.fromEntries(S.emps.filter(x => x.id !== id && !empLeft(x)).map(x => [x.id, x.name]));
-  const projs = Object.fromEntries(S.projects.filter(p => !ended(p) || p.id === e.pid).map(p => [p.id, pName(p)]));
   const accs = Object.fromEntries(S.profiles.filter(u => !S.emps.some(x => x.profile === u.id && x.id !== id)).map(u => [u.id, u.full_name + (u.username ? ' (' + u.username + ')' : '')]));
-  modal(id ? 'تعديل بيانات ' + e.name : 'موظف جديد', '<form class="f" data-form="emp" data-v="' + (id || '') + '">' +
+  modal(id ? 'تعديل بيانات ' + e.name : 'موظف جديد', ('<form class="f" data-form="emp" data-v="' + (id || '') + '">' +
     '<b class="small">البيانات الشخصية</b><div class="fr">' + t('name', 'الاسم الكامل (مثل الجواز أو البطاقة الشخصية)', e.name, ' required') + t('nameAr', 'الاسم بالعربي', e.nameAr) + '</div>' +
     '<div class="fr">' + sel('nat', 'الجنسية', withCur(NATS, e.nat), e.nat, true) + sel('gender', 'الجنس', { m: 'ذكر', f: 'أنثى' }, e.gender, true) + t('birth', 'تاريخ الميلاد', e.birth, ' type="date"') + '</div>' +
-    '<div class="fr">' + t('civil', 'الرقم المدني', e.civil, ' dir="ltr"') + t('passport', 'رقم الجواز', e.passport, ' dir="ltr"') + t('marital', 'الحالة الاجتماعية', e.marital) + '</div>' +
+    '<div class="fr">' + t('marital', 'الحالة الاجتماعية', e.marital) + '</div>' +
+    (id ? '' : '<b class="small">مستندات الهوية (إلزامية)</b><div id="em-ids">' + idDocsBlock('') + '</div>') +
     '<b class="small">التواصل</b><div class="fr">' + t('phone', 'الهاتف', e.phone, ' dir="ltr" type="tel"') + t('email', 'البريد (اختياري)', e.email, ' dir="ltr" type="email"') + t('addr', 'العنوان', e.addr) + '</div>' +
     '<div class="fr">' + t('emName', 'شخص للطوارئ', e.emName) + t('emPhone', 'هاتف الطوارئ', e.emPhone, ' dir="ltr" type="tel"') + '</div>' +
     '<b class="small">العمل</b><div class="fr">' + t('job', 'الوظيفة', e.job, ' required placeholder="مثال: نجار، مهندس موقع، محاسب"') + sel('dept', 'القسم', withCur(EMP_DEPTS(), e.dept), e.dept, true) + sel('cat', 'مكان العمل', EMP_CAT, e.cat) + '</div>' +
-    '<div class="fr">' + sel('pid', 'المشروع الحالي', projs, e.pid, true) + sel('mgr', 'المسؤول المباشر', mgrs, e.mgr, true) + sel('profile', 'حساب البرنامج (إذا عنده)', accs, e.profile, true) + '</div>' +
+    '<div class="fr">' + sel('mgr', 'المسؤول المباشر', mgrs, e.mgr, true) + sel('profile', 'حساب البرنامج (إذا عنده)', accs, e.profile, true) + '</div>' +
     '<div class="fr">' + t('join', 'تاريخ الالتحاق', e.join, ' type="date"') + sel('ct', 'نوع العقد', EMP_CT, e.ct, true) + sel('status', 'الحالة', EMP_ST, e.status) + t('leave', 'تاريخ ترك العمل', e.leave, ' type="date"') + '</div>' +
     (id ? '' : '<label class="fld"><span>صورة الموظف (اختياري)</span><input id="em-photo" type="file" accept="image/*"></label>') +
     '<label class="fld"><span>ملاحظات</span><textarea id="em-notes">' + esc(e.notes || '') + '</textarea></label>' +
-    '<div class="actions"><button class="btn pri" type="submit">' + (id ? 'حفظ التعديل' : 'إضافة الموظف') + '</button><button class="btn" type="button" data-act="close">إلغاء</button>' + (id ? '<label class="btn"><input id="em-photo" type="file" accept="image/*" hidden>تغيير الصورة</label>' : '') + '</div></form>', 'wide');
+    '<div class="actions"><button class="btn pri" type="submit">' + (id ? 'حفظ التعديل' : 'إضافة الموظف') + '</button><button class="btn" type="button" data-act="close">إلغاء</button>' + (id ? '<label class="btn"><input id="em-photo" type="file" accept="image/*" hidden>تغيير الصورة</label>' : '') + '</div></form>').replace(id ? '<select id="em-nat">' : '<select id="em-nat">', id ? '<select id="em-nat">' : '<select id="em-nat" required>'), 'wide');
 }
 function edocForm(empId, docId, renewOf) {
   const d = docId ? S.edocs.find(x => x.id === docId) : renewOf ? { kind: renewOf.kind, title: renewOf.title, no: renewOf.no } : { kind: 'passport' };
@@ -1999,6 +2006,7 @@ document.addEventListener('change', async e => {
   if (t.id === 'nr-b') reqMaFill();
   if (t.id === 'nr-ma') reqMaShow();
   if (t.id === 'ma-filter') { ui.maP = t.value; render(); return; }
+  if (t.id === 'em-nat') { const w = document.getElementById('em-ids'); if (w) w.innerHTML = idDocsBlock(t.value); }
   if (t.id === 'hr-cat' || t.id === 'hr-pid') { ui.hrF[t.id === 'hr-cat' ? 'cat' : 'pid'] = t.value; render(); return; }
   if (t.id === 'ma-out') { const o = t.checked; document.getElementById('ma-boqw').hidden = o; document.getElementById('ma-b').required = !o; document.getElementById('ma-whyw').hidden = !o; document.getElementById('ma-why').required = o; }
   if (t.id === 'ma-p') { const p = P(t.value); if (p) document.getElementById('ma-b').innerHTML = boqOptions(p, '', false); }
@@ -2093,11 +2101,18 @@ document.addEventListener('submit', async e => {
       if (await callFn({ action: 'password', id: f.dataset.v, password: v('rp') }, 'تم تغيير كلمة المرور')) closeModal();
     } else if (kind === 'emp') {
       const id = f.dataset.v, g = k => { const el = document.getElementById('em-' + k); return el ? el.value.trim() : ''; };
-      const row = { full_name: g('name'), name_ar: g('nameAr') || null, nationality: g('nat') || null, gender: g('gender') || null, birth_date: g('birth') || null, marital: g('marital') || null, civil_id: g('civil') || null, passport_no: g('passport') || null,
+      const row = { full_name: g('name'), name_ar: g('nameAr') || null, nationality: g('nat') || null, gender: g('gender') || null, birth_date: g('birth') || null, marital: g('marital') || null,
         phone: g('phone') || null, email: g('email') || null, address: g('addr') || null, emergency_name: g('emName') || null, emergency_phone: g('emPhone') || null, job_title: g('job') || null, department: g('dept') || null, category: g('cat'),
-        project_id: g('pid') || null, manager_id: g('mgr') || null, profile_id: g('profile') || null, join_date: g('join') || null, contract_type: g('ct') || null, status: g('status'), leave_date: g('leave') || null, notes: g('notes') || null, updated_at: new Date().toISOString() };
+        manager_id: g('mgr') || null, profile_id: g('profile') || null, join_date: g('join') || null, contract_type: g('ct') || null, status: g('status'), leave_date: g('leave') || null, notes: g('notes') || null, updated_at: new Date().toISOString() };
+      // a new employee comes with the identity documents for their nationality
+      const ids = id ? [] : ID_DOCS(row.nationality).map(([kind, k]) => ({ kind, no: g(k + '-no'), exp: g(k + '-exp'), file: fileOf('em-' + k + '-f') }));
+      const miss = ids.find(x => !x.no || !x.exp || !x.file); if (miss) return toast('أكمل بيانات ' + EDOC[miss.kind] + ': الرقم وتاريخ الانتهاء والنسخة', true);
+      for (const x of ids) { x.path = await upload(x.file, 'hr/docs'); if (!x.path) return; }
+      const idNo = ids.find(x => x.kind !== 'passport'), ppNo = ids.find(x => x.kind === 'passport');
+      if (idNo) row.civil_id = idNo.no; if (ppNo) row.passport_no = ppNo.no;
       const ph = fileOf('em-photo'); if (ph) { const pp = await upload(ph, 'hr/photos'); if (!pp) return; row.photo_path = pp; }
       const r = id ? await run(sb.from('employees').update(row).eq('id', id).select().single(), 'انحفظت البيانات') : await run(sb.from('employees').insert(row).select().single(), 'أُضيف الموظف');
+      if (ids.length) await run(sb.from('employee_docs').insert(ids.map(x => ({ employee_id: r.id, kind: x.kind, doc_no: x.no, expiry_date: x.exp, file_path: x.path }))));
       closeModal(); location.hash = 'emp-' + r.id; await refresh();
     } else if (kind === 'edoc') {
       const id = f.dataset.v, renew = f.dataset.renew, path = fileOf('ed-f') ? await upload(fileOf('ed-f'), 'hr/docs') : null; if (fileOf('ed-f') && !path) return;
@@ -2105,6 +2120,7 @@ document.addEventListener('submit', async e => {
       if (path) row.file_path = path;
       if (id) await run(sb.from('employee_docs').update(row).eq('id', id), 'انحفظ المستند');
       else { await run(sb.from('employee_docs').insert(row), renew ? 'انحفظ التجديد' : 'أُضيف المستند'); if (renew) await run(sb.from('employee_docs').update({ renewed: true }).eq('id', renew)); }
+      if (row.doc_no && ['civil_id', 'resident_card', 'passport'].includes(row.kind)) await run(sb.from('employees').update(row.kind === 'passport' ? { passport_no: row.doc_no } : { civil_id: row.doc_no }).eq('id', row.employee_id));
       closeModal(); await refresh();
     } else if (kind === 'epay') {
       const n = k => Math.round((+v('py-' + k) || 0) * 1000) / 1000;

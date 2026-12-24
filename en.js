@@ -1971,5 +1971,9 @@ window.EN = {
   "كويتي": "Kuwaiti",
   "بحريني": "Bahraini",
   "قطري": "Qatari",
-  "أخرى": "Other"
+  "أخرى": "Other",
+  "مستندات الهوية (إلزامية)": "Identity documents (required)",
+  "اختر الجنسية أولاً: العُماني يحتاج البطاقة الشخصية، وغير العُماني يحتاج الجواز وبطاقة الإقامة.": "Pick the nationality first: Omanis need the civil ID; others need the passport and resident card.",
+  "أكمل بيانات": "Complete the details of",
+  ": الرقم وتاريخ الانتهاء والنسخة": ": number, expiry date and copy"
 };
