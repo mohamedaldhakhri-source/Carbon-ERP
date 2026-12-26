@@ -2276,4 +2276,9 @@ window.EN = {
 "مكان البصمة": "Check-in place",
 "ليست لديك صلاحية.": "You don't have permission.",
 "الصق رابط الموقع من Google Maps": "Paste the place's Google Maps link",
+"مواقع العمل (يمكن اختيار أكثر من موقع)": "Work locations (you can pick more than one)",
+"مواقع العمل": "Work locations",
+"يبصم الموظف من هاتفه داخل أي موقع من مواقع العمل المختارة. ويمكنك إضافة مشروع ليبصم فيه أيضاً.": "The employee checks in from their phone at any of the selected work locations. You can also add a project where they may check in.",
+"بدون مشروع (مواقع العمل فقط)": "No project (work locations only)",
+"مواقع العمل + مشروع: ": "Work locations + project: ",
 };
