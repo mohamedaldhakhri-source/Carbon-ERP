@@ -830,3 +830,7 @@ table.att td{vertical-align:middle;padding-top:12px;padding-bottom:12px}
 .hbar em{display:block;height:100%;background:#2E7D4F;border-radius:2px}
 tr.att-abs .att-who b{color:var(--muted)}
 .btn .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--sunk);font-size:.72rem;margin-inline-start:4px}
+.att-rng{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 4px 0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.att-rng span{font-size:.8rem;color:var(--muted)}
+.att-rng input{border:0;background:none;font:inherit;height:30px;direction:ltr}
+.att-range{font-weight:600;margin:0 0 12px;color:var(--ink)}

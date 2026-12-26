@@ -20,6 +20,9 @@
   const norm = s => s.replace(/\s+/g, ' ').trim();
   // phrases whose word order changes, or that span numbers and symbols
   const RULES = [
+    [/(\d+) يوم · (\d+) موظف سجّلوا بصمة/g, (m, d, n) => d + ' day' + (d == 1 ? '' : 's') + ' · ' + n + ' employee' + (n == 1 ? '' : 's') + ' checked in'],
+    [/(\d+) يوم حضور · ([\d.]+) ساعة/g, (m, d, h) => d + ' day' + (d == 1 ? '' : 's') + ' present · ' + h + ' hrs'],
+    [/^من (\d+)$/g, 'of $1'],
     [/منتهي من (\d+) يوم/g, 'Expired $1 days ago'],
     [/^أندرويد · الإصدار ([\d.]+) · (\d+) ميجا$/g, 'Android · version $1 · $2 MB'],
     [/^صلاحيات خاصة: (\d+)$/g, 'Custom permissions: $1'],
@@ -32,8 +35,8 @@
     [/^ورشة الزجاج والألمنيوم - الرسيل$/g, 'Glass & aluminium workshop - Rusayl'],
     [/تم تسجيل الحضور (\d\d:\d\d)/g, 'Check-in recorded $1'],
     [/تم تسجيل الانصراف (\d\d:\d\d)/g, 'Check-out recorded $1'],
-    [/(حضورك|انصرافك) مسجل قبل شوي (\d\d:\d\d)/g, (m, a, t) => (a === 'حضورك' ? 'Check-in' : 'Check-out') + ' already recorded at ' + t],
-    [/ · أنت خارج موقع المشروع، انسجلت مع ملاحظة/g, ' · You are outside the project site; recorded with a note'],
+    [/(حضورك|انصرافك) مسجّل قبل قليل (\d\d:\d\d)/g, (m, a, t) => (a === 'حضورك' ? 'Check-in' : 'Check-out') + ' already recorded at ' + t],
+    [/ · أنت خارج موقع العمل، وسُجّلت مع ملاحظة/g, ' · You are outside the project site; recorded with a note'],
     [/\. أنت خارج موقع المشروع، انسجلت مع ملاحظة\./g, '. You are outside the project site; recorded with a note.'],
     [/الموقع محدد \(±(\d+) م\)/g, 'Location found (±$1 m)'],
     [/بصمات بانتظار الإرسال: (\d+)/g, 'Check-ins waiting to send: $1'],
@@ -43,7 +46,7 @@
     [/صباح الخير، /g, 'Good morning, '],
     [/مع السلامة، /g, 'Goodbye, '],
     [/(دخول|خروج) (\d\d:\d\d)/g, (m, a, t) => (a === 'دخول' ? 'In ' : 'Out ') + t],
-    [/الرقم الوظيفي (\d+) مستخدم لموظف ثاني/g, 'Employee number $1 is already used by another employee'],
+    [/الرقم الوظيفي (\d+) مستخدم لموظف آخر/g, 'Employee number $1 is already used by another employee'],
     [/ر\.ع/g, 'OMR'],
     [/تجاوز موعد التسليم ب ?(\d+) يوم( والإنجاز)?/g, (m, n, g) => 'Passed the handover date by ' + n + (n == 1 ? ' day' : ' days') + (g ? ' and progress' : '')],
     [/الطلب يتجاوز قيمة البند ب /g, 'The request exceeds the item value by '],
