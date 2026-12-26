@@ -2355,4 +2355,5 @@ window.EN = {
 "رقم البند\tالوصف\tالكمية\tالوحدة\tسعر الوحدة\tالإجمالي\n2\tأعمال التصميم\n2.1\tالتصميم المعماري المبدئي\t1\tمقطوعية\t3000\t3000": "Item no\tDescription\tQty\tUnit\tUnit rate\tTotal\n2\tDesign works\n2.1\tPreliminary architectural design\t1\tLump sum\t3000\t3000",
 "يجب إنجازه": "must be finished",
 "موعد الإنجاز": "Due",
+"السماح له بتسجيل الحضور ببصمة وجهه من هاتفه": "Allow them to check in with their face from their phone",
 };

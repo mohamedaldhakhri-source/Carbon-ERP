@@ -1319,7 +1319,9 @@ const hm = d => { const x = new Date(d); return String(x.getHours()).padStart(2,
 function faceEnroll(empId) {
   const e = EMP(empId); if (!e) return;
   ui.enr = { emp: empId, samples: [], busy: false };
-  modal('تسجيل بصمة الوجه · ' + esc(e.name), '<form class="f" data-form="face" data-emp="' + e.id + '">' +
+  const acc = e.profile ? S.profiles.find(u => u.id === e.profile) : null, askPhone = me.role === 'admin' && acc && acc.role !== 'admin' && !userCan(acc, 'att.phone');
+  modal('تسجيل بصمة الوجه · ' + esc(e.name), '<form class="f" data-form="face" data-emp="' + e.id + '"' + (askPhone ? ' data-acc="' + acc.id + '"' : '') + '>' +
+    (askPhone ? '<label class="mfa-rem sub-card" style="margin:0"><input type="checkbox" id="fc-phone" checked> السماح له بتسجيل الحضور ببصمة وجهه من هاتفه</label>' : '') +
     '<div class="sub-card"><label class="mfa-rem" style="margin:0"><input type="checkbox" id="fc-ok" required> الموظف وافق كتابياً على استخدام بصمة وجهه لتسجيل الحضور فقط</label>' +
     '<div class="fr"><label class="fld"><span>تاريخ الموافقة</span><input id="fc-d" type="date" value="' + iso(new Date()) + '" required></label><label class="fld"><span>نسخة الموافقة الموقّعة (اختياري)</span><input id="fc-f" type="file" accept="image/*,.pdf"></label></div></div>' +
     '<div class="fcam"><video id="fc-v" playsinline muted></video><div class="fcam-dots" id="fc-dots">' + '<i></i>'.repeat(5) + '</div></div>' +
@@ -2636,6 +2638,8 @@ document.addEventListener('submit', async e => {
       if (!document.getElementById('fc-ok').checked) return toast('يجب الحصول على موافقة الموظف أولاً', true);
       const cf = fileOf('fc-f'), cp = cf ? await upload(cf, 'hr/consent') : null; if (cf && !cp) return;
       await run(sb.rpc('set_employee_face', { p_emp: f.dataset.emp, p_samples: n.samples, p_consent_on: v('fc-d'), p_consent_path: cp }), 'حُفظت بصمة الوجه');
+      const ph = document.getElementById('fc-phone');
+      if (ph && ph.checked && f.dataset.acc) { try { await run(sb.rpc('set_user_perm', { p_user: f.dataset.acc, p_perm: 'att.phone', p_allow: true }), 'فُعّلت البصمة من الهاتف'); (S.uperm[f.dataset.acc] = S.uperm[f.dataset.acc] || {})['att.phone'] = true; } catch (x) { } }
       closeModal(); const fs = await sb.rpc('face_status'); S.faces = {}; (fs.data || []).forEach(x => { S.faces[x.employee_id] = x; }); render();
     } else if (kind === 'kpin') {
       if (await pinHash(v('kp-pin')) !== localStorage.getItem('att-pin')) return toast('الرمز غير صحيح', true);
