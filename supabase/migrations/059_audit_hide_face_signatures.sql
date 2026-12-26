@@ -1,0 +1,6 @@
+-- Face signatures (biometric numbers) were copied into audit_log by audit_row() on every
+-- face_learn update (Mohamed saw them on the activity log, 2026-12-26).
+-- audit_row() now strips employee_faces.samples, labels the row with the employee name,
+-- and skips updates where only the samples changed. Existing rows cleaned with
+-- update audit_log set changes = changes - 'samples' where table_name = 'employee_faces'.
+-- Full function body: as applied on the live database (migration 059_audit_hide_face_signatures).

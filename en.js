@@ -2289,4 +2289,6 @@ window.EN = {
 "للبصمة من الهاتف اربط الموظف بحساب في البرنامج (تعديل ← حساب النظام).": "For phone check-in, link the employee to an app account (Edit → System account).",
 "فُعّلت البصمة من الهاتف": "Phone check-in turned on",
 "أُوقفت البصمة من الهاتف": "Phone check-in turned off",
+"بصمة وجه موظف": "Employee face signature",
+"موقع الشركة": "Company location",
 };
