@@ -2241,5 +2241,17 @@ window.EN = {
   "هذا الأسبوع": "This week",
   "هذا الشهر": "This month",
   "الشهر الماضي": "Last month",
-  "يوم حضور": "days present"
+  "يوم حضور": "days present",
+"مشروع البصمة من الهاتف": "Phone check-in project",
+"مشروع البصمة": "Check-in project",
+"إذا اخترت مشروعاً فلن تُقبل بصمة الموظف من هاتفه إلا داخل موقع ذلك المشروع. وإن تركته فارغاً فتُقبل داخل موقع العمل المحدد.": "If you pick a project, the employee's phone check-in is accepted only inside that project's site. If left empty, it is accepted inside their work location.",
+"رابط Google Maps أو الإحداثيات": "Google Maps link or coordinates",
+"بصمة الهاتف خارج هذا النطاق تُرفض. حدّد الموقع بإحدى طريقتين: اضغط \"موقعي الحالي\" وأنت في الموقع، أو الصق رابط الموقع من Google Maps.": "Phone check-ins outside this radius are refused. Set the location either by pressing \"My current location\" while on site, or by pasting the site's Google Maps link.",
+"الرابط المختصر لا يحتوي على الإحداثيات. افتحه في المتصفح ثم انسخ الرابط الكامل من شريط العنوان، أو اضغط مطولاً على الموقع في Google Maps وانسخ الإحداثيات.": "A short link doesn't include the coordinates. Open it in the browser and copy the full link from the address bar, or long-press the spot in Google Maps and copy the coordinates.",
+"لم يُحدَّد لك موقع للبصمة بعد. تواصل مع الموارد البشرية.": "No check-in location has been set for you yet. Contact HR.",
+"موقع المشروع على الخريطة (رابط Google Maps)": "Project location on the map (Google Maps link)",
+"تجاهل الموقع الآن": "Skip location for now",
+"يمكنك تحديده لاحقاً من صفحة الحضور > مواقع الحضور.": "You can set it later from Attendance > Attendance sites.",
+"افتح الموقع في Google Maps وانسخ الرابط من شريط العنوان ثم الصقه هنا.": "Open the place in Google Maps, copy the link from the address bar and paste it here.",
+"الصق رابط موقع المشروع من Google Maps، أو ضع علامة على \"تجاهل الموقع الآن\".": "Paste the project's Google Maps link, or tick \"Skip location for now\".",
 };

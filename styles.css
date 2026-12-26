@@ -834,3 +834,5 @@ tr.att-abs .att-who b{color:var(--muted)}
 .att-rng span{font-size:.8rem;color:var(--muted)}
 .att-rng input{border:0;background:none;font:inherit;height:30px;direction:ltr}
 .att-range{font-weight:600;margin:0 0 12px;color:var(--ink)}
+.fld input.bad{border-color:var(--bad);background:#FFF6F6}
+.np-map{align-items:flex-end}.np-map .fld small{display:block;margin-top:4px;font-size:.76rem}.np-nomap{white-space:nowrap;margin:0 0 30px}

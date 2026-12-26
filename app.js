@@ -283,7 +283,7 @@ async function loadAll() {
   const allP = pr.map(p => ({
     approval: p.approval || 'approved', reqBy: p.requested_by, reqAt: p.created_at, apBy: p.approval_by, apAt: p.approval_at, apNote: p.approval_note,
     id: p.id, code: p.code, name: p.name, short: p.short_name, client: p.client, type: p.type, kind: p.type === 'gov' ? 'gov' : p.client_type === 'company' ? 'company' : 'private', cPhone: p.client_phone, cEmail: p.client_email, cId: p.client_id_no, cIdFile: p.client_id_path, cCr: p.client_cr, depts: p.depts || [], start: p.start_date, end: p.end_date,
-    status: p.status, stopReason: p.stop_reason, attLat: p.att_lat, attLng: p.att_lng, attR: p.att_radius, contractV: p.contract_value == null ? null : +p.contract_value, vat: +p.vat, gov: p.governorate, wil: p.wilayat, loc: p.location_note,
+    status: p.status, stopReason: p.stop_reason, attLat: p.att_lat, attLng: p.att_lng, attR: p.att_radius, attFree: !!p.att_free, contractV: p.contract_value == null ? null : +p.contract_value, vat: +p.vat, gov: p.governorate, wil: p.wilayat, loc: p.location_note,
     sched: { status: p.schedule_status, by: p.schedule_approved_by, at: p.schedule_approved_at, note: p.schedule_note },
     sections: secs.filter(s => s.project_id === p.id).map(s => [s.code, s.name]),
     boqNew: items.filter(b => b.project_id === p.id && b.approval && b.approval !== 'approved').map(b => ({ id: b.id, pid: p.id, c: b.code, s: b.section_code, d: b.description, q: +b.qty, u: b.unit, r: +b.rate, t: +b.total, dept: b.dept, st: b.approval, byId: b.added_by, at: b.added_at, oks: b.oks || {}, dec: b.decided_by, note: b.decide_note })),
@@ -296,7 +296,7 @@ async function loadAll() {
   S.edocs = (edocs || []).map(d => ({ id: d.id, emp: d.employee_id, kind: d.kind, title: d.title, no: d.doc_no, issue: d.issue_date, exp: d.expiry_date, file: d.file_path, renewed: d.renewed }));
   S.epay = {}; (epay || []).forEach(x => { S.epay[x.employee_id] = { basic: x.basic, housing: x.housing, transport: x.transport, other: x.other, bank: x.bank_name, iban: x.iban }; });
   S.projects = allP.filter(p => p.approval === 'approved');
-  { const w = await sb.from('work_sites').select('*').order('created_at'); S.sites = (w.data || []).map(x => ({ id: x.id, name: x.name, kind: x.kind, city: x.city, lat: x.lat, lng: x.lng, r: x.radius, active: x.active })); }
+  { const w = await sb.from('work_sites').select('*').order('created_at'); S.sites = (w.data || []).map(x => ({ id: x.id, name: x.name, kind: x.kind, city: x.city, lat: x.lat, lng: x.lng, r: x.radius, active: x.active, free: !!x.att_free })); }
   if (canHR()) sb.rpc('face_status').then(r => { S.faces = {}; (r.data || []).forEach(x => { S.faces[x.employee_id] = x; }); });
   S.pending = allP.filter(p => p.approval !== 'approved' && (can('proj.approve') || p.reqBy === me.id));
   S.requests = reqs.map(r => ({
@@ -1170,7 +1170,7 @@ function vEmp(id) {
     dd('الحالة الاجتماعية', esc(e.marital)) + dd('الرقم المدني', e.civil ? '<bdi dir="ltr">' + esc(e.civil) + '</bdi>' : '') + dd('رقم الجواز', e.passport ? '<bdi dir="ltr">' + esc(e.passport) + '</bdi>' : '') + '</dl></div>' +
     '<div class="card"><h2>التواصل</h2><dl class="dl">' + dd('الهاتف', e.phone ? '<bdi dir="ltr">' + esc(e.phone) + '</bdi>' : '') + dd('البريد', e.email ? '<bdi dir="ltr">' + esc(e.email) + '</bdi>' : '') + dd('العنوان', esc(e.addr)) +
     dd('للطوارئ', esc([e.emName, e.emPhone].filter(Boolean).join(' · '))) + dd('حساب البرنامج', acc ? esc(acc.full_name) + ' <span class="muted small" dir="ltr">' + esc(acc.username || '') + '</span>' : '') + '</dl></div>' +
-    '<div class="card"><h2>العمل</h2><dl class="dl">' + dd('الرقم الوظيفي', '<bdi dir="ltr">' + esc(e.no) + '</bdi>') + dd('الوظيفة', esc(e.job)) + dd('القسم', esc(e.dept)) + dd('مكان العمل', EMP_CAT[e.cat]) + dd('موقع العمل', esc(siteName(SITE(e.site)))) +
+    '<div class="card"><h2>العمل</h2><dl class="dl">' + dd('الرقم الوظيفي', '<bdi dir="ltr">' + esc(e.no) + '</bdi>') + dd('الوظيفة', esc(e.job)) + dd('القسم', esc(e.dept)) + dd('مكان العمل', EMP_CAT[e.cat]) + dd('موقع العمل', esc(siteName(SITE(e.site)))) + dd('مشروع البصمة', e.pid && P(e.pid) ? esc(pName(P(e.pid))) : '') +
     dd('المسؤول المباشر', mgr ? '<a href="#emp-' + mgr.id + '">' + esc(mgr.name) + '</a>' : '') + dd('تاريخ الالتحاق', e.join ? fd(e.join) + ' <span class="muted small">(' + svc(e) + ')</span>' : '') + dd('نوع العقد', EMP_CT[e.ct]) + (empLeft(e) ? dd('تاريخ ترك العمل', e.leave ? fd(e.leave) : '') : '') + '</dl></div></div>';
   const fc = (S.faces || {})[e.id];
   h += '<div class="card"><div class="ch"><h2>بصمة الوجه للحضور</h2>' + (me.role === 'admin' && fc ? '<button class="btn sm bad" data-act="faceDel" data-v="' + e.id + '">حذف البصمة</button>' : '') + (hrEdit() && !empLeft(e) ? '<button class="btn sm' + (fc ? '' : ' pri') + '" data-act="faceEnroll" data-v="' + e.id + '">' + ico('face') + (fc ? ' إعادة التسجيل' : ' تسجيل بصمة الوجه') + '</button>' : '') + '</div>' +
@@ -1234,7 +1234,8 @@ function empForm(id) {
       '<b class="small">مستندات إضافية (اختياري، حتى ' + EXTRA_MAX + ')</b><div id="em-xdocs"></div><div><button type="button" class="btn sm" data-act="addXdoc">+ مستند إضافي</button></div>') +
     '<b class="small">التواصل</b><div class="fr">' + t('phone', 'الهاتف', e.phone, ' dir="ltr" type="tel"') + t('email', 'البريد (اختياري)', e.email, ' dir="ltr" type="email"') + t('addr', 'العنوان', e.addr) + '</div>' +
     '<div class="fr">' + t('emName', 'شخص للطوارئ', e.emName) + t('emPhone', 'هاتف الطوارئ', e.emPhone, ' dir="ltr" type="tel"') + '</div>' +
-    '<b class="small">العمل</b><div class="fr">' + t('no', 'الرقم الوظيفي', id ? e.no : nextEmpNo(), ' required dir="ltr" inputmode="numeric" pattern="[0-9]{4,10}" title="رقم من 4 إلى 10 أرقام"') + '</div><div class="fr">' + t('job', 'الوظيفة', e.job, ' required placeholder="مثال: نجار، مهندس موقع، محاسب"') + sel('dept', 'القسم', withCur(EMP_DEPTS(), e.dept), e.dept, true) + sel('cat', 'مكان العمل', EMP_CAT, e.cat) + sel('site', 'موقع العمل', Object.fromEntries((S.sites || []).filter(w => w.active || w.id === e.site).map(w => [w.id, siteName(w)])), e.site, true) + '</div>' +
+    '<b class="small">العمل</b><div class="fr">' + t('no', 'الرقم الوظيفي', id ? e.no : nextEmpNo(), ' required dir="ltr" inputmode="numeric" pattern="[0-9]{4,10}" title="رقم من 4 إلى 10 أرقام"') + '</div><div class="fr">' + t('job', 'الوظيفة', e.job, ' required placeholder="مثال: نجار، مهندس موقع، محاسب"') + sel('dept', 'القسم', withCur(EMP_DEPTS(), e.dept), e.dept, true) + sel('cat', 'مكان العمل', EMP_CAT, e.cat) + sel('site', 'موقع العمل', Object.fromEntries((S.sites || []).filter(w => w.active || w.id === e.site).map(w => [w.id, siteName(w)])), e.site, true) +
+      sel('pid', 'مشروع البصمة من الهاتف', Object.fromEntries(S.projects.filter(p => !ended(p) || p.id === e.pid).map(p => [p.id, pName(p)])), e.pid, true) + '</div><p class="small muted" style="margin:-4px 0 8px">إذا اخترت مشروعاً فلن تُقبل بصمة الموظف من هاتفه إلا داخل موقع ذلك المشروع. وإن تركته فارغاً فتُقبل داخل موقع العمل المحدد.</p>' +
     '<div class="fr">' + sel('mgr', 'المسؤول المباشر', mgrs, e.mgr, true) + sel('profile', 'حساب النظام (إن وُجد)', accs, e.profile, true) + '</div>' +
     '<div class="fr">' + t('join', 'تاريخ الالتحاق', e.join, ' type="date"') + sel('ct', 'نوع العقد', EMP_CT, e.ct, true) + sel('status', 'الحالة', EMP_ST, e.status) + t('leave', 'تاريخ ترك العمل', e.leave, ' type="date"') + '</div>' +
     (id ? '' : '<label class="fld"><span>صورة الموظف (اختياري)</span><input id="em-photo" type="file" accept="image/*"></label>') +
@@ -1388,16 +1389,30 @@ async function punchGo() {
     for (let i = 0; i < 3; i++) {
       const q = await sb.rpc('att_self_punch', { p_desc: cap2.desc, p_lat: g.latitude, p_lng: g.longitude, p_accuracy: g.accuracy, p_photo: null, p_device: (navigator.userAgent || '').slice(0, 80) });
       if (q.error) throw q.error; r = q.data;
-      if (r.ok || i === 2 || !ui.cam) break;
+      if (r.ok || r.reason !== 'mismatch' || i === 2 || !ui.cam) break;
       msg('لحظة، جارٍ إعادة القراءة…'); cap2 = await liveCapture(v, msg, () => m.busy && !!document.getElementById('pc-v'), 4000); if (!cap2) break;
     }
     camStop();
     m.busy = false;
-    m.msg = !r.ok ? 'الوجه لا يطابق بصمتك المسجلة. أعد المحاولة.' : r.dup ? 'سُجّلت قبل قليل.' : (r.kind === 'in' ? 'تم تسجيل الحضور ' : 'تم تسجيل الانصراف ') + hm(r.at) + (r.outside ? '. أنت خارج موقع العمل، وسُجّلت البصمة مع ملاحظة.' : '.');
+    m.msg = !r.ok ? punchRefused(r) : r.dup ? 'سُجّلت قبل قليل.' : (r.kind === 'in' ? 'تم تسجيل الحضور ' : 'تم تسجيل الانصراف ') + hm(r.at) + (r.place ? ' · ' + r.place.trim() : '') + '.';
     toast(m.msg, !r.ok); m.me = null; render();
   } catch (e) { camStop(); m.busy = false; m.msg = camErr(e); render(); }
 }
 
+// Coordinates from a Google Maps link (place pin !3d!4d, @lat,lng, q=/ll=/query=) or a plain "lat, lng".
+const mapCoords = v => {
+  try { v = decodeURIComponent(String(v || '')).trim(); } catch (x) { v = String(v || '').trim(); } const n = '(-?\\d{1,2}(?:\\.\\d+)?)', m2 = '(-?\\d{1,3}(?:\\.\\d+)?)';
+  const m = v.match(new RegExp('!3d' + n + '!4d' + m2)) || v.match(new RegExp('[?&](?:q|ll|query|destination)=' + n + ',\\s*' + m2)) || v.match(new RegExp('@' + n + ',' + m2)) || v.match(new RegExp('^' + n + '\\s*[, ]\\s*' + m2 + '$'));
+  if (!m) return null; const a = +m[1], b = +m[2];
+  return Math.abs(a) <= 90 && Math.abs(b) <= 180 ? [a, b] : null;
+};
+const kmTxt = m => m >= 1000 ? (m / 1000).toFixed(1) + ' كم' : m + ' متر';
+// Why the server refused a phone punch (nothing was recorded).
+const punchRefused = r => r.reason === 'outside' ? 'أنت على بعد ' + kmTxt(r.distance) + ' من موقع ' + r.place.trim() + '. البصمة مسموحة داخل الموقع فقط (' + r.radius + ' متر).'
+  : r.reason === 'weak' ? 'إشارة تحديد الموقع ضعيفة (دقتها ' + r.accuracy + ' متر). انتظر قليلاً في مكان مكشوف ثم أعد المحاولة.'
+  : r.reason === 'noloc' ? 'لم يُحدَّد موقع ' + r.place.trim() + ' على الخريطة بعد. تواصل مع الموارد البشرية.'
+  : r.reason === 'noplace' ? 'لم يُحدَّد لك موقع للبصمة بعد. تواصل مع الموارد البشرية.'
+  : 'الوجه لا يطابق بصمتك المسجلة. أعد المحاولة.';
 /* The attendance screen on the site device. */
 const KQ = 'att-queue';
 const kq = () => { try { return JSON.parse(localStorage.getItem(KQ) || '[]'); } catch (x) { return []; } };
@@ -1605,13 +1620,13 @@ async function loadAtt(key) {
 }
 const wsForm = w => '<form class="f sub-card" data-form="wsite" data-v="' + (w.id || '') + '"><div class="fr"><label class="fld"><span>اسم الموقع</span><input name="n" required value="' + esc(w.name || '') + '" placeholder="مثال: المنجرة"></label><label class="fld"><span>المدينة / الولاية</span><input name="c" value="' + esc(w.city || '') + '"></label>' +
   '<label class="fld"><span>النوع</span><select name="k">' + Object.entries(SITE_KIND).map(([k, l]) => '<option value="' + k + '"' + ((w.kind || 'office') === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label></div>' +
-  '<div class="fr"><label class="fld"><span>خط العرض</span><input name="lat" dir="ltr" inputmode="decimal" value="' + (w.lat ?? '') + '"></label><label class="fld"><span>خط الطول</span><input name="lng" dir="ltr" inputmode="decimal" value="' + (w.lng ?? '') + '"></label><label class="fld"><span>نصف القطر (متر)</span><input name="r" type="number" min="30" max="5000" value="' + (w.r || 200) + '"></label></div>' +
+  '<div class="fr">' + '<label class="fld"><span>رابط Google Maps أو الإحداثيات</span><input name="gmap" dir="ltr" placeholder="https://www.google.com/maps/@23.58,58.38 أو 23.58, 58.38"></label>' + '</div><div class="fr"><label class="fld"><span>خط العرض</span><input name="lat" dir="ltr" inputmode="decimal" value="' + (w.lat ?? '') + '"></label><label class="fld"><span>خط الطول</span><input name="lng" dir="ltr" inputmode="decimal" value="' + (w.lng ?? '') + '"></label><label class="fld"><span>نصف القطر (متر)</span><input name="r" type="number" min="30" max="5000" value="' + (w.r || 200) + '"></label></div>' +
   '<div class="actions">' + (w.id ? '<label class="mfa-rem" style="margin:0"><input type="checkbox" name="act"' + (w.active !== false ? ' checked' : '') + '> فعّال</label>' : '') + '<button class="btn sm" type="button" data-act="attHere">موقعي الحالي</button><button class="btn sm pri" type="submit">' + (w.id ? 'حفظ' : 'إضافة') + '</button>' + (w.lat != null ? '<a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + w.lat + ',' + w.lng + '">عرض على الخريطة</a>' : '') + '</div></form>';
 function attSites() {
   modal('مواقع الحضور', '<h3 style="margin:0">مواقع الشركة</h3><p class="small muted" style="margin:0">المكاتب والورش والمخازن. يمكنك تحديد موقع عمل كل موظف منها.</p>' + (S.sites || []).map(wsForm).join('') +
-    '<div id="ws-new"></div><button class="btn sm" type="button" data-act="wsNew">+ إضافة موقع</button><h3 style="margin:16px 0 0">المشاريع</h3><p class="small muted">حدّد مكان كل مشروع ونصف القطر بالأمتار. البصمة الأبعد من ذلك تُسجَّل مع ملاحظة "خارج الموقع". أسهل طريقة: افتح هذه الصفحة وأنت في الموقع واضغط "موقعي الحالي".</p>' +
-    S.projects.filter(p => !ended(p)).map(p => '<form class="f sub-card" data-form="attSite" data-v="' + p.id + '"><b>' + esc(pName(p)) + '</b><div class="fr"><label class="fld"><span>خط العرض</span><input name="lat" dir="ltr" inputmode="decimal" value="' + (p.attLat ?? '') + '"></label><label class="fld"><span>خط الطول</span><input name="lng" dir="ltr" inputmode="decimal" value="' + (p.attLng ?? '') + '"></label><label class="fld"><span>نصف القطر (متر)</span><input name="r" type="number" min="30" max="5000" value="' + (p.attR || 300) + '"></label></div>' +
-      '<div class="actions"><button class="btn sm" type="button" data-act="attHere">موقعي الحالي</button><button class="btn sm pri" type="submit">حفظ</button>' + (p.attLat != null ? '<a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + p.attLat + ',' + p.attLng + '">عرض على الخريطة</a>' : '') + '</div></form>').join(''), 'wide');
+    '<div id="ws-new"></div><button class="btn sm" type="button" data-act="wsNew">+ إضافة موقع</button><h3 style="margin:16px 0 0">المشاريع</h3><p class="small muted">حدّد مكان كل مشروع ونصف القطر بالأمتار. بصمة الهاتف خارج هذا النطاق تُرفض. حدّد الموقع بإحدى طريقتين: اضغط "موقعي الحالي" وأنت في الموقع، أو الصق رابط الموقع من Google Maps.</p>' +
+    S.projects.filter(p => !ended(p)).map(p => '<form class="f sub-card" data-form="attSite" data-v="' + p.id + '"><b>' + esc(pName(p)) + '</b><div class="fr">' + '<label class="fld"><span>رابط Google Maps أو الإحداثيات</span><input name="gmap" dir="ltr" placeholder="https://www.google.com/maps/@23.58,58.38 أو 23.58, 58.38"></label>' + '</div><div class="fr"><label class="fld"><span>خط العرض</span><input name="lat" dir="ltr" inputmode="decimal" value="' + (p.attLat ?? '') + '"></label><label class="fld"><span>خط الطول</span><input name="lng" dir="ltr" inputmode="decimal" value="' + (p.attLng ?? '') + '"></label><label class="fld"><span>نصف القطر (متر)</span><input name="r" type="number" min="30" max="5000" value="' + (p.attR || 300) + '"></label></div>' +
+      '<div class="actions">' + '<button class="btn sm" type="button" data-act="attHere">موقعي الحالي</button><button class="btn sm pri" type="submit">حفظ</button>' + (p.attLat != null ? '<a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + p.attLat + ',' + p.attLng + '">عرض على الخريطة</a>' : '') + '</div></form>').join(''), 'wide');
 }
 function attManual() {
   const work = S.emps.filter(e => !empLeft(e));
@@ -1799,9 +1814,11 @@ function npState() {
   if (!ui.np) ui.np = { f: { code: '', kind: 'gov', start: iso(today), depts: [] }, sections: [], items: [], tasks: [], notes: '', stated: 0, schedNotes: '', busy: '' };
   return ui.np;
 }
+const npMapHint = f => { if (f.nomap) return 'يمكنك تحديده لاحقاً من صفحة الحضور > مواقع الحضور.'; const c = mapCoords(f.map); return c ? '✓ ' + c[0] + ', ' + c[1] : 'افتح الموقع في Google Maps وانسخ الرابط من شريط العنوان ثم الصقه هنا.'; };
 function npSync() {
   const n = ui.np; if (!n) return;
   document.querySelectorAll('[data-npf]').forEach(el => { n.f[el.dataset.npf] = el.value; });
+  const nm = document.getElementById('np-nomap'); if (nm) n.f.nomap = nm.checked;
   const ds = document.querySelectorAll('[name=np-dept]');
   if (ds.length) n.f.depts = [...ds].filter(x => x.checked).map(x => x.value);
 }
@@ -2004,6 +2021,8 @@ function vNewProject() {
     '<div class="fr"><label class="fld"><span>اسم المشروع الكامل</span><input data-npf="name" id="np-name" required value="' + fv('name') + '"></label><label class="fld"><span>اسم مختصر (يظهر في القوائم)</span><input data-npf="short" id="np-short" required value="' + fv('short') + '"></label></div>' +
     clientFields(f, n) +
     '<div class="fr"><label class="fld"><span>تفاصيل الموقع (المنطقة أو العنوان)</span><input data-npf="loc" id="np-loc" value="' + fv('loc') + '" placeholder="مثال: الخوض، قرب جامعة السلطان قابوس"></label></div>' +
+    '<div class="fr np-map"><label class="fld"><span>موقع المشروع على الخريطة (رابط Google Maps)</span><input data-npf="map" id="np-map" name="gmap" dir="ltr" value="' + fv('map') + '" placeholder="https://www.google.com/maps/..."' + (f.nomap ? ' disabled' : '') + '><small class="muted" id="np-map-ok" dir="auto">' + npMapHint(f) + '</small></label>' +
+    '<label class="mfa-rem np-nomap"><input type="checkbox" id="np-nomap"' + (f.nomap ? ' checked' : '') + '> تجاهل الموقع الآن</label></div>' +
     '<div class="fr"><label class="fld"><span>المحافظة</span><select data-npf="gov" id="np-gov" required>' + govOpts(f.gov) + '</select></label><label class="fld"><span>الولاية</span><select data-npf="wil" id="np-wil" required>' + wilOpts(f.gov, f.wil) + '</select></label></div>' +
     '<div class="fr"><label class="fld"><span>تاريخ البداية</span><input data-npf="start" id="np-start" type="date" required value="' + fv('start') + '"></label><label class="fld"><span>موعد التسليم المتفق عليه</span><input data-npf="end" id="np-end" type="date" required value="' + fv('end') + '"></label></div>' +
     '</div>';
@@ -2430,6 +2449,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); if (e.key === 'Enter') { const g = e.target.closest && e.target.closest('[data-go]'); if (g && g.tagName === 'DIV') location.hash = g.dataset.go; } });
 document.addEventListener('change', async e => {
+  if (e.target.id === 'np-nomap') { npSync(); const mi = document.getElementById('np-map'); mi.disabled = e.target.checked; mi.classList.remove('bad'); document.getElementById('np-map-ok').textContent = npMapHint(ui.np.f); return; }
   if (e.target.closest && e.target.closest('.dchk')) {
     const box = e.target.closest('.dchk'), others = [...box.querySelectorAll('input:not([value="*"])')], all = box.querySelector('input[value="*"]');
     if (e.target.value === '*') others.forEach(x => { x.checked = e.target.checked; }); else all.checked = others.every(x => x.checked);
@@ -2493,6 +2513,11 @@ document.addEventListener('change', async e => {
 });
 document.addEventListener('input', e => {
   const t = e.target;
+  if (t.name === 'gmap') {
+    const c = mapCoords(t.value), f = t.closest('form'), hint = document.getElementById('np-map-ok');
+    if (hint) hint.textContent = npMapHint({ map: t.value });
+    if (c) { if (f.elements.lat) { f.elements.lat.value = c[0]; f.elements.lng.value = c[1]; } t.classList.remove('bad'); } else { t.classList.toggle('bad', !!t.value.trim()); if (/goo\.gl|g\.co\//.test(t.value) && !t.dataset.hint) { t.dataset.hint = 1; toast('الرابط المختصر لا يحتوي على الإحداثيات. افتحه في المتصفح ثم انسخ الرابط الكامل من شريط العنوان، أو اضغط مطولاً على الموقع في Google Maps وانسخ الإحداثيات.', true); } }
+  }
   if (t.dataset.npd != null && ui.np && t.value) ui.np.items[+t.dataset.npd][t.dataset.k] = t.value;
   if (t.dataset.ted != null && ui.ted && t.value && t.dataset.k !== 'days') tedSet(+t.dataset.ted, t.dataset.k, t.value);
 });
@@ -2566,7 +2591,7 @@ document.addEventListener('submit', async e => {
       const no = g('no').trim(); if (!/^\d{4,10}$/.test(no)) return toast('الرقم الوظيفي لازم يكون من 4 إلى 10 أرقام', true);
       if (S.emps.some(x => x.no === no && x.id !== id)) return toast('الرقم الوظيفي ' + no + ' مستخدم لموظف آخر', true);
       const row = { emp_no: no, full_name: g('name').toUpperCase().replace(/\s+/g, ' '), name_ar: g('nameAr') || null, nationality: g('nat') || null, gender: g('gender') || null, birth_date: g('birth') || null, marital: g('marital') || null,
-        phone: g('phone') || null, email: g('email') || null, address: g('addr') || null, emergency_name: g('emName') || null, emergency_phone: g('emPhone') || null, job_title: g('job') || null, site_id: g('site') || null, department: g('dept') || null, category: g('cat'),
+        phone: g('phone') || null, email: g('email') || null, address: g('addr') || null, emergency_name: g('emName') || null, emergency_phone: g('emPhone') || null, job_title: g('job') || null, site_id: g('site') || null, project_id: g('pid') || null, department: g('dept') || null, category: g('cat'),
         manager_id: g('mgr') || null, profile_id: g('profile') || null, join_date: g('join') || null, contract_type: g('ct') || null, status: g('status'), leave_date: g('leave') || null, notes: g('notes') || null, updated_at: new Date().toISOString() };
       // a new employee comes with the identity documents for their nationality
       const ids = id ? [] : ID_DOCS(row.nationality).map(([kind, k]) => ({ kind, no: g(k + '-no'), exp: g(k + '-exp'), file: fileOf('em-' + k + '-f') }));
@@ -2604,11 +2629,11 @@ document.addEventListener('submit', async e => {
       if ((row.lat == null) !== (row.lng == null)) return toast('اكتب خط العرض وخط الطول مع بعض', true);
       if (f.dataset.v) { row.active = f.act ? f.act.checked : true; await run(sb.from('work_sites').update(row).eq('id', f.dataset.v), 'حُفظ الموقع'); }
       else await run(sb.from('work_sites').insert(row), 'أُضيف الموقع');
-      const w = await sb.from('work_sites').select('*').order('created_at'); S.sites = (w.data || []).map(x => ({ id: x.id, name: x.name, kind: x.kind, city: x.city, lat: x.lat, lng: x.lng, r: x.radius, active: x.active }));
+      const w = await sb.from('work_sites').select('*').order('created_at'); S.sites = (w.data || []).map(x => ({ id: x.id, name: x.name, kind: x.kind, city: x.city, lat: x.lat, lng: x.lng, r: x.radius, active: x.active, free: !!x.att_free }));
       attSites();
     } else if (kind === 'attSite') {
       const lat = f.lat.value.trim(), lng = f.lng.value.trim();
-      await run(sb.rpc('set_att_site', { p_project: f.dataset.v, p_lat: lat === '' ? null : +lat, p_lng: lng === '' ? null : +lng, p_radius: +f.r.value || 300 }), 'حُفظ موقع الحضور');
+      await run(sb.rpc('set_att_site2', { p_project: f.dataset.v, p_lat: lat === '' ? null : +lat, p_lng: lng === '' ? null : +lng, p_radius: +f.r.value || 300, p_free: false }), 'حُفظ موقع الحضور');
       const p = P(f.dataset.v); if (p) { p.attLat = lat === '' ? null : +lat; p.attLng = lng === '' ? null : +lng; p.attR = +f.r.value || 300; }
     } else if (kind === 'attManual') {
       await run(sb.from('attendance').insert({ employee_id: v('am-e'), kind: v('am-k'), at: new Date(v('am-t')).toISOString(), project_id: v('am-p') || null, source: 'manual', note: v('am-n') }), 'سُجّل');
@@ -2690,11 +2715,13 @@ document.addEventListener('submit', async e => {
       if (pf.end < pf.start) { toast('موعد التسليم قبل تاريخ البداية', true); return; }
       const badT = n.items.find(i => (i.start || i.end) && (!i.start || !i.end || i.end < i.start));
       if (badT) { toast('راجع تواريخ البند ' + badT.code + ': النهاية لازم بعد البداية', true); return; }
+      const at = pf.nomap ? null : mapCoords(pf.map);
+      if (!pf.nomap && !at) { toast('الصق رابط موقع المشروع من Google Maps، أو ضع علامة على "تجاهل الموقع الآن".', true); const mi = document.getElementById('np-map'); if (mi) { mi.classList.add('bad'); mi.focus(); } return; }
       const kind = pf.kind || 'gov';
       if (kind !== 'gov' && !n.idFile) { toast(kind === 'company' ? 'ارفق نسخة من السجل التجاري للشركة' : 'ارفق نسخة من البطاقة الشخصية للعميل', true); return; }
       const idPath = kind !== 'gov' ? await upload(n.idFile, 'clients') : null;
       if (kind !== 'gov' && !idPath) return;
-      const pr = await run(sb.from('projects').insert(Object.assign({}, { name: pf.name, short_name: pf.short, client: pf.client || '', type: kind === 'gov' ? 'gov' : 'private', client_type: kind === 'gov' ? null : kind === 'company' ? 'company' : 'individual', client_phone: kind === 'gov' ? null : pf.cPhone || null, client_email: kind === 'gov' ? null : pf.cEmail || null, client_id_no: kind === 'private' ? pf.cId || null : null, client_id_path: idPath, client_cr: kind === 'company' ? pf.cCr || null : null, approval: can('proj.create') ? 'approved' : 'pending', requested_by: me.id, depts: pf.depts, start_date: pf.start, end_date: pf.end, governorate: pf.gov || null, wilayat: pf.wil || null, location_note: pf.loc || null })).select().single());
+      const pr = await run(sb.from('projects').insert(Object.assign({}, at ? { att_lat: at[0], att_lng: at[1] } : {}, { name: pf.name, short_name: pf.short, client: pf.client || '', type: kind === 'gov' ? 'gov' : 'private', client_type: kind === 'gov' ? null : kind === 'company' ? 'company' : 'individual', client_phone: kind === 'gov' ? null : pf.cPhone || null, client_email: kind === 'gov' ? null : pf.cEmail || null, client_id_no: kind === 'private' ? pf.cId || null : null, client_id_path: idPath, client_cr: kind === 'company' ? pf.cCr || null : null, approval: can('proj.create') ? 'approved' : 'pending', requested_by: me.id, depts: pf.depts, start_date: pf.start, end_date: pf.end, governorate: pf.gov || null, wilayat: pf.wil || null, location_note: pf.loc || null })).select().single());
       const secs = n.sections.slice(); n.items.forEach(i => { if (!secs.find(x => x[0] === i.sec)) secs.push([i.sec, 'قسم ' + i.sec]); });
       if (secs.length) await run(sb.from('boq_sections').insert(secs.map((x, i) => ({ project_id: pr.id, code: x[0], name: x[1], sort: i }))));
       if (n.items.length) await run(sb.from('boq_items').insert(n.items.map((b, i) => ({ project_id: pr.id, section_code: b.sec, code: b.code, description: b.desc, qty: b.qty, unit: b.unit, rate: b.rate, total: b.total, dept: b.dept || null, start_date: b.start || null, end_date: b.end || null, sort: i }))));

@@ -20,6 +20,9 @@
   const norm = s => s.replace(/\s+/g, ' ').trim();
   // phrases whose word order changes, or that span numbers and symbols
   const RULES = [
+    [/أنت على بعد ([\d.]+) (كم|متر) من موقع (.+?)\. البصمة مسموحة داخل الموقع فقط \((\d+) متر\)\./g, (m, d, u, p, r) => 'You are ' + d + (u === 'كم' ? ' km' : ' m') + ' from ' + p + '. Check-in is allowed only on site (' + r + ' m).'],
+    [/إشارة تحديد الموقع ضعيفة \(دقتها (\d+) متر\)\. انتظر قليلاً في مكان مكشوف ثم أعد المحاولة\./g, 'Location signal is weak (accuracy $1 m). Wait a moment in an open spot and try again.'],
+    [/لم يُحدَّد موقع (.+?) على الخريطة بعد\. تواصل مع الموارد البشرية\./g, 'The location of $1 has not been set on the map yet. Contact HR.'],
     [/(\d+) يوم · (\d+) موظف سجّلوا بصمة/g, (m, d, n) => d + ' day' + (d == 1 ? '' : 's') + ' · ' + n + ' employee' + (n == 1 ? '' : 's') + ' checked in'],
     [/(\d+) يوم حضور · ([\d.]+) ساعة/g, (m, d, h) => d + ' day' + (d == 1 ? '' : 's') + ' present · ' + h + ' hrs'],
     [/^من (\d+)$/g, 'of $1'],
