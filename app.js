@@ -573,7 +573,7 @@ function vRequest(id) {
   const rejIdx = r.stage === 'rejected' ? STAGES.findIndex(s => s.k === rejStage(r)) : -1;
   const bi = r.boq ? itemByCode(p, r.boq) : null;
   let h = '<div class="head"><div class="t"><span class="crumb"><a href="#requests">طلبات المواد</a> / ' + esc(r.no) + '</span><h1>طلب مواد ' + esc(r.no) + '</h1><div class="actions"><span class="pill ' + si.c + '">' + si.l + '</span><a class="tag" href="#p-' + p.id + '">' + esc(pName(p)) + '</a><span class="tag">' + DEPTS[r.dept] + '</span>' + (me.role === 'admin' ? '<button class="btn sm bad" data-act="adminDel" data-t="material_requests" data-v="' + r.id + '" data-l="' + esc('طلب المواد ' + r.no) + '">حذف الطلب</button>' : '') + '</div></div></div>';
-  h += '<div class="card"><div class="steps">' + STAGES.map((s, i) => { let c = ''; if (r.stage === 'rejected') { c = i < rejIdx ? 'done' : i === rejIdx ? 'rej' : ''; } else if (r.stage === 'done' || i < idx) c = 'done'; else if (i === idx) c = 'cur'; const at = c === 'cur' ? reqAt(r) : null; return '<div class="step ' + c + '"><span class="dot">' + (c === 'done' ? '✓' : c === 'rej' ? '✕' : i + 1) + '</span>' + s.l + (at ? '<span class="small" style="color:var(--warn)">عند ' + esc(whoNames(at.ppl)) + ' · ' + ago(at.since) + '</span>' : '') + '</div>'; }).join('') + '</div>' + (reqAt(r) ? '<p class="small" style="margin:10px 0 0">📍 الطلب الآن لدى <b>' + esc(whoNames(reqAt(r).ppl)) + '</b> (' + esc(reqAt(r).step) + ')، ' + ago(reqAt(r).since) + '.</p>' : '') + '</div>';
+  h += '<div class="card"><div class="steps">' + STAGES.map((s, i) => { let c = ''; if (r.stage === 'rejected') { c = i < rejIdx ? 'done' : i === rejIdx ? 'rej' : ''; } else if (r.stage === 'done' || i < idx) c = 'done'; else if (i === idx) c = 'cur'; const at = c === 'cur' ? reqAt(r) : null; return '<div class="step ' + c + '"><span class="dot">' + (c === 'done' ? '✓' : c === 'rej' ? '✕' : i + 1) + '</span>' + s.l + (at ? '<span class="small" style="color:var(--warn)">عند ' + esc(whoNames(at.ppl)) + ' · ' + ago(at.since) + '</span>' : '') + '</div>'; }).join('') + '</div>' + (reqAt(r) ? '<p class="small" style="margin:10px 0 0">📍 <span>الطلب الآن لدى</span> <b>' + esc(whoNames(reqAt(r).ppl)) + '</b> (' + esc(reqAt(r).step) + ')، ' + ago(reqAt(r).since) + '.</p>' : '') + '</div>';
   h += '<div class="grid2"><div style="display:flex;flex-direction:column;gap:18px;min-width:0">';
   h += actionPanel(r, p);
   const priced = r.items.some(it => it.pr != null), itot = r.items.reduce((a, it) => a + (it.pr || 0) * it.q, 0);
@@ -882,7 +882,7 @@ function repData(k) {
           C(x.qs), C(x.mine.length), C(prj || '—'), x.tot, all ? x.tot / all * 100 : 0, { d: x.last }, C(s.active ? 'فعّال' : 'موقوف')]; }),
       foot: [C('الإجمالي'), '', '', '', C(data.reduce((a, x) => a + x.qs, 0)), C(pos.filter(r => data.some(x => x.mine.includes(r))).length), '', all, '', '', ''] }];
     if (f.sup) secs.push(poSec(data[0] ? data[0].mine : [], 'أوامر الشراء من هذا المورّد'));
-    return { kpis: [['الموردين', sups.length, sups.filter(s => s.active).length + ' فعّال'], ['تعاملنا معهم', data.filter(x => x.mine.length).length, 'في الفترة المختارة'], ['إجمالي المشتريات', money(all) + ' ر.ع', pos.length + ' أمر شراء'], ['بيانات بنكية ناقصة', noBank.length, noBank.length ? 'لازم تكتمل قبل الدفع' : 'كلها مكتملة', noBank.length]], secs };
+    return { kpis: [['الموردين', sups.length, sups.filter(s => s.active).length + ' فعّال'], ['تعاملنا معهم', data.filter(x => x.mine.length).length, 'في الفترة المختارة'], ['إجمالي المشتريات', money(all) + ' ر.ع', pos.length + ' أمر شراء'], ['بيانات بنكية ناقصة', noBank.length, noBank.length ? 'يجب أن تكتمل قبل الدفع' : 'كلها مكتملة', noBank.length]], secs };
   }
   if (k === 'purchases') {
     const list = pos.filter(r => !f.sup || (selQuote(r) || {}).supId === f.sup), tot = list.reduce((a, r) => a + reqAmt(r), 0);
@@ -1043,9 +1043,9 @@ const PER_PERSON = k => false;
 const PERM_ROLES = ['owner', 'gm', 'hr', 'head', 'site', 'procurement', 'qs', 'finance', 'device'];
 function vPerms() {
   if (me.role !== 'admin') return '<div class="empty">الصلاحيات لمدير النظام فقط.</div>';
-  const KN = { any: 'تكفي موافقة واحدة', all: 'لازم الكل يوافقون', step: 'خطوة' };
+  const KN = { any: 'تكفي موافقة واحدة', all: 'يجب أن يوافق الجميع', step: 'خطوة' };
   let h = '<div class="head"><div class="t"><h1>الصلاحيات</h1><span class="muted">حدّد صلاحيات كل دور في النظام. يسري التغيير فوراً على جميع المستخدمين. لمدير النظام جميع الصلاحيات دائماً.</span><span class="muted small">لمنح شخص معيّن صلاحية إضافية أو سحبها منه: من صفحة المستخدمين اضغط "الصلاحيات" بجانب اسمه.</span></div></div>';
-  h += '<div class="card"><p class="muted small" style="margin-top:0">• <b>تكفي موافقة واحدة</b>: يمكن لأي دور محدد الاعتماد منفرداً. • <b>لازم الكل يوافقون</b>: كل دور محدد لازم يوافق. • <b>خطوة</b>: إذا ما حددت أي دور، الخطوة تنشال من مسار الطلب.</p>';
+  h += '<div class="card"><p class="muted small" style="margin-top:0"><span>• <b>تكفي موافقة واحدة</b>: يمكن لأي دور محدد الاعتماد منفرداً.</span> <span>• <b>يجب أن يوافق الجميع</b>: يجب أن يوافق كل دور محدد.</span> <span>• <b>خطوة</b>: إذا لم تحدد أي دور، تُحذف الخطوة من مسار الطلب.</span></p>';
   PERMS.forEach(([g, list]) => {
     h += '<h2 style="margin:18px 0 8px">' + g + '</h2><div class="tbl"><table class="perm"><thead><tr><th>الصلاحية</th>' + PERM_ROLES.map(r => '<th class="c">' + ROLES[r] + '</th>').join('') + '<th class="c">' + ROLES.admin + '</th></tr></thead><tbody>' +
       list.map(([k, l, kind]) => { const n = (S.perms[k] || []).length;
@@ -1073,7 +1073,7 @@ function vUserPerms(id) {
           '<td class="c"><select data-uperm="' + k + '" data-user="' + u.id + '" aria-label="' + esc(l) + '"><option value="role"' + (st === 'role' ? ' selected' : '') + '>حسب الدور</option><option value="allow"' + (st === 'allow' ? ' selected' : '') + '>سماح</option><option value="deny"' + (st === 'deny' ? ' selected' : '') + '>منع</option></select></td>' +
           '<td class="c">' + (fin ? '<span class="pill p-ok">مسموح</span>' : '<span class="pill p-bad">غير مسموح</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>';
   });
-  return h + '<p class="hint">موافقة البنود المضافة للـ BOQ تبقى حسب الدور، لأن كل دور محدد لازم يوافق.</p></div>';
+  return h + '<p class="hint">موافقة البنود المضافة للـ BOQ تبقى حسب الدور، لأن كل دور محدد يجب أن يوافق.</p></div>';
 }
 /* ---------- material approvals: the client's approval of a material, per project ---------- */
 const MA_DEC = { approved: ['معتمد', 'p-ok'], approved_notes: ['معتمد مع ملاحظات', 'p-warn'], rejected: ['مرفوض', 'p-bad'] };
@@ -1899,7 +1899,7 @@ function vSchedReport(pid) {
   const secs = p.sections.concat(p.boq.filter(b => !p.sections.some(s => s[0] === b.s)).map(b => [b.s, '']).filter((x, i, a) => a.findIndex(y => y[0] === x[0]) === i));
   const secName = sc => { const x = secs.find(y => y[0] === sc); return x && x[1] ? x[1] : 'قسم ' + sc; };
   let verdict = gap >= -5 ? ['ok', '✅ المشروع يسير حسب الخطة'] : gap >= -15 ? ['warn', '⚠️ المشروع متأخر قليلاً عن الخطة'] : ['bad', '⛔ المشروع متأخر عن الخطة ويحتاج تدخل'];
-  if (verdict[0] === 'ok' && cnt('late')) verdict = ['warn', '⚠️ المشروع يسير حسب الخطة، لكن يوجد ' + cnt('late') + ' بند متأخر لازم يخلص'];
+  if (verdict[0] === 'ok' && cnt('late')) verdict = ['warn', '⚠️ المشروع يسير حسب الخطة، لكن يوجد ' + cnt('late') + ' بند متأخر يجب إنجازه'];
   if (dl < 0 && act < 100) verdict = ['bad', '⛔ تجاوزنا موعد التسليم والمشروع ما خلص'];
   let h = '<div class="head noprint"><div class="t"><span class="crumb"><a href="#p-' + p.id + '">' + esc(pName(p)) + '</a> / تقرير الجدول الزمني</span></div><div class="actions"><button class="btn pri" data-act="print">🖨 طباعة أو حفظ PDF</button><a class="btn" href="#p-' + p.id + '">رجوع للمشروع</a></div></div>';
   h += '<div class="card rep"><div class="rep-h"><div><h1>تقرير الجدول الزمني</h1><b>' + esc(p.name) + '</b><div class="muted small">' + esc(p.code || '') + (p.client ? ' · العميل ' + esc(p.client) : '') + ' · ' + KIND[p.kind] + (locText(p) ? ' · ' + esc(locText(p)) : '') + '</div></div><div class="small muted rep-logo">' + BRAND + '<div>تاريخ التقرير <b>' + fd(iso(today)) + '</b><br>' + (p.sched.status === 'approved' ? 'الجدول معتمد' + (p.sched.by ? ' من ' + esc(nameOf(p.sched.by)) : '') : 'الجدول مسودة غير معتمدة') + '</div></div></div>';
@@ -1917,7 +1917,7 @@ function vSchedReport(pid) {
   dKeys.forEach(d => {
     const list = byD[d].sort((a, b) => (planPct(b) - b.p) - (planPct(a) - a.p)), hd = d ? deptHeads(d) : '';
     h += '<div class="rep-d"><div class="rep-dh"><span><span class="dot" style="background:' + (DCOL[d] || '#999') + '"></span> <b>' + (d ? DEPTS[d] : 'بدون قسم') + '</b>' + (hd ? ' · المسؤول: ' + esc(hd) : '') + '</span><span class="small">' + list.length + ' بند · متأخر ' + list.filter(b => itemState(b).k === 'late').length + '</span></div>' +
-      '<table><thead><tr><th>البند</th><th>العمل</th><th>لازم يخلص</th><th style="width:150px">المخطط / المنجز</th><th>الحالة</th></tr></thead><tbody>' +
+      '<table><thead><tr><th>البند</th><th>العمل</th><th>موعد الإنجاز</th><th style="width:150px">المخطط / المنجز</th><th>الحالة</th></tr></thead><tbody>' +
       list.map(b => { const s2 = itemState(b); return '<tr><td class="num small">' + esc(b.c) + '</td><td class="small">' + esc(short(b.d)) + '<div class="muted">' + esc(secName(b.s)) + '</div></td><td class="small">' + fd(b.pe) + '</td><td>' + pbar(planPct(b), b.p) + '<div class="small muted">المخطط ' + Math.round(planPct(b)) + '% · المنجز ' + b.p + '%</div></td><td><span class="pill ' + s2.c + '">' + s2.l + '</span></td></tr>'; }).join('') + '</tbody></table></div>';
   });
   // 3. Next two weeks
@@ -2613,7 +2613,7 @@ document.addEventListener('submit', async e => {
       if (await callFn({ action: 'password', id: f.dataset.v, password: v('rp') }, 'تم تغيير كلمة المرور')) closeModal();
     } else if (kind === 'emp') {
       const id = f.dataset.v, g = k => { const el = document.getElementById('em-' + k); return el ? el.value.trim() : ''; };
-      const no = g('no').trim(); if (!/^\d{4,10}$/.test(no)) return toast('الرقم الوظيفي لازم يكون من 4 إلى 10 أرقام', true);
+      const no = g('no').trim(); if (!/^\d{4,10}$/.test(no)) return toast('يجب أن يكون الرقم الوظيفي من 4 إلى 10 أرقام', true);
       if (S.emps.some(x => x.no === no && x.id !== id)) return toast('الرقم الوظيفي ' + no + ' مستخدم لموظف آخر', true);
       const row = { emp_no: no, full_name: g('name').toUpperCase().replace(/\s+/g, ' '), name_ar: g('nameAr') || null, nationality: g('nat') || null, gender: g('gender') || null, birth_date: g('birth') || null, marital: g('marital') || null,
         phone: g('phone') || null, email: g('email') || null, address: g('addr') || null, emergency_name: g('emName') || null, emergency_phone: g('emPhone') || null, job_title: g('job') || null, site_ids: [...document.querySelectorAll('[name=em-site]:checked')].map(x => x.value), project_id: g('pid') || null, department: g('dept') || null, category: g('cat'),
@@ -2633,7 +2633,7 @@ document.addEventListener('submit', async e => {
       closeModal(); location.hash = 'emp-' + r.id; await refresh();
     } else if (kind === 'face') {
       const n = ui.enr; if (!n || n.samples.length < 5) return toast('انتظر حتى تلتقط الكاميرا البصمة', true);
-      if (!document.getElementById('fc-ok').checked) return toast('لازم موافقة الموظف أولاً', true);
+      if (!document.getElementById('fc-ok').checked) return toast('يجب الحصول على موافقة الموظف أولاً', true);
       const cf = fileOf('fc-f'), cp = cf ? await upload(cf, 'hr/consent') : null; if (cf && !cp) return;
       await run(sb.rpc('set_employee_face', { p_emp: f.dataset.emp, p_samples: n.samples, p_consent_on: v('fc-d'), p_consent_path: cp }), 'حُفظت بصمة الوجه');
       closeModal(); const fs = await sb.rpc('face_status'); S.faces = {}; (fs.data || []).forEach(x => { S.faces[x.employee_id] = x; }); render();
@@ -2643,7 +2643,7 @@ document.addEventListener('submit', async e => {
     } else if (kind === 'kface') {
       const n = ui.enr; if (!v('kf-e')) return toast('اختر الموظف', true);
       if (!n || n.samples.length < 5) return toast('انتظر حتى تلتقط الكاميرا البصمة', true);
-      if (!document.getElementById('fc-ok').checked) return toast('لازم موافقة الموظف أولاً', true);
+      if (!document.getElementById('fc-ok').checked) return toast('يجب الحصول على موافقة الموظف أولاً', true);
       await run(sb.rpc('kiosk_set_face', { p_emp: v('kf-e'), p_samples: n.samples, p_consent_on: iso(new Date()) }), 'حُفظت بصمة الوجه');
       closeModal();
     } else if (kind === 'kioskSite') {
@@ -2740,7 +2740,7 @@ document.addEventListener('submit', async e => {
       if (!pf.depts.length) { toast('اختر قسم واحد على الأقل', true); return; }
       if (pf.end < pf.start) { toast('موعد التسليم قبل تاريخ البداية', true); return; }
       const badT = n.items.find(i => (i.start || i.end) && (!i.start || !i.end || i.end < i.start));
-      if (badT) { toast('راجع تواريخ البند ' + badT.code + ': النهاية لازم بعد البداية', true); return; }
+      if (badT) { toast('راجع تواريخ البند ' + badT.code + ': يجب أن تكون النهاية بعد البداية', true); return; }
       const at = pf.nomap ? null : mapCoords(pf.map);
       if (!pf.nomap && !at) { toast('الصق رابط موقع المشروع من Google Maps، أو ضع علامة على "تجاهل الموقع الآن".', true); const mi = document.getElementById('np-map'); if (mi) { mi.classList.add('bad'); mi.focus(); } return; }
       const kind = pf.kind || 'gov';
@@ -2839,7 +2839,7 @@ function enhanceTables() {
     const wrap = tb.closest('.tbl') || tb;
     const bar = document.createElement('div'); bar.className = 'dtbar noprint';
     bar.innerHTML = '<label class="dts">' + ico('search') + '<input type="search" placeholder="بحث في الجدول…" value="' + esc(st.q) + '"></label><span class="dtc"></span><span class="sp"></span>' +
-      '<button type="button" class="btn sm" data-x="xls">' + ico('dl') + 'Excel</button><button type="button" class="btn sm" data-x="pdf">' + ico('print') + 'PDF</button>';
+      '<button type="button" class="btn sm" data-x="xls" title="Excel">' + ico('dl') + '<span>Excel</span></button><button type="button" class="btn sm" data-x="pdf" title="PDF">' + ico('print') + '<span>PDF</span></button>';
     wrap.parentNode.insertBefore(bar, wrap);
     const pager = document.createElement('div'); pager.className = 'dtpg noprint'; wrap.parentNode.insertBefore(pager, wrap.nextSibling);
     const body = tb.tBodies[0]; if (!body) return;

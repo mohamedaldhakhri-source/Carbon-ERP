@@ -884,3 +884,18 @@ tr.att-abs .att-who b{color:var(--muted)}
   .head{gap:10px}.head .t h1{font-size:1.35rem}.head .t>.muted{font-size:.84rem}
   .dtbar{gap:6px;flex-wrap:wrap}.dtbar .dts{flex:1 1 140px}
 }
+@media (max-width:520px){
+  .dtbar{flex-wrap:nowrap}.dtbar .sp{display:none}.dtbar .dts{flex:1 1 auto;min-width:0}
+  .dtbar .btn span{display:none}.dtbar .btn{padding-inline:9px}
+  .dtbar .dtc{font-size:.74rem;white-space:nowrap}
+}
+@media (max-width:720px){
+  .seg{max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .seg::-webkit-scrollbar{display:none}
+  .seg>*{white-space:nowrap;flex:none}
+  table.perm{min-width:640px}
+  table.perm th:first-child,table.perm td:first-child{position:sticky;inset-inline-start:0;background:var(--surface);z-index:1;min-width:170px;max-width:200px;box-shadow:inset -1px 0 0 var(--line)}
+  .lg-act .btn,.btn.lg-go{flex:1;height:44px}
+  .btn{min-height:36px}
+  input,select,textarea{font-size:16px}
+}
