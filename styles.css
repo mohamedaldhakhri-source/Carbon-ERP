@@ -836,3 +836,4 @@ tr.att-abs .att-who b{color:var(--muted)}
 .att-range{font-weight:600;margin:0 0 12px;color:var(--ink)}
 .fld input.bad{border-color:var(--bad);background:#FFF6F6}
 .np-map{align-items:flex-end}.np-map .fld small{display:block;margin-top:4px;font-size:.76rem}.np-nomap{white-space:nowrap;margin:0 0 30px}
+.site-ic{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:9px;flex-shrink:0}.site-ic .i{width:16px;height:16px}

@@ -28,6 +28,7 @@ const STAGES = [
 const TERMS = { advance: 'دفعة مقدّمة', credit30: 'آجل 30 يوم' };
 const today = new Date(); today.setHours(0, 0, 0, 0);
 const ICONS = {
+  pin: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
   face: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M9 10v1M15 10v1M12 10v3.5h-1M9.5 16.5c1.5 1 3.5 1 5 0"/>',
   dash: '<path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/>',
@@ -380,6 +381,7 @@ function views() {
   if (h !== 'punch' && ui.punch) ui.punch.auto = false;
   if (h === 'punch') return vPunch();
   if (h === 'mobile') return vMobile();
+  if (h === 'sites') return canHR() ? vSites() : '<div class="empty">ليست لديك صلاحية.</div>';
   if (h === 'hr-renew') return vRenew();
   if (h.startsWith('emp-')) return vEmp(h.slice(4));
   if (h === 'log') return vLog();
@@ -1170,7 +1172,7 @@ function vEmp(id) {
     dd('الحالة الاجتماعية', esc(e.marital)) + dd('الرقم المدني', e.civil ? '<bdi dir="ltr">' + esc(e.civil) + '</bdi>' : '') + dd('رقم الجواز', e.passport ? '<bdi dir="ltr">' + esc(e.passport) + '</bdi>' : '') + '</dl></div>' +
     '<div class="card"><h2>التواصل</h2><dl class="dl">' + dd('الهاتف', e.phone ? '<bdi dir="ltr">' + esc(e.phone) + '</bdi>' : '') + dd('البريد', e.email ? '<bdi dir="ltr">' + esc(e.email) + '</bdi>' : '') + dd('العنوان', esc(e.addr)) +
     dd('للطوارئ', esc([e.emName, e.emPhone].filter(Boolean).join(' · '))) + dd('حساب البرنامج', acc ? esc(acc.full_name) + ' <span class="muted small" dir="ltr">' + esc(acc.username || '') + '</span>' : '') + '</dl></div>' +
-    '<div class="card"><h2>العمل</h2><dl class="dl">' + dd('الرقم الوظيفي', '<bdi dir="ltr">' + esc(e.no) + '</bdi>') + dd('الوظيفة', esc(e.job)) + dd('القسم', esc(e.dept)) + dd('مكان العمل', EMP_CAT[e.cat]) + dd('موقع العمل', esc(siteName(SITE(e.site)))) + dd('مشروع البصمة', e.pid && P(e.pid) ? esc(pName(P(e.pid))) : '') +
+    '<div class="card"><h2>العمل</h2><dl class="dl">' + dd('الرقم الوظيفي', '<bdi dir="ltr">' + esc(e.no) + '</bdi>') + dd('الوظيفة', esc(e.job)) + dd('القسم', esc(e.dept)) + dd('مكان العمل', EMP_CAT[e.cat]) + dd('موقع العمل', esc(siteName(SITE(e.site)))) + dd('مكان البصمة', e.pid && P(e.pid) ? 'مشروع: ' + esc(pName(P(e.pid))) : e.site ? 'موقع العمل' : '') +
     dd('المسؤول المباشر', mgr ? '<a href="#emp-' + mgr.id + '">' + esc(mgr.name) + '</a>' : '') + dd('تاريخ الالتحاق', e.join ? fd(e.join) + ' <span class="muted small">(' + svc(e) + ')</span>' : '') + dd('نوع العقد', EMP_CT[e.ct]) + (empLeft(e) ? dd('تاريخ ترك العمل', e.leave ? fd(e.leave) : '') : '') + '</dl></div></div>';
   const fc = (S.faces || {})[e.id];
   h += '<div class="card"><div class="ch"><h2>بصمة الوجه للحضور</h2>' + (me.role === 'admin' && fc ? '<button class="btn sm bad" data-act="faceDel" data-v="' + e.id + '">حذف البصمة</button>' : '') + (hrEdit() && !empLeft(e) ? '<button class="btn sm' + (fc ? '' : ' pri') + '" data-act="faceEnroll" data-v="' + e.id + '">' + ico('face') + (fc ? ' إعادة التسجيل' : ' تسجيل بصمة الوجه') + '</button>' : '') + '</div>' +
@@ -1235,7 +1237,7 @@ function empForm(id) {
     '<b class="small">التواصل</b><div class="fr">' + t('phone', 'الهاتف', e.phone, ' dir="ltr" type="tel"') + t('email', 'البريد (اختياري)', e.email, ' dir="ltr" type="email"') + t('addr', 'العنوان', e.addr) + '</div>' +
     '<div class="fr">' + t('emName', 'شخص للطوارئ', e.emName) + t('emPhone', 'هاتف الطوارئ', e.emPhone, ' dir="ltr" type="tel"') + '</div>' +
     '<b class="small">العمل</b><div class="fr">' + t('no', 'الرقم الوظيفي', id ? e.no : nextEmpNo(), ' required dir="ltr" inputmode="numeric" pattern="[0-9]{4,10}" title="رقم من 4 إلى 10 أرقام"') + '</div><div class="fr">' + t('job', 'الوظيفة', e.job, ' required placeholder="مثال: نجار، مهندس موقع، محاسب"') + sel('dept', 'القسم', withCur(EMP_DEPTS(), e.dept), e.dept, true) + sel('cat', 'مكان العمل', EMP_CAT, e.cat) + sel('site', 'موقع العمل', Object.fromEntries((S.sites || []).filter(w => w.active || w.id === e.site).map(w => [w.id, siteName(w)])), e.site, true) +
-      sel('pid', 'مشروع البصمة من الهاتف', Object.fromEntries(S.projects.filter(p => !ended(p) || p.id === e.pid).map(p => [p.id, pName(p)])), e.pid, true) + '</div><p class="small muted" style="margin:-4px 0 8px">إذا اخترت مشروعاً فلن تُقبل بصمة الموظف من هاتفه إلا داخل موقع ذلك المشروع. وإن تركته فارغاً فتُقبل داخل موقع العمل المحدد.</p>' +
+      '<label class="fld"><span>مكان البصمة من الهاتف</span><select id="em-pid"><option value="">موقع الشركة المحدد (موقع العمل)</option><optgroup label="مشروع محدد">' + S.projects.filter(p => !ended(p) || p.id === e.pid).map(p => '<option value="' + p.id + '"' + (e.pid === p.id ? ' selected' : '') + '>' + esc(pName(p)) + '</option>').join('') + '</optgroup></select></label></div><p class="small muted" style="margin:-4px 0 8px">الموظف في المكتب أو الورشة يبصم داخل موقع الشركة المرتبط به. ومن يعمل في مشروع اختر له المشروع، فلا تُقبل بصمته إلا داخل موقع ذلك المشروع.</p>' +
     '<div class="fr">' + sel('mgr', 'المسؤول المباشر', mgrs, e.mgr, true) + sel('profile', 'حساب النظام (إن وُجد)', accs, e.profile, true) + '</div>' +
     '<div class="fr">' + t('join', 'تاريخ الالتحاق', e.join, ' type="date"') + sel('ct', 'نوع العقد', EMP_CT, e.ct, true) + sel('status', 'الحالة', EMP_ST, e.status) + t('leave', 'تاريخ ترك العمل', e.leave, ' type="date"') + '</div>' +
     (id ? '' : '<label class="fld"><span>صورة الموظف (اختياري)</span><input id="em-photo" type="file" accept="image/*"></label>') +
@@ -1620,12 +1622,26 @@ async function loadAtt(key) {
 }
 const wsForm = w => '<form class="f sub-card" data-form="wsite" data-v="' + (w.id || '') + '"><div class="fr"><label class="fld"><span>اسم الموقع</span><input name="n" required value="' + esc(w.name || '') + '" placeholder="مثال: المنجرة"></label><label class="fld"><span>المدينة / الولاية</span><input name="c" value="' + esc(w.city || '') + '"></label>' +
   '<label class="fld"><span>النوع</span><select name="k">' + Object.entries(SITE_KIND).map(([k, l]) => '<option value="' + k + '"' + ((w.kind || 'office') === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label></div>' +
-  '<div class="fr">' + '<label class="fld"><span>رابط Google Maps أو الإحداثيات</span><input name="gmap" dir="ltr" placeholder="https://www.google.com/maps/@23.58,58.38 أو 23.58, 58.38"></label>' + '</div><div class="fr"><label class="fld"><span>خط العرض</span><input name="lat" dir="ltr" inputmode="decimal" value="' + (w.lat ?? '') + '"></label><label class="fld"><span>خط الطول</span><input name="lng" dir="ltr" inputmode="decimal" value="' + (w.lng ?? '') + '"></label><label class="fld"><span>نصف القطر (متر)</span><input name="r" type="number" min="30" max="5000" value="' + (w.r || 200) + '"></label></div>' +
+  '<div class="fr">' + '<label class="fld"><span>رابط Google Maps أو الإحداثيات</span><input name="gmap" dir="ltr" placeholder="الصق رابط الموقع من Google Maps"></label>' + '</div><div class="fr"><label class="fld"><span>خط العرض</span><input name="lat" dir="ltr" inputmode="decimal" value="' + (w.lat ?? '') + '"></label><label class="fld"><span>خط الطول</span><input name="lng" dir="ltr" inputmode="decimal" value="' + (w.lng ?? '') + '"></label><label class="fld"><span>نصف القطر (متر)</span><input name="r" type="number" min="30" max="5000" value="' + (w.r || 200) + '"></label></div>' +
   '<div class="actions">' + (w.id ? '<label class="mfa-rem" style="margin:0"><input type="checkbox" name="act"' + (w.active !== false ? ' checked' : '') + '> فعّال</label>' : '') + '<button class="btn sm" type="button" data-act="attHere">موقعي الحالي</button><button class="btn sm pri" type="submit">' + (w.id ? 'حفظ' : 'إضافة') + '</button>' + (w.lat != null ? '<a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + w.lat + ',' + w.lng + '">عرض على الخريطة</a>' : '') + '</div></form>';
+/* Company places (offices, workshops, stores): each employee belongs to one, and phone check-ins are checked against it. */
+function vSites() {
+  const L = S.sites || [], on = L.filter(w => w.active !== false), mapped = on.filter(w => w.lat != null), ed = hrEdit();
+  const staff = id => S.emps.filter(e => e.site === id && !empLeft(e)).length;
+  let h = '<div class="head"><div class="t"><h1>مواقع الشركة</h1><span class="muted">المكاتب والورش والمخازن. يُربط كل موظف بموقع منها، وتُقبل بصمته من الهاتف داخل نطاقه فقط، إلا إذا حُدّد له مشروع.</span></div>' +
+    (ed ? '<div class="acts"><button class="btn pri" data-act="siteEdit">+ إضافة موقع</button></div>' : '') + '</div>';
+  h += '<div class="kpis">' + kpiC('pin', 'b', 'مواقع فعّالة', on.length) + kpiC('check', 'g', 'محددة على الخريطة', mapped.length + ' <small>من ' + on.length + '</small>', on.length > mapped.length ? 'المواقع غير المحددة لا تُقبل فيها البصمة' : '', on.length > mapped.length) +
+    kpiC('users', 'y', 'موظفون مرتبطون بموقع', S.emps.filter(e => e.site && !empLeft(e)).length + ' <small>من ' + S.emps.filter(e => !empLeft(e)).length + '</small>') + '</div>';
+  h += '<div class="card"><div class="tbl"><table class="dt" data-name="company-sites"><thead><tr><th>الموقع</th><th>النوع</th><th>الخريطة</th><th>النطاق</th><th>الموظفون</th><th>الحالة</th><th></th></tr></thead><tbody>' +
+    (L.length ? L.map(w => '<tr><td><div class="att-who"><span class="ki b site-ic">' + ico('pin') + '</span><div><b>' + esc(w.name) + '</b><span>' + esc(w.city || '') + '</span></div></div></td><td>' + (SITE_KIND[w.kind] || '') + '</td><td>' +
+      (w.lat != null ? '<span class="pill p-ok">محدد</span> <a class="small" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + w.lat + ',' + w.lng + '">عرض على الخريطة</a>' : '<span class="pill p-bad">غير محدد</span>') + '</td><td>' + (w.r || 200) + ' متر</td><td><b>' + staff(w.id) + '</b></td><td>' +
+      (w.active !== false ? '<span class="pill p-ok">فعّال</span>' : '<span class="pill">موقوف</span>') + '</td><td class="c">' + (ed ? '<button class="btn sm" data-act="siteEdit" data-v="' + w.id + '">تعديل</button>' : '') + '</td></tr>').join('')
+      : '<tr><td colspan="7" class="empty">لا توجد مواقع بعد.</td></tr>') + '</tbody></table></div></div>';
+  return h;
+}
 function attSites() {
-  modal('مواقع الحضور', '<h3 style="margin:0">مواقع الشركة</h3><p class="small muted" style="margin:0">المكاتب والورش والمخازن. يمكنك تحديد موقع عمل كل موظف منها.</p>' + (S.sites || []).map(wsForm).join('') +
-    '<div id="ws-new"></div><button class="btn sm" type="button" data-act="wsNew">+ إضافة موقع</button><h3 style="margin:16px 0 0">المشاريع</h3><p class="small muted">حدّد مكان كل مشروع ونصف القطر بالأمتار. بصمة الهاتف خارج هذا النطاق تُرفض. حدّد الموقع بإحدى طريقتين: اضغط "موقعي الحالي" وأنت في الموقع، أو الصق رابط الموقع من Google Maps.</p>' +
-    S.projects.filter(p => !ended(p)).map(p => '<form class="f sub-card" data-form="attSite" data-v="' + p.id + '"><b>' + esc(pName(p)) + '</b><div class="fr">' + '<label class="fld"><span>رابط Google Maps أو الإحداثيات</span><input name="gmap" dir="ltr" placeholder="https://www.google.com/maps/@23.58,58.38 أو 23.58, 58.38"></label>' + '</div><div class="fr"><label class="fld"><span>خط العرض</span><input name="lat" dir="ltr" inputmode="decimal" value="' + (p.attLat ?? '') + '"></label><label class="fld"><span>خط الطول</span><input name="lng" dir="ltr" inputmode="decimal" value="' + (p.attLng ?? '') + '"></label><label class="fld"><span>نصف القطر (متر)</span><input name="r" type="number" min="30" max="5000" value="' + (p.attR || 300) + '"></label></div>' +
+  modal('مواقع الحضور', '<div class="sub-card" style="display:flex;align-items:center;gap:12px"><div style="flex:1"><b>مواقع الشركة</b><div class="small muted">المكاتب والورش والمخازن لها صفحة مستقلة.</div></div><button type="button" class="btn sm" data-act="goSites">إدارة مواقع الشركة</button></div><h3 style="margin:16px 0 0">المشاريع</h3><p class="small muted">حدّد مكان كل مشروع ونصف القطر بالأمتار. بصمة الهاتف خارج هذا النطاق تُرفض. حدّد الموقع بإحدى طريقتين: اضغط "موقعي الحالي" وأنت في الموقع، أو الصق رابط الموقع من Google Maps.</p>' +
+    S.projects.filter(p => !ended(p)).map(p => '<form class="f sub-card" data-form="attSite" data-v="' + p.id + '"><b>' + esc(pName(p)) + '</b><div class="fr">' + '<label class="fld"><span>رابط Google Maps أو الإحداثيات</span><input name="gmap" dir="ltr" placeholder="الصق رابط الموقع من Google Maps"></label>' + '</div><div class="fr"><label class="fld"><span>خط العرض</span><input name="lat" dir="ltr" inputmode="decimal" value="' + (p.attLat ?? '') + '"></label><label class="fld"><span>خط الطول</span><input name="lng" dir="ltr" inputmode="decimal" value="' + (p.attLng ?? '') + '"></label><label class="fld"><span>نصف القطر (متر)</span><input name="r" type="number" min="30" max="5000" value="' + (p.attR || 300) + '"></label></div>' +
       '<div class="actions">' + '<button class="btn sm" type="button" data-act="attHere">موقعي الحالي</button><button class="btn sm pri" type="submit">حفظ</button>' + (p.attLat != null ? '<a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=' + p.attLat + ',' + p.attLng + '">عرض على الخريطة</a>' : '') + '</div></form>').join(''), 'wide');
 }
 function attManual() {
@@ -2374,7 +2390,8 @@ const A = {
   attDay: d => attDay(d.v), attDel: async d => { if (!confirm('حذف هذه البصمة؟')) return; await run(sb.from('attendance').delete().eq('id', d.v), 'حُذفت البصمة'); closeModal(); ui.attKey = null; render(); },
   faceEnroll: d => faceEnroll(d.v), faceRetry: () => { if (ui.enr) { ui.enr = { emp: ui.enr.emp, samples: [] }; document.querySelectorAll('#fc-dots i').forEach(x => x.classList.remove('on')); const b = document.getElementById('fc-save'); if (b) b.disabled = true; enrollRun(); } },
   punchGo: () => punchGo(), punchStop: () => { if (ui.punch) { ui.punch.busy = false; ui.punch.msg = ''; } camStop(); render(); },
-  attSites: () => attSites(), wsNew: () => { const w = document.getElementById('ws-new'); if (w && !w.innerHTML) w.innerHTML = wsForm({}); }, attManual: () => attManual(),
+  siteEdit: d => modal(d.v ? 'تعديل موقع' : 'إضافة موقع', wsForm(d.v ? SITE(d.v) : {})),
+  attSites: () => attSites(), goSites: () => { closeModal(); location.hash = "sites"; }, wsNew: () => { const w = document.getElementById('ws-new'); if (w && !w.innerHTML) w.innerHTML = wsForm({}); }, attManual: () => attManual(),
   attHere: (d, el) => { const f = el.closest('form'); if (!navigator.geolocation) return toast('الجهاز لا يدعم تحديد الموقع', true); toast('جاري تحديد موقعك…');
     navigator.geolocation.getCurrentPosition(p => { f.lat.value = p.coords.latitude.toFixed(6); f.lng.value = p.coords.longitude.toFixed(6); toast('تم (الدقة ±' + Math.round(p.coords.accuracy) + ' م). اضغط حفظ.'); }, () => toast('تعذّر تحديد موقعك. فعّل GPS واسمح للمتصفح باستخدامه.', true), { enableHighAccuracy: true, timeout: 15000 }); },
   kioskCfg: () => { if (!localStorage.getItem('att-pin')) return kioskMenu();
@@ -2630,7 +2647,7 @@ document.addEventListener('submit', async e => {
       if (f.dataset.v) { row.active = f.act ? f.act.checked : true; await run(sb.from('work_sites').update(row).eq('id', f.dataset.v), 'حُفظ الموقع'); }
       else await run(sb.from('work_sites').insert(row), 'أُضيف الموقع');
       const w = await sb.from('work_sites').select('*').order('created_at'); S.sites = (w.data || []).map(x => ({ id: x.id, name: x.name, kind: x.kind, city: x.city, lat: x.lat, lng: x.lng, r: x.radius, active: x.active, free: !!x.att_free }));
-      attSites();
+      if (location.hash === '#sites') { closeModal(); render(); } else attSites();
     } else if (kind === 'attSite') {
       const lat = f.lat.value.trim(), lng = f.lng.value.trim();
       await run(sb.rpc('set_att_site2', { p_project: f.dataset.v, p_lat: lat === '' ? null : +lat, p_lng: lng === '' ? null : +lng, p_radius: +f.r.value || 300, p_free: false }), 'حُفظ موقع الحضور');
@@ -2874,7 +2891,7 @@ function render() {
     ['المالية', [canSeeRec() && ['receipts', 'المبالغ المستلمة', 'recv', 'المستلم'], ['petty', 'بيتي كاش', 'cash', 'بيتي كاش'], canFinance() && ['expenses', 'المصروفات', 'exp', 'المصروفات']]],
     ['الموارد البشرية', canHR() ? [['hr', 'الموظفين', 'users', 'الموظفين'], ['hr-renew', 'التجديدات', 'clock', 'التجديدات'], ['att', 'الحضور', 'face', 'الحضور']] : []],
     ['التحليلات', [canReports() && ['reports', 'التقارير', 'rep', 'التقارير']]],
-    ['الإعدادات', IS_APP ? [] : [['mobile', 'تطبيق الجوال', 'phone', 'التطبيق']]],
+    ['الإعدادات', [canHR() && ['sites', 'مواقع الشركة', 'pin', 'المواقع'], !IS_APP && ['mobile', 'تطبيق الجوال', 'phone', 'التطبيق']]],
     ['الإدارة', me.role === 'admin' ? [['users', 'المستخدمين', 'users', 'المستخدمين'], ['perms', 'الصلاحيات', 'perms', 'الصلاحيات'], ['log', 'سجل النشاط', 'log', 'السجل']] : can('users.add') ? [['users', 'المستخدمين', 'users', 'المستخدمين']] : []]
   ].map(([t, l]) => [t, l.filter(Boolean)]).filter(g => g[1].length);
   const items = G.flatMap(g => g[1]);
