@@ -2281,4 +2281,12 @@ window.EN = {
 "يبصم الموظف من هاتفه داخل أي موقع من مواقع العمل المختارة. ويمكنك إضافة مشروع ليبصم فيه أيضاً.": "The employee checks in from their phone at any of the selected work locations. You can also add a project where they may check in.",
 "بدون مشروع (مواقع العمل فقط)": "No project (work locations only)",
 "مواقع العمل + مشروع: ": "Work locations + project: ",
+"سجّل حضورك": "Check in",
+"بصمة الوجه من هاتفك داخل موقع العمل": "Face check-in from your phone at your work location",
+"البصمة من الهاتف": "Phone check-in",
+"يسجّل حضوره بوجهه من هاتفه داخل مواقع عمله": "Checks in with their face from their phone at their work locations",
+"ومشروع": "and project",
+"للبصمة من الهاتف اربط الموظف بحساب في البرنامج (تعديل ← حساب النظام).": "For phone check-in, link the employee to an app account (Edit → System account).",
+"فُعّلت البصمة من الهاتف": "Phone check-in turned on",
+"أُوقفت البصمة من الهاتف": "Phone check-in turned off",
 };

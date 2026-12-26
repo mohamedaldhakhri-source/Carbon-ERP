@@ -842,3 +842,8 @@ tr.att-abs .att-who b{color:var(--muted)}
 .em-sites .chip:has(input:checked){border-color:var(--ink);background:#F1F1EC;font-weight:600}
 .fld .em-sites .chip{flex-direction:row;white-space:nowrap;line-height:1.2;color:var(--ink)}
 .fld .em-sites .chip input{width:16px;height:16px;min-height:0;padding:0;margin:0;flex:none;accent-color:#16181D}
+.punch-cta{display:flex;align-items:center;gap:14px;padding:16px 18px;margin:0 0 16px;border-radius:14px;background:#16181D;color:#fff;text-decoration:none;box-shadow:0 6px 20px rgba(22,24,29,.18)}
+.punch-cta .pc-ic{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#F2C94C;color:#16181D;flex:none}.punch-cta .pc-ic .i{width:26px;height:26px}
+.punch-cta .pc-t{flex:1;display:flex;flex-direction:column;gap:2px}.punch-cta .pc-t b{font-size:1.1rem}.punch-cta .pc-t span{color:#B8BBC4;font-size:.84rem}
+.punch-cta .pc-go{background:#fff;color:#16181D;font-weight:700;padding:9px 16px;border-radius:10px}
+.ph-row{display:flex;align-items:center;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}

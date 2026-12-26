@@ -355,7 +355,7 @@ function vPending() {
 
 /* ---------- views ---------- */
 function views() {
-  const h = location.hash.slice(1) || (IS_APP && can('att.phone') && me && me.role !== 'admin' ? 'punch' : 'dashboard');
+  const h = location.hash.slice(1) || ((IS_APP || IS_ANDROID || IS_IOS) && can('att.phone') && me && me.role !== 'admin' ? 'punch' : 'dashboard');
   if (h === 'dashboard') return vDash();
   if (h === 'projects') return vProjects();
   if (h === 'new-project') return vNewProject();
@@ -414,6 +414,7 @@ function vDash() {
   const pendR = S.requests.filter(r => !['done', 'rejected'].includes(r.stage)), pendC = S.petty.filter(c => c.status === 'pending');
   const hr = new Date().getHours(), first = String(me.full_name || '').trim().split(/\s+/)[0] || '';
   let h = '<div class="head dhead"><div class="t"><h1>' + (hr >= 4 && hr < 12 ? 'صباح الخير' : 'مساء الخير') + (first ? '، ' + esc(first) : '') + '</h1><span class="muted">نظرة عامة على مشاريع الشركة اليوم · ' + new Date().toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + '</span></div><div class="actions">' + segFilter() + (canNewProject() ? '<a class="btn pri" href="#new-project">' + ico('plus') + 'مشروع جديد</a>' : '') + '</div></div>';
+  if (can('att.phone') && (me.role !== 'admin' || IS_APP)) h += '<a class="punch-cta" href="#punch"><span class="pc-ic">' + ico('face') + '</span><span class="pc-t"><b>سجّل حضورك</b><span>بصمة الوجه من هاتفك داخل موقع العمل</span></span><span class="pc-go">بصمتي</span></a>';
   if (!S.projects.length) return h + '<div class="card empty">لا توجد مشاريع بعد.' + (isAdmin() ? ' ابدأ بإضافة مشروع جديد ولصق جدول الكميات من Excel.' : '') + '</div>';
   const avgP = active.length ? Math.round(active.reduce((a, p) => a + progress(p), 0) / active.length) : 0;
   const recv = S.cpay.filter(x => all.some(p => p.id === x.pid)).reduce((a, x) => a + x.amt, 0), inv = S.cinv.filter(x => all.some(p => p.id === x.pid)).reduce((a, x) => a + x.amt, 0);
@@ -1177,7 +1178,9 @@ function vEmp(id) {
   const fc = (S.faces || {})[e.id];
   h += '<div class="card"><div class="ch"><h2>بصمة الوجه للحضور</h2>' + (me.role === 'admin' && fc ? '<button class="btn sm bad" data-act="faceDel" data-v="' + e.id + '">حذف البصمة</button>' : '') + (hrEdit() && !empLeft(e) ? '<button class="btn sm' + (fc ? '' : ' pri') + '" data-act="faceEnroll" data-v="' + e.id + '">' + ico('face') + (fc ? ' إعادة التسجيل' : ' تسجيل بصمة الوجه') + '</button>' : '') + '</div>' +
     (fc ? '<p style="margin:0"><span class="pill p-ok">مسجلة</span> <span class="small muted">موافقة الموظف بتاريخ ' + fd(fc.consent_on) + ' · آخر تحديث ' + fd(String(fc.updated_at).slice(0, 10)) + '</span> ' + fileLink(fc.consent_path, 'الموافقة الموقّعة') + '</p>'
-      : '<p class="muted small" style="margin:0">غير مسجلة. سجّلها ليتمكن الموظف من البصمة بوجهه. تتطلب موافقة الموظف الكتابية.</p>') + '</div>';
+      : '<p class="muted small" style="margin:0">غير مسجلة. سجّلها ليتمكن الموظف من البصمة بوجهه. تتطلب موافقة الموظف الكتابية.</p>') +
+    (me.role === 'admin' && acc && acc.role !== 'admin' ? '<div class="ph-row"><label class="sw"><input type="checkbox" data-attphone="' + acc.id + '"' + (userCan(acc, 'att.phone') ? ' checked' : '') + '><i></i></label><div><b>البصمة من الهاتف</b><div class="small muted">يسجّل حضوره بوجهه من هاتفه داخل مواقع عمله' + (e.pid && P(e.pid) ? ' ومشروع ' + esc(pName(P(e.pid))) : '') + '.</div></div></div>'
+      : me.role === 'admin' && !acc ? '<p class="small muted" style="margin:10px 0 0">للبصمة من الهاتف اربط الموظف بحساب في البرنامج (تعديل ← حساب النظام).</p>' : '') + '</div>';
   h += '<div class="card"><div class="ch"><h2>المستندات والتجديدات</h2></div>' + (docs.length ? '<div class="tbl"><table><thead><tr><th>المستند</th><th>الرقم</th><th>الإصدار</th><th>الانتهاء</th><th>الحالة</th><th></th></tr></thead><tbody>' +
     docs.map(d => '<tr' + (d.renewed ? ' class="muted"' : '') + '><td><b>' + (isExtra(d) && d.title ? esc(d.title) : (EDOC[d.kind] || '')) + '</b>' + (d.title && !isExtra(d) ? '<div class="small muted">' + esc(d.title) + '</div>' : isExtra(d) ? '<div class="small muted">' + EDOC[d.kind] + '</div>' : '') + '</td><td class="small" dir="ltr">' + esc(d.no || '') + '</td><td>' + (d.issue ? fd(d.issue) : '—') + '</td><td>' + (d.exp ? fd(d.exp) : '—') + '</td><td>' + docPill(d) + '</td>' +
       '<td><div class="actions">' + fileLink(d.file, 'عرض') + (hrEdit() ? (!d.renewed && d.exp ? '<button class="btn sm" data-act="renewEdoc" data-v="' + d.id + '">تجديد</button>' : '') + '<button class="btn sm" data-act="editEdoc" data-v="' + d.id + '">تعديل</button><button class="x" data-act="delEdoc" data-v="' + d.id + '" title="حذف" aria-label="حذف">🗑</button>' : '') + '</div></td></tr>').join('') +
@@ -2487,6 +2490,11 @@ document.addEventListener('change', async e => {
   if (e.target.id === 'exp-p') { ui.expP = e.target.value; render(); return; }
   if (e.target.id === 'sup-q') { ui.supQ = e.target.value; render(); return; }
   const t = e.target;
+  if (t.dataset.attphone) {
+    const id = t.dataset.attphone, on = t.checked; t.disabled = true;
+    try { await run(sb.rpc('set_user_perm', { p_user: id, p_perm: 'att.phone', p_allow: on }), on ? 'فُعّلت البصمة من الهاتف' : 'أُوقفت البصمة من الهاتف'); (S.uperm[id] = S.uperm[id] || {})['att.phone'] = on; } catch (x) { t.checked = !on; }
+    render(); return;
+  }
   if (t.dataset.uperm) { t.disabled = true; try { await run(sb.rpc('set_user_perm', { p_user: t.dataset.user, p_perm: t.dataset.uperm, p_allow: t.value === 'role' ? null : t.value === 'allow' }), 'حُفظت الصلاحية'); } catch (x) { } t.disabled = false; refresh(); return; }
   if (t.dataset.mfa) {
     const u = S.profiles.find(x => x.id === t.dataset.mfa), off = !t.checked;
