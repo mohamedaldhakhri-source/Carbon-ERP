@@ -2381,4 +2381,10 @@ window.EN = {
 "سُجّلت قبل قليل": "Recorded a moment ago",
 "تم تسجيل الحضور": "Check-in recorded",
 "تم تسجيل الانصراف": "Check-out recorded",
+"تعديل البند": "Edit item",
+"التعديل يُسجَّل في سجل النشاط باسمك.": "The change is recorded in the activity log under your name.",
+"اكتب وصف البند": "Enter the item description",
+"الكمية والسعر يجب أن يكونا أرقاماً صحيحة": "Quantity and rate must be valid numbers",
+"لم يُحفظ التعديل: لا تملك صلاحية تعديل البنود.": "Not saved: you do not have permission to edit items.",
+"حُفظ البند": "Item saved",
 };

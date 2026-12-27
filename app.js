@@ -518,7 +518,7 @@ function vProject(id) {
         h += '<tr class="sec"><td>' + esc(sc) + '</td><td>' + esc(sn || 'قسم ' + sc) + (canPrice() ? ' <button class="linkbtn small" data-act="secRename" data-p="' + p.id + '" data-v="' + esc(sc) + '" title="تعديل اسم القسم">✎</button>' : '') + '</td><td></td><td></td>' + (cm$ ? '<td></td><td class="n">' + money(st) + '</td><td class="n">' + money(ss) + '</td>' : '') + '<td><div class="barrow">' + bar(secProgress(p, sc)) + '<span>' + Math.round(secProgress(p, sc)) + '%</span></div></td></tr>';
         it.forEach(x => {
           const isp = itemSpent(p, x.c);
-          h += '<tr><td class="num small">' + esc(x.c) + '</td><td>' + esc(x.d) + '</td><td>' + (canPrice() ? deptSel(x.dept, 'class="dsel" data-bdept="' + x.id + '" aria-label="قسم البند ' + esc(x.c) + '"') : (x.dept ? '<span class="tag">' + DEPTS[x.dept] + '</span>' : '<span class="muted">—</span>')) + '</td><td class="n">' + x.q + ' ' + esc(x.u) + '</td>' + (cm$ ? '<td class="n">' + money(x.r) + '</td><td class="n">' + money(x.t) + '</td><td class="n"' + (isp > x.t ? ' style="color:var(--bad)" title="تجاوز قيمة البند"' : '') + '>' + money(isp) + '</td>' : '') + '<td style="min-width:150px"><div class="barrow">' + bar(x.p, x.p >= 100 ? 'ok' : '') + (canProg && myItem(x) ? '<input class="prog-in num" type="number" min="0" max="100" value="' + x.p + '" data-prog="' + x.id + '" aria-label="نسبة إنجاز البند ' + esc(x.c) + '">' : '<span>' + x.p + '%</span>') + '</div></td></tr>';
+          h += '<tr><td class="num small">' + esc(x.c) + '</td><td>' + esc(x.d) + (canPrice() ? ' <button class="linkbtn small" data-act="itemEdit" data-p="' + p.id + '" data-v="' + x.id + '" title="تعديل البند" aria-label="تعديل البند ' + esc(x.c) + '">✎</button>' : '') + '</td><td>' + (canPrice() ? deptSel(x.dept, 'class="dsel" data-bdept="' + x.id + '" aria-label="قسم البند ' + esc(x.c) + '"') : (x.dept ? '<span class="tag">' + DEPTS[x.dept] + '</span>' : '<span class="muted">—</span>')) + '</td><td class="n">' + x.q + ' ' + esc(x.u) + '</td>' + (cm$ ? '<td class="n">' + money(x.r) + '</td><td class="n">' + money(x.t) + '</td><td class="n"' + (isp > x.t ? ' style="color:var(--bad)" title="تجاوز قيمة البند"' : '') + '>' + money(isp) + '</td>' : '') + '<td style="min-width:150px"><div class="barrow">' + bar(x.p, x.p >= 100 ? 'ok' : '') + (canProg && myItem(x) ? '<input class="prog-in num" type="number" min="0" max="100" value="' + x.p + '" data-prog="' + x.id + '" aria-label="نسبة إنجاز البند ' + esc(x.c) + '">' : '<span>' + x.p + '%</span>') + '</div></td></tr>';
         });
       });
       if (!cm$) h += '</tbody></table></div>';
@@ -2282,6 +2282,12 @@ const A2 = {
   goDocs: d => { ui.tab = 'docs'; location.hash = 'p-' + d.v; },
   v3shot: () => { if (!V3 || !V3.viewer) return; const a = document.createElement('a'); a.href = V3.viewer.renderer.domElement.toDataURL('image/png'); a.download = 'Carbon-3D-' + iso(today) + '.png'; document.body.appendChild(a); a.click(); a.remove(); },
   repClear: () => { ui.rf = { pid: '', from: '', to: '', sup: '' }; render(); },
+  itemEdit: d => { const p = P(d.p), x = p && p.boq.find(i => i.id === d.v); if (!x) return; const mv = can('money.view');
+    modal('تعديل البند ' + x.c, '<form class="f" data-form="itemEdit" data-p="' + p.id + '" data-v="' + x.id + '"><label class="fld"><span>الوصف</span><textarea id="ie-d" rows="5" required>' + esc(x.d) + '</textarea></label>' +
+      '<div class="fr"><label class="fld"><span>الكمية</span><input id="ie-q" type="number" step="any" min="0" required value="' + x.q + '" dir="ltr"></label><label class="fld"><span>الوحدة</span><input id="ie-u" value="' + esc(x.u || '') + '"></label>' +
+      (mv ? '<label class="fld"><span>سعر الوحدة</span><input id="ie-r" type="number" step="any" min="0" value="' + x.r + '" dir="ltr"></label>' : '') + '</div>' +
+      (mv ? '<p class="small muted" id="ie-t">القيمة: ' + money(x.q * x.r) + '</p>' : '') + '<p class="small muted">التعديل يُسجَّل في سجل النشاط باسمك.</p>' +
+      '<div class="actions"><button class="btn pri" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>'); },
   secRename: d => { const p = P(d.p), sec = p.sections.find(x => x[0] === d.v) || [d.v, '']; modal('اسم القسم ' + d.v, '<form class="f" data-form="secRename" data-p="' + p.id + '" data-v="' + esc(d.v) + '"><label class="fld"><span>اسم القسم</span><input id="sr-n" required value="' + esc(sec[1] && !/^قسم /.test(sec[1]) ? sec[1] : '') + '" placeholder="مثال: الأعمال الإنشائية"></label><div class="actions"><button class="btn pri" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>'); },
   logReload: () => { ui.logRows = null; render(); },
   gcol: d => { ui.gcol = ui.gcol || {}; if (ui.gcol[d.v]) delete ui.gcol[d.v]; else ui.gcol[d.v] = 1; render(); },
@@ -2644,6 +2650,13 @@ document.addEventListener('submit', async e => {
       const ds = checkedDepts('nu-dept'); if (!ds) { toast('اختر قسم واحد على الأقل أو الكل', true); return; }
       const res = await callFn({ action: 'create', full_name: v('nu-name'), username: v('nu-user').trim().toLowerCase(), email: v('nu-email').trim(), password: v('nu-pass'), role: v('nu-role'), dept: ds[0] || '', depts: ds }, 'أُضيف المستخدم ويمكنه الدخول الآن');
       if (res) { const eid = (document.getElementById('nu-emp') || {}).value; if (eid && res.id) await run(sb.from('employees').update({ profile_id: res.id }).eq('id', eid)); f.reset(); closeModal(); refresh(); }
+    } else if (kind === 'itemEdit') {
+      const p = P(f.dataset.p), x = p && p.boq.find(i => i.id === f.dataset.v); if (!x) return;
+      const q = +v('ie-q'), r = document.getElementById('ie-r') ? +v('ie-r') : x.r, d = v('ie-d').trim();
+      if (!d) return toast('اكتب وصف البند', true); if (!(q >= 0) || !(r >= 0)) return toast('الكمية والسعر يجب أن يكونا أرقاماً صحيحة', true);
+      const row = { description: d, unit: v('ie-u').trim() || null, qty: q };
+      row.total = Math.round(q * r * 1000) / 1000; if (document.getElementById('ie-r')) row.rate = r;
+      await run(sb.from('boq_items').update(row).eq('id', x.id).select('id').then(z => z.error || (z.data && z.data.length) ? z : { error: { message: 'لم يُحفظ التعديل: لا تملك صلاحية تعديل البنود.' } }), 'حُفظ البند'); closeModal(); refresh();
     } else if (kind === 'secRename') {
       await run(sb.rpc('rename_section', { p_project: f.dataset.p, p_code: f.dataset.v, p_name: v('sr-n') }), 'تم تعديل اسم القسم'); closeModal(); refresh();
     } else if (kind === 'cinv') {
