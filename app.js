@@ -1284,11 +1284,17 @@ async function faceApi() {
 const faceOpts = () => new FA.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 });
 // Check mode: 'fast' (default) records as soon as a single face looks at the camera for a moment;
 // 'turn' (optional, kiosk setting) also asks the person to turn their head both ways first.
-const liveMode = () => localStorage.getItem('att-live') === 'turn' ? 'turn' : 'fast';
+// Liveness (2026-12-27, Mohamed: a photo must never pass): default = one random head turn, then face the camera.
+const liveMode = () => { const m = localStorage.getItem('att-live'); return m === 'turn' || m === 'fast' ? m : 'challenge'; };
 // One step of the check for a detected face. st keeps state between frames. Returns [ready, message, cls].
 function liveStep(st, f, v) {
   const w = f.detection.box.width / v.videoWidth, y = faceYaw(f.landmarks);
   if (w < .15) { st.n = 0; return [false, 'قرّب أكثر من الكاميرا']; }
+  if (liveMode() === 'challenge') {
+    st.dir = st.dir || (Math.random() < .5 ? 'r' : 'l');
+    if (!st.f0) { if (Math.abs(y - .5) <= .12) st.f0 = true; else return [false, 'انظر إلى الكاميرا مباشرة', 'go']; }
+    if (!st.t) { if (st.dir === 'r' ? y < .34 : y > .66) { st.t = true; st.n = 0; } else return [false, st.dir === 'r' ? 'أدر رأسك قليلاً إلى اليمين ←' : 'أدر رأسك قليلاً إلى اليسار →', 'go']; }
+  }
   if (liveMode() === 'turn') {
     if (y < .36) st.l = true; if (y > .64) st.r = true;
     if (!(st.l && st.r)) return [false, st.l || st.r ? 'أحسنت، والآن إلى الجهة الأخرى' : 'حرّك رأسك يميناً ويساراً بهدوء', 'go'];
@@ -1348,6 +1354,13 @@ async function enrollRun() {
 }
 
 // Waits for one live face: the person turns the head both ways, then looks at the camera. Returns its signature and a snapshot.
+// Average three reads of the frontal face: a steadier signature and fewer wrong matches.
+async function steadyDesc(v, alive) {
+  const ds = [];
+  for (let i = 0; i < 3 && (!alive || alive()); i++) { const full = await faceRead(v, true).catch(() => []); if (full.length === 1 && Math.abs(faceYaw(full[0].landmarks) - .5) <= .16) ds.push(full[0].descriptor); }
+  if (ds.length < 2) return null;
+  const avg = new Float32Array(128); ds.forEach(d => d.forEach((x, k) => { avg[k] += x / ds.length; })); return descArr(avg);
+}
 async function liveCapture(v, msg, alive, ms) {
   const st = {}, t0 = Date.now();
   while (alive() && Date.now() - t0 < (ms || 20000)) {
@@ -1356,11 +1369,14 @@ async function liveCapture(v, msg, alive, ms) {
     else if (f.length > 1) { st.n = 0; msg('شخص واحد فقط أمام الكاميرا', 'warn'); }
     else {
       const [ok, t] = liveStep(st, f[0], v); msg(t);
-      if (ok) { const full = await faceRead(v, true); if (full.length === 1) return { desc: descArr(full[0].descriptor) }; st.n = 0; }
+      if (ok) {
+        const desc = await steadyDesc(v, alive); if (desc) return { desc };
+        st.n = 0;
+      }
     }
     await new Promise(z => setTimeout(z, 40));
   }
-  return null;
+  return st.f0 && !st.t ? { fail: 'turn' } : null;
 }
 /* Punch from the employee's own phone (att.phone): their own face only, with GPS. */
 function vPunch() {
@@ -1387,7 +1403,7 @@ async function punchGo() {
     await Promise.all([faceReady(), camStart(v)]);
     const cap = await liveCapture(v, msg, () => m.busy && !!document.getElementById('pc-v'));
     if (!m.busy) { camStop(); return; }
-    if (!cap) { camStop(); m.busy = false; m.msg = 'تعذّرت قراءة الوجه. جرّب مكاناً بإضاءة أفضل.'; render(); return; }
+    if (!cap || !cap.desc) { camStop(); m.busy = false; m.msg = cap && cap.fail ? 'لم يكتمل التحقق. أدر رأسك كما يُطلب على الشاشة، ثم انظر إلى الكاميرا.' : 'تعذّرت قراءة الوجه. جرّب مكاناً بإضاءة أفضل.'; render(); return; }
     msg('جاري تحديد موقعك…'); const g = await gps;
     if (!g) { m.busy = false; m.msg = 'يجب تفعيل تحديد الموقع (GPS) والسماح للمتصفح باستخدامه.'; render(); return; }
     msg('جاري التسجيل…');
@@ -1397,7 +1413,7 @@ async function punchGo() {
       const q = await sb.rpc('att_self_punch', { p_desc: cap2.desc, p_lat: g.latitude, p_lng: g.longitude, p_accuracy: g.accuracy, p_photo: null, p_device: (navigator.userAgent || '').slice(0, 80) });
       if (q.error) throw q.error; r = q.data;
       if (r.ok || r.reason !== 'mismatch' || i === 2 || !ui.cam) break;
-      msg('لحظة، جارٍ إعادة القراءة…'); cap2 = await liveCapture(v, msg, () => m.busy && !!document.getElementById('pc-v'), 4000); if (!cap2) break;
+      msg('لحظة، جارٍ إعادة القراءة…'); cap2 = await liveCapture(v, msg, () => m.busy && !!document.getElementById('pc-v'), 6000); if (!cap2 || !cap2.desc) break;
     }
     camStop();
     m.busy = false;
@@ -1511,9 +1527,9 @@ async function kioskStep(v) {
   if (Date.now() - k.t0 > 12000) { k.ph = 'idle'; msg('أعد المحاولة', 'warn'); return; }
   const [ok, t, cl] = liveStep(k.st, r[0], v); if (!ok) { msg(t, cl); return; }
   k.ph = 'busy'; msg('لحظة…', 'go');
-  const full = await faceRead(v, true);
-  if (full.length !== 1) { k.ph = 'idle'; return; }
-  await kioskPunch({ desc: descArr(full[0].descriptor), at: new Date().toISOString(), site: k.site.id, lat: k.gps && k.gps.lat, lng: k.gps && k.gps.lng, acc: k.gps && k.gps.acc });
+  const desc = await steadyDesc(v);
+  if (!desc) { k.ph = 'idle'; return; }
+  await kioskPunch({ desc, at: new Date().toISOString(), site: k.site.id, lat: k.gps && k.gps.lat, lng: k.gps && k.gps.lng, acc: k.gps && k.gps.acc });
 }
 async function punchSend(p, queued) {
   let photo = null;

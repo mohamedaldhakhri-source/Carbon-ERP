@@ -2359,4 +2359,7 @@ window.EN = {
 "التقويم": "Calendar",
 "التاريخ خارج المدى المسموح": "The date is outside the allowed range",
 "اكتب التاريخ بهذا الشكل: يوم/شهر/سنة": "Type the date as day/month/year",
+"أدر رأسك قليلاً إلى اليمين ←": "Turn your head slightly to the right ←",
+"أدر رأسك قليلاً إلى اليسار →": "Turn your head slightly to the left →",
+"لم يكتمل التحقق. أدر رأسك كما يُطلب على الشاشة، ثم انظر إلى الكاميرا.": "Check not completed. Turn your head as shown on the screen, then look at the camera.",
 };
