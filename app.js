@@ -1289,11 +1289,14 @@ const liveMode = () => { const m = localStorage.getItem('att-live'); return m ==
 // One step of the check for a detected face. st keeps state between frames. Returns [ready, message, cls].
 function liveStep(st, f, v) {
   const w = f.detection.box.width / v.videoWidth, y = faceYaw(f.landmarks);
-  if (w < .15) { st.n = 0; return [false, 'قرّب أكثر من الكاميرا']; }
+  if (w < .12) { st.n = 0; return [false, 'قرّب أكثر من الكاميرا']; }
   if (liveMode() === 'challenge') {
-    st.dir = st.dir || (Math.random() < .5 ? 'r' : 'l');
-    if (!st.f0) { if (Math.abs(y - .5) <= .12) st.f0 = true; else return [false, 'انظر إلى الكاميرا مباشرة', 'go']; }
-    if (!st.t) { if (st.dir === 'r' ? y < .38 : y > .62) { st.t = true; st.n = 0; } else return [false, st.dir === 'r' ? 'أدر رأسك قليلاً إلى اليمين ←' : 'أدر رأسك قليلاً إلى اليسار →', 'go']; }
+    // A small head movement either way, measured against the person's own starting pose. Turning a flat photo
+    // does not change the nose-to-eyes ratio, so a photo cannot pass; a real head passes in a moment.
+    if (!st.f0) { if (Math.abs(y - .5) <= .16) { st.f0 = true; st.y0 = y; } else return [false, 'انظر إلى الكاميرا', 'go']; }
+    if (!st.t) { if (Math.abs(y - st.y0) >= .08) { st.t = true; st.n = 0; } else return [false, 'حرّك رأسك قليلاً', 'go']; }
+    if (Math.abs(y - st.y0) > .06 && Math.abs(y - .5) > .16) { st.n = 0; return [false, 'انظر إلى الكاميرا', 'go']; }
+    return [true, 'لحظة…', 'go'];
   }
   if (liveMode() === 'turn') {
     if (y < .36) st.l = true; if (y > .64) st.r = true;
@@ -1415,7 +1418,7 @@ async function punchGo() {
     await Promise.all([faceReady(), camStart(v)]);
     const cap = await liveCapture(v, msg, () => m.busy && !!document.getElementById('pc-v'));
     if (!m.busy) { camStop(); return; }
-    if (!cap || !cap.desc) { camStop(); m.busy = false; m.msg = cap && cap.fail ? 'لم يكتمل التحقق. أدر رأسك كما يُطلب على الشاشة، ثم انظر إلى الكاميرا.' : 'تعذّرت قراءة الوجه. جرّب مكاناً بإضاءة أفضل.'; render(); return; }
+    if (!cap || !cap.desc) { camStop(); m.busy = false; m.msg = cap && cap.fail ? 'لم يكتمل التحقق. حرّك رأسك قليلاً ثم انظر إلى الكاميرا.' : 'تعذّرت قراءة الوجه. جرّب مكاناً بإضاءة أفضل.'; render(); return; }
     msg('جاري تحديد موقعك…'); const g = await gps;
     if (!g) { m.busy = false; m.msg = 'يجب تفعيل تحديد الموقع (GPS) والسماح للمتصفح باستخدامه.'; render(); return; }
     msg('جاري التسجيل…');

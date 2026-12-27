@@ -2361,7 +2361,7 @@ window.EN = {
 "اكتب التاريخ بهذا الشكل: يوم/شهر/سنة": "Type the date as day/month/year",
 "أدر رأسك قليلاً إلى اليمين ←": "Turn your head slightly to the right ←",
 "أدر رأسك قليلاً إلى اليسار →": "Turn your head slightly to the left →",
-"لم يكتمل التحقق. أدر رأسك كما يُطلب على الشاشة، ثم انظر إلى الكاميرا.": "Check not completed. Turn your head as shown on the screen, then look at the camera.",
+"لم يكتمل التحقق. حرّك رأسك قليلاً ثم انظر إلى الكاميرا.": "Check not completed. Move your head slightly, then look at the camera.",
 "إذا اختفت نافذة التثبيت": "If the install window disappears",
 "يفحص Google Play Protect أي تطبيق من خارج المتجر، وقد يُغلق نافذة التثبيت. التطبيق آمن وموقَّع باسم الشركة.": "Google Play Protect scans any app from outside the store and may close the install window. The app is safe and signed by the company.",
 "أوقف الفحص مؤقتاً": "Pause scanning for a moment",
@@ -2372,4 +2372,6 @@ window.EN = {
 "ارجع إلى Play Protect وشغّل الفحص من جديد. التطبيق يبقى مثبتاً.": "Go back to Play Protect and turn scanning on again. The app stays installed.",
 "بديل سريع دون ملف: ثبّت النظام من المتصفح، فيعمل بالطريقة نفسها مع البصمة.": "Quick alternative without a file: install the system from the browser; it works the same, including check-in.",
 "تثبيت من المتصفح": "Install from the browser",
+"حرّك رأسك قليلاً": "Move your head slightly",
+"انظر إلى الكاميرا": "Look at the camera",
 };
