@@ -1293,7 +1293,7 @@ function liveStep(st, f, v) {
   if (liveMode() === 'challenge') {
     st.dir = st.dir || (Math.random() < .5 ? 'r' : 'l');
     if (!st.f0) { if (Math.abs(y - .5) <= .12) st.f0 = true; else return [false, 'انظر إلى الكاميرا مباشرة', 'go']; }
-    if (!st.t) { if (st.dir === 'r' ? y < .34 : y > .66) { st.t = true; st.n = 0; } else return [false, st.dir === 'r' ? 'أدر رأسك قليلاً إلى اليمين ←' : 'أدر رأسك قليلاً إلى اليسار →', 'go']; }
+    if (!st.t) { if (st.dir === 'r' ? y < .38 : y > .62) { st.t = true; st.n = 0; } else return [false, st.dir === 'r' ? 'أدر رأسك قليلاً إلى اليمين ←' : 'أدر رأسك قليلاً إلى اليسار →', 'go']; }
   }
   if (liveMode() === 'turn') {
     if (y < .36) st.l = true; if (y > .64) st.r = true;
@@ -1301,7 +1301,17 @@ function liveStep(st, f, v) {
   }
   if (Math.abs(y - .5) > .14) { st.n = 0; return [false, 'انظر إلى الكاميرا مباشرة', 'go']; }
   st.n = (st.n || 0) + 1;
-  return st.n >= 2 ? [true, 'لحظة…', 'go'] : [false, 'اثبت قليلاً…', 'go'];
+  return st.n >= (st.t ? 1 : 2) ? [true, 'لحظة…', 'go'] : [false, 'اثبت قليلاً…', 'go'];
+}
+// Fast path (2026-12-27): the signature is read once on the first frontal frame (while the person is asked to turn)
+// and once on the frontal frame after the turn. Both must be the same face, so nobody can swap in a photo mid-check.
+const liveNeedDesc = st => liveMode() === 'challenge' && (!st.d1 || st.t);
+function liveFeed(st, f) { if (f.descriptor && st.f0 && !st.t && !st.d1) st.d1 = f.descriptor; }
+function liveFinish(st, f) {
+  if (!st.d1 || !f.descriptor) return null;
+  let d = 0; for (let k = 0; k < 128; k++) d += (st.d1[k] - f.descriptor[k]) ** 2;
+  if (Math.sqrt(d) > .5) return false;
+  return descArr(st.d1.map((x, k) => (x + f.descriptor[k]) / 2));
 }
 // Warm the face models up (first run compiles them), so the first real check is quick.
 let faceWarm = null;
@@ -1364,14 +1374,16 @@ async function steadyDesc(v, alive) {
 async function liveCapture(v, msg, alive, ms) {
   const st = {}, t0 = Date.now();
   while (alive() && Date.now() - t0 < (ms || 20000)) {
-    const f = await faceRead(v, false).catch(() => []);
+    const f = await faceRead(v, liveNeedDesc(st)).catch(() => []);
     if (!f.length) { st.n = 0; msg('ضع وجهك داخل الدائرة'); }
     else if (f.length > 1) { st.n = 0; msg('شخص واحد فقط أمام الكاميرا', 'warn'); }
     else {
-      const [ok, t] = liveStep(st, f[0], v); msg(t);
+      const [ok, t] = liveStep(st, f[0], v); msg(t); liveFeed(st, f[0]);
       if (ok) {
-        const desc = await steadyDesc(v, alive); if (desc) return { desc };
-        st.n = 0;
+        const fin = liveFinish(st, f[0]);
+        if (fin) return { desc: fin };
+        if (fin === false) { for (const k in st) delete st[k]; msg('شخص واحد فقط أمام الكاميرا', 'warn'); }
+        else { const desc = await steadyDesc(v, alive); if (desc) return { desc }; st.n = 0; }
       }
     }
     await new Promise(z => setTimeout(z, 40));
@@ -1525,14 +1537,16 @@ async function kioskStart() {
 async function kioskStep(v) {
   const k = ui.kiosk, msg = (t, c) => { const m = document.getElementById('k-msg'), r = document.getElementById('k-ring'); if (m) m.textContent = t; if (r) r.className = 'k-ring ' + (c || ''); };
   if (k.ph === 'busy' || k.ph === 'res' || document.querySelector('#layer .ov')) return;
-  const r = await faceRead(v, false);
+  const r = await faceRead(v, !!(k.st && k.ph === 'turn' && liveNeedDesc(k.st)));
   if (!r.length) { if (k.ph !== 'idle') { k.ph = 'idle'; } k.tries = 0; msg('قف أمام الكاميرا'); return; }
   if (r.length > 1) { k.ph = 'idle'; msg('شخص واحد فقط أمام الكاميرا', 'warn'); return; }
   if (k.ph === 'idle') { k.ph = 'turn'; k.st = {}; k.t0 = Date.now(); }
   if (Date.now() - k.t0 > 12000) { k.ph = 'idle'; msg('أعد المحاولة', 'warn'); return; }
-  const [ok, t, cl] = liveStep(k.st, r[0], v); if (!ok) { msg(t, cl); return; }
+  const [ok, t, cl] = liveStep(k.st, r[0], v); liveFeed(k.st, r[0]); if (!ok) { msg(t, cl); return; }
   k.ph = 'busy'; msg('لحظة…', 'go');
-  const desc = await steadyDesc(v);
+  const fin = liveFinish(k.st, r[0]);
+  if (fin === false) { k.ph = 'idle'; msg('شخص واحد فقط أمام الكاميرا', 'warn'); return; }
+  const desc = fin || await steadyDesc(v);
   if (!desc) { k.ph = 'idle'; return; }
   await kioskPunch({ desc, at: new Date().toISOString(), site: k.site.id, lat: k.gps && k.gps.lat, lng: k.gps && k.gps.lng, acc: k.gps && k.gps.acc });
 }
