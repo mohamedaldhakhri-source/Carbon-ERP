@@ -298,7 +298,7 @@ async function loadAll() {
   S.epay = {}; (epay || []).forEach(x => { S.epay[x.employee_id] = { basic: x.basic, housing: x.housing, transport: x.transport, other: x.other, bank: x.bank_name, iban: x.iban }; });
   S.projects = allP.filter(p => p.approval === 'approved');
   { const w = await sb.from('work_sites').select('*').order('created_at'); S.sites = (w.data || []).map(x => ({ id: x.id, name: x.name, kind: x.kind, city: x.city, lat: x.lat, lng: x.lng, r: x.radius, active: x.active, free: !!x.att_free })); }
-  if (canHR()) sb.rpc('face_status').then(r => { S.faces = {}; (r.data || []).forEach(x => { S.faces[x.employee_id] = x; }); });
+  if (canHR()) loadFaces().then(() => { if (/^#(emp-|att|hr)/.test(location.hash)) render(); }).catch(() => {});
   S.pending = allP.filter(p => p.approval !== 'approved' && (can('proj.approve') || p.reqBy === me.id));
   S.requests = reqs.map(r => ({
     id: r.id, no: r.no, pid: r.project_id, boqId: r.boq_item_id, boq: r.boq_item_id ? codeOf[r.boq_item_id] : null, clientOk: r.client_ok_path || null, maId: r.approval_id || null, dept: r.dept, byId: r.requested_by, by: nameOf(r.requested_by),
@@ -1179,6 +1179,7 @@ function vEmp(id) {
   h += '<div class="card"><div class="ch"><h2>بصمة الوجه للحضور</h2>' + (me.role === 'admin' && fc ? '<button class="btn sm bad" data-act="faceDel" data-v="' + e.id + '">حذف البصمة</button>' : '') + (hrEdit() && !empLeft(e) ? '<button class="btn sm' + (fc ? '' : ' pri') + '" data-act="faceEnroll" data-v="' + e.id + '">' + ico('face') + (fc ? ' إعادة التسجيل' : ' تسجيل بصمة الوجه') + '</button>' : '') + '</div>' +
     (fc ? '<p style="margin:0"><span class="pill p-ok">مسجلة</span> <span class="small muted">موافقة الموظف بتاريخ ' + fd(fc.consent_on) + ' · آخر تحديث ' + fd(String(fc.updated_at).slice(0, 10)) + '</span> ' + fileLink(fc.consent_path, 'الموافقة الموقّعة') + '</p>'
       : '<p class="muted small" style="margin:0">غير مسجلة. سجّلها ليتمكن الموظف من البصمة بوجهه. تتطلب موافقة الموظف الكتابية.</p>') +
+    (fc && (S.faceClash || {})[e.id] ? '<div class="face-warn">' + ico('alert') + '<div><b>بصمة هذا الموظف تشبه بصمة: ' + S.faceClash[e.id].map(x => { const o = EMP(x); return o ? '<a href="#emp-' + o.id + '">' + esc(o.name) + '</a>' : ''; }).filter(Boolean).join('، ') + '</b><div class="small">غالباً سُجّل وجه شخص آخر بالخطأ. أعد التسجيل بوجه صاحب الملف نفسه.</div></div></div>' : '') +
     (me.role === 'admin' && acc && acc.role !== 'admin' ? '<div class="ph-row"><label class="sw"><input type="checkbox" data-attphone="' + acc.id + '"' + (userCan(acc, 'att.phone') ? ' checked' : '') + '><i></i></label><div><b>البصمة من الهاتف</b><div class="small muted">يسجّل حضوره بوجهه من هاتفه داخل مواقع عمله' + (e.pid && P(e.pid) ? ' ومشروع ' + esc(pName(P(e.pid))) : '') + '.</div></div></div>'
       : me.role === 'admin' && !acc ? '<p class="small muted" style="margin:10px 0 0">للبصمة من الهاتف اربط الموظف بحساب في البرنامج (تعديل ← حساب النظام).</p>' : '') + '</div>';
   h += '<div class="card"><div class="ch"><h2>المستندات والتجديدات</h2></div>' + (docs.length ? '<div class="tbl"><table><thead><tr><th>المستند</th><th>الرقم</th><th>الإصدار</th><th>الانتهاء</th><th>الحالة</th><th></th></tr></thead><tbody>' +
@@ -1281,7 +1282,13 @@ async function faceApi() {
   await Promise.all([f.nets.tinyFaceDetector.loadFromUri(m), f.nets.faceLandmark68Net.loadFromUri(m), f.nets.faceRecognitionNet.loadFromUri(m)]);
   FA = f; return f;
 }
-const faceOpts = () => new FA.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 });
+// Face status per employee + faces that look like another employee's (one face must belong to one person).
+async function loadFaces() {
+  const [r, c] = await Promise.all([sb.rpc('face_status'), sb.rpc('face_clashes')]);
+  S.faces = {}; (r.data || []).forEach(x => { S.faces[x.employee_id] = x; });
+  S.faceClash = {}; (c.data || []).forEach(x => { (S.faceClash[x.a] = S.faceClash[x.a] || []).push(x.b); (S.faceClash[x.b] = S.faceClash[x.b] || []).push(x.a); });
+}
+const faceOpts = () => new FA.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.45 });
 // Check mode: 'fast' (default) records as soon as a single face looks at the camera for a moment;
 // 'turn' (optional, kiosk setting) also asks the person to turn their head both ways first.
 // Liveness (2026-12-27, Mohamed: a photo must never pass): default = one random head turn, then face the camera.
@@ -1318,7 +1325,15 @@ function liveFinish(st, f) {
 }
 // Warm the face models up (first run compiles them), so the first real check is quick.
 let faceWarm = null;
-const faceReady = () => faceWarm || (faceWarm = faceApi().then(async f => { try { const c = document.createElement('canvas'); c.width = c.height = 64; await f.detectAllFaces(c, faceOpts()); } catch (x) { } return f; }).catch(e => { faceWarm = null; throw e; }));
+const faceReady = () => faceWarm || (faceWarm = faceApi().then(async f => {
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#b98'; g.fillRect(0, 0, 160, 160);
+    await f.detectAllFaces(c, faceOpts());
+    const c2 = document.createElement('canvas'); c2.width = c2.height = 150; c2.getContext('2d').drawImage(c, 0, 0, 150, 150);
+    await f.nets.faceLandmark68Net.detectLandmarks(c2); await f.nets.faceRecognitionNet.computeFaceDescriptor(c2);
+  } catch (x) { }
+  return f;
+}).catch(e => { faceWarm = null; throw e; }));
 const faceRead = async (v, desc) => { const t = FA.detectAllFaces(v, faceOpts()).withFaceLandmarks(); return desc ? await t.withFaceDescriptors() : await t; };
 // Head turn: where the nose tip sits between the outer eye corners (about 0.5 when facing the camera).
 const faceYaw = lm => { const p = lm.positions, l = p[36], r = p[45], n = p[30]; return (n.x - l.x) / ((r.x - l.x) || 1); };
@@ -1389,7 +1404,7 @@ async function liveCapture(v, msg, alive, ms) {
         else { const desc = await steadyDesc(v, alive); if (desc) return { desc }; st.n = 0; }
       }
     }
-    await new Promise(z => setTimeout(z, 40));
+    await new Promise(z => requestAnimationFrame(() => z()));
   }
   return st.f0 && !st.t ? { fail: 'turn' } : null;
 }
@@ -2678,7 +2693,7 @@ document.addEventListener('submit', async e => {
       await run(sb.rpc('set_employee_face', { p_emp: f.dataset.emp, p_samples: n.samples, p_consent_on: v('fc-d'), p_consent_path: cp }), 'حُفظت بصمة الوجه');
       const ph = document.getElementById('fc-phone');
       if (ph && ph.checked && f.dataset.acc) { try { await run(sb.rpc('set_user_perm', { p_user: f.dataset.acc, p_perm: 'att.phone', p_allow: true }), 'فُعّلت البصمة من الهاتف'); (S.uperm[f.dataset.acc] = S.uperm[f.dataset.acc] || {})['att.phone'] = true; } catch (x) { } }
-      closeModal(); const fs = await sb.rpc('face_status'); S.faces = {}; (fs.data || []).forEach(x => { S.faces[x.employee_id] = x; }); render();
+      closeModal(); await loadFaces(); render();
     } else if (kind === 'kpin') {
       if (await pinHash(v('kp-pin')) !== localStorage.getItem('att-pin')) return toast('الرمز غير صحيح', true);
       kioskMenu();
@@ -3056,6 +3071,8 @@ async function boot(sess) {
   logVisit();
   if (me.role !== 'pending') { try { await loadAll(); } catch (e) { toast(errMsg(e), true); } }
   render();
+  // People who check in get the face engine loaded and warmed in the background, so the camera is ready at once.
+  if (me.role !== 'pending' && (userCan(me, 'att.phone') || userCan(me, 'att.kiosk'))) setTimeout(() => faceReady().catch(() => {}), 1200);
 }
 let lastUser = undefined;
 sb.auth.onAuthStateChange((evt, sess) => {

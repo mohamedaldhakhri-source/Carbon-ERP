@@ -20,6 +20,7 @@
   const norm = s => s.replace(/\s+/g, ' ').trim();
   // phrases whose word order changes, or that span numbers and symbols
   const RULES = [
+    [/هذا الوجه مسجَّل مسبقاً باسم موظف آخر: (.+?) \((.*?)\)\. لا يمكن تسجيل الوجه نفسه لشخصين\. إن كان التسجيل السابق خطأً فأعد تسجيل ذلك الموظف بوجهه الصحيح أولاً\./g, 'This face is already enrolled for another employee: $1 ($2). One face cannot belong to two people. If that enrolment was a mistake, re-enrol that employee with their own face first.'],
     [/أنت على بعد ([\d.]+) (كم|متر) من موقع (.+?)\. البصمة مسموحة داخل الموقع فقط \((\d+) متر\)\./g, (m, d, u, p, r) => 'You are ' + d + (u === 'كم' ? ' km' : ' m') + ' from ' + p + '. Check-in is allowed only on site (' + r + ' m).'],
     [/إشارة تحديد الموقع ضعيفة \(دقتها (\d+) متر\)\. انتظر قليلاً في مكان مكشوف ثم أعد المحاولة\./g, 'Location signal is weak (accuracy $1 m). Wait a moment in an open spot and try again.'],
     [/لم يُحدَّد موقع (.+?) على الخريطة بعد\. تواصل مع الموارد البشرية\./g, 'The location of $1 has not been set on the map yet. Contact HR.'],

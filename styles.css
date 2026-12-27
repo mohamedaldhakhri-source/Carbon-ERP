@@ -925,3 +925,5 @@ tr.att-abs .att-who b{color:var(--muted)}
   table.cards td.eno+td::before{display:none}
   table.cards td.eno~td:not(.eno+td){order:3}
 }
+
+.face-warn{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:10px;background:#FEF3C7;color:#92400E;border:1px solid #FCD34D}.face-warn svg{flex:none;width:18px;height:18px;margin-top:2px}.face-warn a{color:inherit;text-decoration:underline}

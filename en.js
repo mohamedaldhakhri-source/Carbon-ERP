@@ -2374,4 +2374,7 @@ window.EN = {
 "تثبيت من المتصفح": "Install from the browser",
 "حرّك رأسك قليلاً": "Move your head slightly",
 "انظر إلى الكاميرا": "Look at the camera",
+"بصمة هذا الموظف تشبه بصمة: ": "This employee's face looks like: ",
+"غالباً سُجّل وجه شخص آخر بالخطأ. أعد التسجيل بوجه صاحب الملف نفسه.": "Someone else's face was probably enrolled by mistake. Re-enrol with this employee's own face.",
+"بصمة هذا الموظف تشبه بصمة:": "This employee's face looks like:",
 };
