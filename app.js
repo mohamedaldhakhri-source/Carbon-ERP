@@ -142,6 +142,8 @@ function voStats(p) { const l = S.variations.filter(v => v.pid === p.id), sum = 
 function voSub(p) { const v = voStats(p); return !v.n ? 'لا توجد VO' : v.nOk + ' معتمد' + (v.nWait ? ' · ' + v.nWait + ' بانتظار الاعتماد (' + money(v.wait) + ' ر.ع)' : '') + ' · منفصلة عن قيمة العقد'; }
 function varsApproved(p) { return S.variations.filter(v => v.pid === p.id && v.gm === 'approved').reduce((a, v) => a + v.amt, 0); }
 function budget(p) { return contract(p) + varsApproved(p) || 1; }
+// Natural order for BOQ numbers: 2 < 2.3.1 < 2.3.10 < 3 < 10.
+function natCode(a, b) { const x = String(a || '').split('.'), y = String(b || '').split('.'); for (let i = 0; i < Math.max(x.length, y.length); i++) { if (x[i] === undefined) return -1; if (y[i] === undefined) return 1; const m = +x[i], n = +y[i]; const c = !isNaN(m) && !isNaN(n) ? m - n : x[i].localeCompare(y[i]); if (c) return c; } return 0; }
 function itemSpent(p, code) {
   const b = itemByCode(p, code); let s = b ? b.sp : 0;
   S.requests.forEach(r => { if (r.pid === p.id && r.boq === code && r.stage === 'done') s += reqAmt(r); });
@@ -286,7 +288,7 @@ async function loadAll() {
     id: p.id, code: p.code, name: p.name, short: p.short_name, client: p.client, type: p.type, kind: p.type === 'gov' ? 'gov' : p.client_type === 'company' ? 'company' : 'private', cPhone: p.client_phone, cEmail: p.client_email, cId: p.client_id_no, cIdFile: p.client_id_path, cCr: p.client_cr, depts: p.depts || [], start: p.start_date, end: p.end_date,
     status: p.status, stopReason: p.stop_reason, attLat: p.att_lat, attLng: p.att_lng, attR: p.att_radius, attFree: !!p.att_free, contractV: p.contract_value == null ? null : +p.contract_value, vat: +p.vat, gov: p.governorate, wil: p.wilayat, loc: p.location_note,
     sched: { status: p.schedule_status, by: p.schedule_approved_by, at: p.schedule_approved_at, note: p.schedule_note },
-    sections: secs.filter(s => s.project_id === p.id).map(s => [s.code, s.name]),
+    sections: secs.filter(s => s.project_id === p.id).map(s => [s.code, s.name]).sort((a, b) => natCode(a[0], b[0])),
     boqNew: items.filter(b => b.project_id === p.id && b.approval && b.approval !== 'approved').map(b => ({ id: b.id, pid: p.id, c: b.code, s: b.section_code, d: b.description, q: +b.qty, u: b.unit, r: +b.rate, t: +b.total, dept: b.dept, st: b.approval, byId: b.added_by, at: b.added_at, oks: b.oks || {}, dec: b.decided_by, note: b.decide_note })),
     boq: items.filter(b => b.project_id === p.id && (b.approval || 'approved') === 'approved').map(b => ({ id: b.id, c: b.code, s: b.section_code, d: b.description, q: +b.qty, u: b.unit, r: +b.rate, t: +b.total, p: b.progress, sp: +b.prior_spent, dept: b.dept, ps: b.start_date, pe: b.end_date })),
     tasks: tasks.filter(t => t.project_id === p.id).map(t => ({ id: t.id, n: t.name, s: t.start_date, e: t.end_date, ph: t.is_phase, dept: t.dept }))
@@ -2658,7 +2660,9 @@ document.addEventListener('submit', async e => {
       if (c !== x.c && p.boq.concat(p.boqNew || []).some(i => i.id !== x.id && String(i.c).trim() === c)) return toast('رقم البند ' + c + ' مستخدم لبند آخر في هذا المشروع', true); if (!(q >= 0) || !(r >= 0)) return toast('الكمية والسعر يجب أن يكونا أرقاماً صحيحة', true);
       const row = { code: c, description: d, unit: v('ie-u').trim() || null, qty: q };
       row.total = Math.round(q * r * 1000) / 1000; if (document.getElementById('ie-r')) row.rate = r;
-      await run(sb.from('boq_items').update(row).eq('id', x.id).select('id').then(z => z.error || (z.data && z.data.length) ? z : { error: { message: 'لم يُحفظ التعديل: لا تملك صلاحية تعديل البنود.' } }), 'حُفظ البند'); closeModal(); refresh();
+      await run(sb.from('boq_items').update(row).eq('id', x.id).select('id').then(z => z.error || (z.data && z.data.length) ? z : { error: { message: 'لم يُحفظ التعديل: لا تملك صلاحية تعديل البنود.' } }), 'حُفظ البند');
+      if (c !== x.c) await sb.rpc('boq_place', { p_item: x.id }); // moves it to the section its number says and re-orders by number
+      closeModal(); refresh();
     } else if (kind === 'secRename') {
       await run(sb.rpc('rename_section', { p_project: f.dataset.p, p_code: f.dataset.v, p_name: v('sr-n') }), 'تم تعديل اسم القسم'); closeModal(); refresh();
     } else if (kind === 'cinv') {
