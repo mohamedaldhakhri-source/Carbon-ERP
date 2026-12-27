@@ -1570,28 +1570,28 @@ function vAtt() {
   // The day counts only the first and the last punch (Mohamed 2026-12-24).
   const hours = list => list.length < 2 ? 0 : (new Date(list[list.length - 1].at) - new Date(list[0].at)) / 36e5;
   const flags = list => [list.some(r => r.outside) && '<span class="pill p-bad">خارج الموقع</span>', list.some(r => r.offline) && '<span class="pill p-idle">دون إنترنت</span>', list.some(r => r.source === 'manual') && '<span class="pill p-acc">يدوي</span>'].filter(Boolean).join(' ');
-  const who = e => '<a class="att-who" href="#emp-' + e.id + '">' + avatar(e.name, true) + '<div><b>' + esc(titleCase(e.name)) + '</b><span><bdi dir="ltr">' + esc(e.no) + '</bdi>' + (e.job ? ' · ' + esc(e.job) : '') + '</span></div></a>';
+  const who = e => '<a class="att-who" href="#emp-' + e.id + '">' + avatar(e.name, true) + '<div><b>' + esc(titleCase(e.name)) + '</b></div></a>';
   const tchip = (t, c) => t ? '<span class="tchip ' + c + '"><i></i>' + hm(t) + '</span>' : '<span class="muted">—</span>';
   const hbar = hs => hs ? '<div class="hbar"><b>' + hs.toFixed(1) + '</b><span>ساعات</span><i><em style="width:' + Math.min(100, hs / 9 * 100).toFixed(0) + '%"></em></i></div>' : '<span class="muted">—</span>';
   if (f.mode === 'day') {
     const present = work.filter(e => by[e.id]), absent = work.filter(e => !by[e.id] && (!f.pid || (e.sites || []).includes(f.pid)));
     const left = present.filter(e => by[e.id].length > 1).length;
     h += '<div class="kpis k4">' + kpiC('users', 'g', 'الحاضرون', present.length, left ? 'منهم ' + left + ' انصرفوا' : '') + kpiC('alert', 'r', 'لم يبصموا', f.pid && !SITE(f.pid) ? '—' : absent.length, '') + kpiC('proj', 'y', 'خارج الموقع', present.filter(e => by[e.id].some(r => r.outside)).length, '') + kpiC('face', 'b', 'بصمات الوجه المسجلة', Object.keys(faces).length, 'من ' + work.length) + '</div>';
-    h += '<div class="card att-card"><div class="tbl"><table class="dt att" data-name="attendance-' + f.date + '"><thead><tr><th>الموظف</th><th>الحالة</th><th>دخول</th><th>خروج</th><th>ساعات العمل</th><th>المكان</th><th></th></tr></thead><tbody>' +
+    h += '<div class="card att-card"><div class="tbl"><table class="dt att" data-name="attendance-' + f.date + '"><thead><tr><th>الرقم الوظيفي</th><th>الموظف</th><th>الحالة</th><th>دخول</th><th>خروج</th><th>ساعات العمل</th><th>المكان</th><th></th></tr></thead><tbody>' +
       present.map(e => { const l = by[e.id].sort((a, b) => a.at < b.at ? -1 : 1), fi = l[0], lo = l.length > 1 ? l[l.length - 1] : null, hs = hours(l);
         const st = lo ? '<span class="pill p-idle">انصرف</span>' : '<span class="pill p-ok">حاضر</span>';
-        return '<tr><td>' + who(e) + '</td><td>' + st + '</td><td>' + tchip(fi.at, 'in') + '</td><td>' + (lo ? tchip(lo.at, 'out') : '<span class="muted small">لم ينصرف بعد</span>') + '</td><td>' + hbar(hs) + '</td>' +
+        return '<tr><td class="eno"><bdi dir="ltr">' + esc(e.no || '') + '</bdi></td><td>' + who(e) + '</td><td>' + st + '</td><td>' + tchip(fi.at, 'in') + '</td><td>' + (lo ? tchip(lo.at, 'out') : '<span class="muted small">لم ينصرف بعد</span>') + '</td><td>' + hbar(hs) + '</td>' +
           '<td class="small">' + esc(placeName(l[0].project_id, l[0].site_id) || '—') + (flags(l) ? '<div>' + flags(l) + '</div>' : '') + '</td><td class="c"><button class="btn sm" data-act="attDay" data-v="' + e.id + '">البصمات <span class="cnt">' + l.length + '</span></button></td></tr>'; }).join('') +
-      absent.map(e => '<tr class="att-abs"><td>' + who(e) + '</td><td>' + (e.status === 'leave' ? '<span class="pill p-idle">إجازة</span>' : '<span class="pill p-bad">لم يبصم</span>') + '</td><td><span class="muted">—</span></td><td><span class="muted">—</span></td><td><span class="muted">—</span></td><td class="small muted">' + (faces[e.id] ? esc(siteName(SITE(e.site)) || '—') : 'بصمة الوجه غير مسجلة') + '</td><td></td></tr>').join('') +
+      absent.map(e => '<tr class="att-abs"><td class="eno"><bdi dir="ltr">' + esc(e.no || '') + '</bdi></td><td>' + who(e) + '</td><td>' + (e.status === 'leave' ? '<span class="pill p-idle">إجازة</span>' : '<span class="pill p-bad">لم يبصم</span>') + '</td><td><span class="muted">—</span></td><td><span class="muted">—</span></td><td><span class="muted">—</span></td><td class="small muted">' + (faces[e.id] ? esc(siteName(SITE(e.site)) || '—') : 'بصمة الوجه غير مسجلة') + '</td><td></td></tr>').join('') +
       '</tbody></table></div></div>';
   } else {
     const dim = f.mode === 'range' ? Math.round((new Date(f.to + 'T12:00:00') - new Date(f.from + 'T12:00:00')) / 864e5) + 1 : new Date(+f.month.slice(0, 4), +f.month.slice(5, 7), 0).getDate();
     const tot = work.reduce((n, e) => n + ((by[e.id] || []).length ? 1 : 0), 0);
     h += '<div class="att-range">' + (f.mode === 'range' ? fdl(f.from) + ' – ' + fdl(f.to) : fdl(f.month + '-01').replace(/^\S+\s/, '')) + ' · ' + dim + ' يوم · ' + tot + ' موظف سجّلوا بصمة</div>';
-    h += '<div class="card att-card"><div class="tbl"><table class="dt att" data-name="attendance-' + f.month + '"><thead><tr><th>الموظف</th><th>أيام الحضور</th><th>مجموع الساعات</th><th>متوسط اليوم</th><th>ملاحظات</th><th></th></tr></thead><tbody>' +
+    h += '<div class="card att-card"><div class="tbl"><table class="dt att" data-name="attendance-' + f.month + '"><thead><tr><th>الرقم الوظيفي</th><th>الموظف</th><th>أيام الحضور</th><th>مجموع الساعات</th><th>متوسط اليوم</th><th>ملاحظات</th><th></th></tr></thead><tbody>' +
       work.map(e => { const l = (by[e.id] || []).sort((a, b) => a.at < b.at ? -1 : 1), days = {}; l.forEach(r => { const d = iso(new Date(r.at)); (days[d] = days[d] || []).push(r); });
         const n = Object.keys(days).length, hs = Object.values(days).reduce((s, x) => s + hours(x), 0);
-        return '<tr><td>' + who(e) + '</td><td><div class="hbar"><b>' + n + '</b><span>من ' + dim + '</span><i><em style="width:' + (n / dim * 100).toFixed(0) + '%"></em></i></div></td><td>' + (hs ? '<b>' + hs.toFixed(1) + '</b> <span class="small muted">ساعة</span>' : '<span class="muted">—</span>') + '</td><td>' + (n ? hbar(hs / n) : '<span class="muted">—</span>') + '</td><td>' + (flags(l) || '<span class="muted">—</span>') + '</td><td class="c">' + (n ? '<button class="btn sm" data-act="attEmpDays" data-v="' + e.id + '">التفاصيل</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+        return '<tr><td class="eno"><bdi dir="ltr">' + esc(e.no || '') + '</bdi></td><td>' + who(e) + '</td><td><div class="hbar"><b>' + n + '</b><span>من ' + dim + '</span><i><em style="width:' + (n / dim * 100).toFixed(0) + '%"></em></i></div></td><td>' + (hs ? '<b>' + hs.toFixed(1) + '</b> <span class="small muted">ساعة</span>' : '<span class="muted">—</span>') + '</td><td>' + (n ? hbar(hs / n) : '<span class="muted">—</span>') + '</td><td>' + (flags(l) || '<span class="muted">—</span>') + '</td><td class="c">' + (n ? '<button class="btn sm" data-act="attEmpDays" data-v="' + e.id + '">التفاصيل</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
   }
   return h;
 }
@@ -1610,7 +1610,7 @@ function attEmpDays(empId) {
   let tot = 0;
   const rows = Object.keys(days).sort().map(d => { const l = days[d], hs = l.length > 1 ? (new Date(l[l.length - 1].at) - new Date(l[0].at)) / 36e5 : 0; tot += hs;
     return '<tr><td>' + fdl(d, true) + '</td><td><span class="tchip in"><i></i>' + hm(l[0].at) + '</span></td><td>' + (l.length > 1 ? '<span class="tchip out"><i></i>' + hm(l[l.length - 1].at) + '</span>' : '<span class="muted">—</span>') + '</td><td><b>' + (hs ? hs.toFixed(1) : '—') + '</b></td><td class="small">' + esc(placeName(l[0].project_id, l[0].site_id) || '—') + (l.some(r => r.outside) ? ' <span class="pill p-bad">خارج الموقع</span>' : '') + '</td></tr>'; }).join('');
-  modal(titleCase(e.name), '<p class="small muted"><bdi dir="ltr">' + esc(e.no) + '</bdi>' + (e.job ? ' · ' + esc(e.job) : '') + ' · ' + Object.keys(days).length + ' يوم حضور · ' + tot.toFixed(1) + ' ساعة</p><div class="tbl"><table class="dt" data-name="attendance-' + esc(e.no) + '"><thead><tr><th>التاريخ</th><th>دخول</th><th>خروج</th><th>الساعات</th><th>المكان</th></tr></thead><tbody>' + rows + '</tbody></table></div>', 'wide');
+  modal(titleCase(e.name), '<p class="small muted"><bdi dir="ltr">' + esc(e.no) + '</bdi> · ' + Object.keys(days).length + ' يوم حضور · ' + tot.toFixed(1) + ' ساعة</p><div class="tbl"><table class="dt" data-name="attendance-' + esc(e.no) + '"><thead><tr><th>التاريخ</th><th>دخول</th><th>خروج</th><th>الساعات</th><th>المكان</th></tr></thead><tbody>' + rows + '</tbody></table></div>', 'wide');
   if (typeof enhanceTables === 'function') enhanceTables();
 }
 async function loadAtt(key) {

@@ -916,3 +916,12 @@ tr.att-abs .att-who b{color:var(--muted)}
 .sdate .sd-cal{inset-inline-end:auto;right:4px;left:auto}
 .sdate .sd-native{inset-inline-end:auto;right:4px;left:auto}
 .att-rng .sdate{width:152px}.att-rng .sdate input[type=text]{padding-right:36px!important;padding-left:6px!important}
+.dt td.eno{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;width:1%;color:var(--ink)}
+.dt td.eno{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;width:1%;color:var(--ink)}
+@media (max-width:720px){
+  table.cards td.eno{display:flex!important;order:2;font-size:inherit;padding-bottom:5px!important;margin:0;border-bottom:0!important;text-align:end}
+  table.cards td.eno::before{display:block!important}
+  table.cards td.eno+td{order:1;display:block;text-align:start;padding-bottom:8px!important;margin-bottom:4px;border-bottom:1px solid var(--line)!important}
+  table.cards td.eno+td::before{display:none}
+  table.cards td.eno~td:not(.eno+td){order:3}
+}
