@@ -899,3 +899,8 @@ tr.att-abs .att-who b{color:var(--muted)}
   .btn{min-height:36px}
   input,select,textarea{font-size:16px}
 }
+/* Toasts: always centred and wrapped inside the screen (long messages were cut off on iPhone). */
+.toast{left:12px!important;right:12px!important;inset-inline-start:auto;transform:none!important;margin-inline:auto;width:max-content;max-width:min(560px,calc(100vw - 24px));box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.5}
+@media (prefers-reduced-motion:no-preference){.toast{animation:up2 .2s ease-out}@keyframes up2{from{opacity:0;translate:0 8px}}}
+.k-msg2{max-width:100%;overflow-wrap:anywhere;line-height:1.5;padding:0 4px}
+.card.punch{min-width:0;overflow:hidden}
