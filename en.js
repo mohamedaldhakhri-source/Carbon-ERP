@@ -2356,4 +2356,7 @@ window.EN = {
 "يجب إنجازه": "must be finished",
 "موعد الإنجاز": "Due",
 "السماح له بتسجيل الحضور ببصمة وجهه من هاتفه": "Allow them to check in with their face from their phone",
+"التقويم": "Calendar",
+"التاريخ خارج المدى المسموح": "The date is outside the allowed range",
+"اكتب التاريخ بهذا الشكل: يوم/شهر/سنة": "Type the date as day/month/year",
 };

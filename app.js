@@ -1560,7 +1560,7 @@ function vAtt() {
     (hrEdit() ? '<button class="btn" data-act="attSites">' + ico('proj') + ' مواقع الحضور</button><button class="btn" data-act="attManual">+ تسجيل يدوي</button>' : '') + (can('att.kiosk') ? '<a class="btn pri" href="#kiosk">' + ico('face') + ' شاشة البصمة</a>' : '') + '</div></div>';
   const dayLbl = fdl(f.date, true);
   h += '<div class="att-tb"><div class="seg" role="group" aria-label="العرض">' + [['day', 'يومي'], ['month', 'شهري'], ['range', 'فترة']].map(([k, l]) => '<button data-act="attMode" data-v="' + k + '" class="' + (f.mode === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
-    (f.mode === 'day' ? '<div class="att-dnav"><button class="btn sm ic" data-act="attStep" data-v="-1" aria-label="اليوم السابق">‹</button><label class="att-date"><b>' + esc(dayLbl) + '</b><input id="at-date" type="date" value="' + f.date + '"></label><button class="btn sm ic" data-act="attStep" data-v="1" aria-label="اليوم التالي">›</button>' + (f.date !== iso(new Date()) ? '<button class="btn sm" data-act="attStep" data-v="0">اليوم</button>' : '') + '</div>'
+    (f.mode === 'day' ? '<div class="att-dnav"><button class="btn sm ic" data-act="attStep" data-v="-1" aria-label="اليوم السابق">‹</button><label class="att-date"><b>' + esc(dayLbl) + '</b><input id="at-date" type="date" data-nosd="1" value="' + f.date + '"></label><button class="btn sm ic" data-act="attStep" data-v="1" aria-label="اليوم التالي">›</button>' + (f.date !== iso(new Date()) ? '<button class="btn sm" data-act="attStep" data-v="0">اليوم</button>' : '') + '</div>'
       : f.mode === 'range' ? '<div class="att-dnav"><label class="att-rng"><span>من</span><input id="at-from" type="date" value="' + f.from + '"></label><label class="att-rng"><span>إلى</span><input id="at-to" type="date" value="' + f.to + '"></label>' +
         [['w', 'هذا الأسبوع'], ['m', 'هذا الشهر'], ['pm', 'الشهر الماضي']].map(([k, l]) => '<button class="btn sm" data-act="attQuick" data-v="' + k + '">' + l + '</button>').join('') + '</div>'
       : '<label class="att-date"><input id="at-month" type="month" value="' + f.month + '"></label>') +
@@ -2836,6 +2836,48 @@ document.addEventListener('click', e => {
    Any <table class="dt" data-name="..."> gets a tool bar. State is kept per table name so a re-render keeps it. */
 const DT = {};
 const cellText = td => (td.innerText || td.textContent || '').replace(/\s+/g, ' ').trim();
+/* Smart date fields: every <input type="date"> gets a typed DD/MM/YYYY box beside it.
+   Type 05032026, 5/3/26, 5-3 or 5.3.2026 and it is understood; the calendar button opens the picker.
+   The real date input stays (hidden) with the same id, so every form keeps reading ISO values. */
+const dmy = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; };
+function parseDmy(t) {
+  t = String(t || '').trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)); if (!t) return '';
+  let d, m, y; const cur = new Date().getFullYear();
+  const p = t.split(/[\/\-.\s]+/).filter(Boolean);
+  if (p.length === 1 && /^\d+$/.test(p[0])) { const x = p[0]; if (x.length === 8) { d = x.slice(0, 2); m = x.slice(2, 4); y = x.slice(4); } else if (x.length === 6) { d = x.slice(0, 2); m = x.slice(2, 4); y = x.slice(4); } else if (x.length === 4) { d = x.slice(0, 2); m = x.slice(2, 4); y = cur; } else return null; }
+  else if (p.length >= 2 && p.every(x => /^\d+$/.test(x))) { if (p[0].length === 4) [y, m, d] = p; else [d, m, y] = [p[0], p[1], p[2] || cur]; }
+  else return null;
+  y = +y; if (y < 100) y += 2000; d = +d; m = +m;
+  const dt = new Date(Date.UTC(y, m - 1, d)); if (!d || !m || m > 12 || dt.getUTCDate() !== d || y < 1900 || y > 2100) return null;
+  return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+}
+function smartDate(n) {
+  if (n.dataset.sd || n.dataset.nosd) return; n.dataset.sd = '1';
+  const w = document.createElement('div'); w.className = 'sdate';
+  const t = document.createElement('input'); t.type = 'text'; t.inputMode = 'numeric'; t.autocomplete = 'off'; t.placeholder = 'DD/MM/YYYY'; t.dir = 'ltr'; t.value = dmy(n.value);
+  if (n.required) { t.required = true; n.required = false; n.dataset.req = '1'; }
+  if (n.disabled) t.disabled = true; if (n.readOnly) t.readOnly = true;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'sd-cal'; b.tabIndex = -1; b.setAttribute('aria-label', 'التقويم'); b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg>';
+  n.parentNode.insertBefore(w, n); w.appendChild(t); w.appendChild(b); w.appendChild(n); n.classList.add('sd-native'); n.tabIndex = -1;
+  const set = iso => { if (n.value === iso) return; n.value = iso; n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true })); };
+  const check = (final) => {
+    if (!final && t.value.trim() && !/^\d{1,2}[\/\-. ]\d{1,2}[\/\-. ]\d{4}$|^\d{8}$/.test(t.value.trim())) { t.classList.remove('bad'); return; }
+    const iso = parseDmy(t.value), out = iso && ((n.min && iso < n.min) || (n.max && iso > n.max));
+    if (iso && !out) { t.setCustomValidity(''); t.classList.remove('bad'); if (final) t.value = dmy(iso); set(iso); }
+    else if (!t.value.trim()) { t.setCustomValidity(''); t.classList.remove('bad'); if (final) set(''); }
+    else if (final) { t.classList.add('bad'); t.setCustomValidity(out ? (window.tr || (x => x))('التاريخ خارج المدى المسموح') : (window.tr || (x => x))('اكتب التاريخ بهذا الشكل: يوم/شهر/سنة')); }
+  };
+  t.addEventListener('input', e => {
+    // auto-insert slashes while typing digits: 05 → 05/ , 0503 → 05/03/
+    if (e.inputType && e.inputType.startsWith('insert') && /^\d{2}$|^\d{2}\/\d{2}$/.test(t.value)) t.value += '/';
+    check(false);
+  });
+  t.addEventListener('blur', () => check(true));
+  t.addEventListener('keydown', e => { if (e.key === 'Enter') check(true); });
+  n.addEventListener('change', () => { if (parseDmy(t.value) !== n.value) { t.value = dmy(n.value); t.classList.remove('bad'); t.setCustomValidity(''); } });
+  b.addEventListener('click', () => { if (t.disabled || t.readOnly) return; try { n.showPicker(); } catch (x) { n.focus(); n.click(); } });
+}
+new MutationObserver(ms => { for (const m of ms) for (const x of m.addedNodes) if (x.nodeType === 1) { if (x.matches && x.matches('input[type=date]')) smartDate(x); else if (x.querySelectorAll) x.querySelectorAll('input[type=date]').forEach(smartDate); } }).observe(document.documentElement, { childList: true, subtree: true });
 function enhanceTables() {
   document.querySelectorAll('table.dt:not([data-dt])').forEach(tb => {
     tb.dataset.dt = '1';

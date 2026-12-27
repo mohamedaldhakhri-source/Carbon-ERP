@@ -904,3 +904,15 @@ tr.att-abs .att-who b{color:var(--muted)}
 @media (prefers-reduced-motion:no-preference){.toast{animation:up2 .2s ease-out}@keyframes up2{from{opacity:0;translate:0 8px}}}
 .k-msg2{max-width:100%;overflow-wrap:anywhere;line-height:1.5;padding:0 4px}
 .card.punch{min-width:0;overflow:hidden}
+/* smart date field */
+.sdate{position:relative;display:flex;align-items:center;width:100%}
+.sdate input[type=text]{width:100%;padding-inline-end:40px!important;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.sdate .sd-cal{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);width:32px;height:32px;display:grid;place-items:center;border:0;background:none;color:var(--muted);border-radius:6px;cursor:pointer}
+.sdate .sd-cal:hover{background:var(--sunk);color:var(--ink)}.sdate .sd-cal svg{width:18px;height:18px}
+.sdate .sd-native{position:absolute;inset-inline-end:4px;bottom:0;width:32px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+.sdate input.bad{border-color:var(--bad)!important;background:#FFF6F6}
+.att-rng .sdate{width:130px}.att-rng .sdate input[type=text]{border:0;background:none;height:30px;padding-inline-start:4px}
+.sdate input[type=text]{padding-right:40px!important;padding-left:10px!important;text-align:left}
+.sdate .sd-cal{inset-inline-end:auto;right:4px;left:auto}
+.sdate .sd-native{inset-inline-end:auto;right:4px;left:auto}
+.att-rng .sdate{width:152px}.att-rng .sdate input[type=text]{padding-right:36px!important;padding-left:6px!important}
