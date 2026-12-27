@@ -510,7 +510,7 @@ function vProject(id) {
       const usedD = Object.keys(DEPTS).filter(k => p.boq.some(x => x.dept === k));
       h += '<div class="ch" style="margin-bottom:8px"><div class="seg">' + [['all', 'كل الأقسام']].concat(usedD.map(k => [k, DEPTS[k]])).concat(noDept ? [['none', 'بدون قسم (' + noDept + ')']] : []).map(([k, l]) => '<button data-act="bdeptFilter" data-v="' + k + '" class="' + ((ui.bdept || 'all') === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
         (canPrice() && noDept ? '<button class="btn sm" data-act="boqClassify" data-v="' + p.id + '">وزّع ' + noDept + ' بند على الأقسام بالذكاء</button>' : '') + '</div>' +
-        '<span class="muted small">' + (canProg ? 'حدّث نسبة الإنجاز لكل بند مباشرة من الجدول.' : 'نسبة الإنجاز يحدّثها مهندس الموقع أو رئيس القسم.') + (canPrice() ? ' يمكنك تغيير القسم المسؤول عن أي بند.' : '') + '</span>' +
+        '<span class="muted small">' + (canProg ? '<span>حدّث نسبة الإنجاز لكل بند مباشرة من الجدول.</span>' : '<span>نسبة الإنجاز يحدّثها مهندس الموقع أو رئيس القسم.</span>') + (canPrice() ? ' <span>يمكنك تغيير القسم المسؤول عن أي بند، وتعديل رقم البند ووصفه من زر "تعديل".</span>' : '') + '</span>' +
         '<div class="tbl"><table><thead><tr><th>البند</th><th>الوصف</th><th>القسم</th><th class="n">الكمية</th>' + (cm$ ? '<th class="n">سعر الوحدة</th><th class="n">القيمة</th><th class="n">المصروف</th>' : '') + '<th>الإنجاز</th></tr></thead><tbody>';
       const match = x => !bf || (bf === 'none' ? !x.dept : x.dept === bf);
       p.sections.forEach(([sc, sn]) => {

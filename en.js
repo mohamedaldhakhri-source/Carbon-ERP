@@ -2388,4 +2388,5 @@ window.EN = {
 "لم يُحفظ التعديل: لا تملك صلاحية تعديل البنود.": "Not saved: you do not have permission to edit items.",
 "حُفظ البند": "Item saved",
 "اكتب رقم البند": "Enter the item number",
+"يمكنك تغيير القسم المسؤول عن أي بند، وتعديل رقم البند ووصفه من زر \"تعديل\".": "You can change the department responsible for any item, and edit its number and description with the \"Edit\" button.",
 };
