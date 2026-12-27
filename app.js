@@ -2283,7 +2283,7 @@ const A2 = {
   v3shot: () => { if (!V3 || !V3.viewer) return; const a = document.createElement('a'); a.href = V3.viewer.renderer.domElement.toDataURL('image/png'); a.download = 'Carbon-3D-' + iso(today) + '.png'; document.body.appendChild(a); a.click(); a.remove(); },
   repClear: () => { ui.rf = { pid: '', from: '', to: '', sup: '' }; render(); },
   itemEdit: d => { const p = P(d.p), x = p && p.boq.find(i => i.id === d.v); if (!x) return; const mv = can('money.view');
-    modal('تعديل البند ' + x.c, '<form class="f" data-form="itemEdit" data-p="' + p.id + '" data-v="' + x.id + '"><label class="fld"><span>الوصف</span><textarea id="ie-d" rows="5" required>' + esc(x.d) + '</textarea></label>' +
+    modal('تعديل البند ' + x.c, '<form class="f" data-form="itemEdit" data-p="' + p.id + '" data-v="' + x.id + '"><div class="fr"><label class="fld"><span>رقم البند</span><input id="ie-c" required value="' + esc(x.c) + '" dir="ltr"></label><span></span></div><label class="fld"><span>الوصف</span><textarea id="ie-d" rows="5" required>' + esc(x.d) + '</textarea></label>' +
       '<div class="fr"><label class="fld"><span>الكمية</span><input id="ie-q" type="number" step="any" min="0" required value="' + x.q + '" dir="ltr"></label><label class="fld"><span>الوحدة</span><input id="ie-u" value="' + esc(x.u || '') + '"></label>' +
       (mv ? '<label class="fld"><span>سعر الوحدة</span><input id="ie-r" type="number" step="any" min="0" value="' + x.r + '" dir="ltr"></label>' : '') + '</div>' +
       (mv ? '<p class="small muted" id="ie-t">القيمة: ' + money(x.q * x.r) + '</p>' : '') + '<p class="small muted">التعديل يُسجَّل في سجل النشاط باسمك.</p>' +
@@ -2653,8 +2653,10 @@ document.addEventListener('submit', async e => {
     } else if (kind === 'itemEdit') {
       const p = P(f.dataset.p), x = p && p.boq.find(i => i.id === f.dataset.v); if (!x) return;
       const q = +v('ie-q'), r = document.getElementById('ie-r') ? +v('ie-r') : x.r, d = v('ie-d').trim();
-      if (!d) return toast('اكتب وصف البند', true); if (!(q >= 0) || !(r >= 0)) return toast('الكمية والسعر يجب أن يكونا أرقاماً صحيحة', true);
-      const row = { description: d, unit: v('ie-u').trim() || null, qty: q };
+      if (!d) return toast('اكتب وصف البند', true);
+      const c = v('ie-c').trim(); if (!c) return toast('اكتب رقم البند', true);
+      if (c !== x.c && p.boq.concat(p.boqNew || []).some(i => i.id !== x.id && String(i.c).trim() === c)) return toast('رقم البند ' + c + ' مستخدم لبند آخر في هذا المشروع', true); if (!(q >= 0) || !(r >= 0)) return toast('الكمية والسعر يجب أن يكونا أرقاماً صحيحة', true);
+      const row = { code: c, description: d, unit: v('ie-u').trim() || null, qty: q };
       row.total = Math.round(q * r * 1000) / 1000; if (document.getElementById('ie-r')) row.rate = r;
       await run(sb.from('boq_items').update(row).eq('id', x.id).select('id').then(z => z.error || (z.data && z.data.length) ? z : { error: { message: 'لم يُحفظ التعديل: لا تملك صلاحية تعديل البنود.' } }), 'حُفظ البند'); closeModal(); refresh();
     } else if (kind === 'secRename') {

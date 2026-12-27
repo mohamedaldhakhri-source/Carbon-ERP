@@ -2387,4 +2387,5 @@ window.EN = {
 "الكمية والسعر يجب أن يكونا أرقاماً صحيحة": "Quantity and rate must be valid numbers",
 "لم يُحفظ التعديل: لا تملك صلاحية تعديل البنود.": "Not saved: you do not have permission to edit items.",
 "حُفظ البند": "Item saved",
+"اكتب رقم البند": "Enter the item number",
 };
