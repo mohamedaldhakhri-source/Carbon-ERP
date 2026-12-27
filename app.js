@@ -127,8 +127,8 @@ const myItem = b => !['head', 'site'].includes(me.role) || inMyDept(b.dept);
 const planN = p => p.boq.filter(b => b.ps && b.pe).length || p.tasks.length;
 const locText = p => [p.wil, p.gov].filter(Boolean).join('، ') + (p.loc ? (p.wil || p.gov ? ' - ' : '') + p.loc : '');
 const pName = p => p ? (p.code ? p.code + ' · ' : '') + p.short : '';
-const govOpts = sel => '<option value="">اختر المحافظة</option>' + Object.keys(OMAN).map(g => '<option' + (g === sel ? ' selected' : '') + '>' + g + '</option>').join('');
-const wilOpts = (gov, sel) => '<option value="">اختر الولاية</option>' + (OMAN[gov] || []).map(w => '<option' + (w === sel ? ' selected' : '') + '>' + w + '</option>').join('');
+const govOpts = sel => '<option value="">اختر المحافظة</option>' + Object.keys(OMAN).map(g => '<option value="' + g + '"' + (g === sel ? ' selected' : '') + '>' + g + '</option>').join('');
+const wilOpts = (gov, sel) => '<option value="">اختر الولاية</option>' + (OMAN[gov] || []).map(w => '<option value="' + esc(w) + '"' + (w === sel ? ' selected' : '') + '>' + w + '</option>').join('');
 const deptSel = (sel, attrs, allowNone) => '<select ' + attrs + '>' + (allowNone || !sel ? '<option value="">' + (allowNone || 'غير محدد') + '</option>' : '') + Object.entries(DEPTS).map(([k, l]) => '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
 function nextCode() {
   const d = new Date(), per = String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0'), pre = 'CEC-PRJ-' + per + '-';
@@ -1282,6 +1282,8 @@ async function faceApi() {
   await Promise.all([f.nets.tinyFaceDetector.loadFromUri(m), f.nets.faceLandmark68Net.loadFromUri(m), f.nets.faceRecognitionNet.loadFromUri(m)]);
   FA = f; return f;
 }
+// A delete that the database refused returns no error and no rows; say so instead of pretending it worked.
+const delOk = q => q.then(r => r.error || (r.data && r.data.length) ? r : { data: null, error: { message: 'لم يتم الحذف: لا تملك صلاحية حذف هذا السجل، أو أنه حُذف مسبقاً.' } });
 // Face status per employee + faces that look like another employee's (one face must belong to one person).
 async function loadFaces() {
   const [r, c] = await Promise.all([sb.rpc('face_status'), sb.rpc('face_clashes')]);
@@ -2349,7 +2351,7 @@ const A2 = {
     '<p class="muted small" style="margin:0">يرسم الذكاء الاصطناعي المخطط (الجدران والأبواب والنوافذ والغرف) ويؤثثه، وينتج نموذجاً ثلاثي الأبعاد يمكنك التجول فيه. يستغرق نحو دقيقتين، ويُحفظ مع مستندات المشروع.</p>' +
     '<div class="actions"><button class="btn pri" type="submit">✨ صمّم</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>'),
   newDoc: d => modal('إضافة مستند للمشروع', '<form class="f" data-form="doc" data-v="' + d.v + '"><div class="fr"><label class="fld"><span>نوع المستند</span><select id="dc-k">' + Object.entries(DOCK).map(([k, l]) => '<option value="' + k + '">' + l + '</option>').join('') + '</select></label><label class="fld"><span>اسم المستند</span><input id="dc-t" required placeholder="مثال: العقد الموقّع"></label></div><label class="fld"><span>الملف</span><input id="dc-f" type="file" required></label><div class="actions"><button class="btn pri" type="submit">رفع</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>'),
-  docDel: async d => { try { await run(sb.from('project_docs').delete().eq('id', d.v), 'حُذف المستند'); } catch (e) { return; } refresh(); },
+  docDel: async d => { try { await run(delOk(sb.from('project_docs').delete().eq('id', d.v).select('id')), 'حُذف المستند'); } catch (e) { return; } refresh(); },
   projDel: d => {
     const p = P(d.v), n = S.requests.filter(r => r.pid === p.id).length + S.petty.filter(c => c.pid === p.id).length + S.variations.filter(v => v.pid === p.id).length;
     modal('حذف المشروع ' + pName(p), '<p>سيتم حذف المشروع <b>' + esc(p.name) + '</b> نهائياً مع ' + p.boq.length + ' بند BOQ و' + p.tasks.length + ' مهمة' + (n ? ' و<b>' + n + ' طلب ومصروف مرتبط فيه</b>' : '') + '. لا يمكن التراجع عن الحذف.</p><label class="fld"><span>للتأكيد اكتب كود المشروع: <b class="num">' + esc(p.code) + '</b></span><input id="pd-c" dir="ltr" autocomplete="off"></label><div class="actions"><button class="btn bad" data-act="projDelGo" data-v="' + p.id + '">حذف نهائي</button><button class="btn" data-act="close">إلغاء</button></div>');
@@ -2357,7 +2359,7 @@ const A2 = {
   projDelGo: async (d, el) => {
     const p = P(d.v); if ((document.getElementById('pd-c').value || '').trim().toUpperCase() !== String(p.code).toUpperCase()) return toast('الكود غير مطابق', true);
     el.disabled = true;
-    try { await run(sb.from('projects').delete().eq('id', p.id), 'تم حذف المشروع'); } catch (e) { el.disabled = false; return; }
+    try { await run(delOk(sb.from('projects').delete().eq('id', p.id).select('id')), 'تم حذف المشروع'); } catch (e) { el.disabled = false; return; }
     closeModal(); ui.tab = 'boq'; ui.ted = null; location.hash = 'projects'; refresh();
   }
 };
@@ -2438,14 +2440,14 @@ const A = {
   addXdoc: () => { const w = document.getElementById('em-xdocs'); if (!w) return; if (w.querySelectorAll('.xdoc').length >= EXTRA_MAX) return toast('الحد ' + EXTRA_MAX + ' مستندات إضافية', true); w.insertAdjacentHTML('beforeend', extraRow()); },
   newEmp: () => empForm(), editEmp: d => empForm(d.v), newEdoc: d => edocForm(d.v), newXdoc: d => { if (S.edocs.filter(x => x.emp === d.v && isExtra(x)).length >= EXTRA_MAX) return toast('الحد ' + EXTRA_MAX + ' مستندات إضافية لكل موظف', true); edocForm(d.v, null, null, true); }, editEdoc: d => edocForm(null, d.v),
   renewEdoc: d => { const o = S.edocs.find(x => x.id === d.v); if (o) edocForm(o.emp, null, o); }, editPay: d => payForm(d.v),
-  delEdoc: async d => { const o = S.edocs.find(x => x.id === d.v); if (!o || !confirm('حذف ' + EDOC[o.kind] + '؟')) return; try { await run(sb.from('employee_docs').delete().eq('id', d.v), 'حُذف المستند'); } catch (e) { return; } refresh(); },
+  delEdoc: async d => { const o = S.edocs.find(x => x.id === d.v); if (!o || !confirm('حذف ' + EDOC[o.kind] + '؟')) return; try { await run(delOk(sb.from('employee_docs').delete().eq('id', d.v).select('id')), 'حُذف المستند'); } catch (e) { return; } refresh(); },
   hrSt: d => { ui.hrF.st = d.v; render(); }, rnD: d => { ui.rnD = /^\d+$/.test(d.v) ? +d.v : d.v; render(); },
   newReq: d => newReqForm(d.p), newPetty: d => newPettyForm(d.p), newVO: d => newVOForm(d.p), projStatus: d => projStatusForm(d.p),
-  faceDel: async d => { if (!confirm('حذف بصمة الوجه لهذا الموظف؟ لن يتمكن من البصمة حتى تُسجَّل من جديد.')) return; await run(sb.from('employee_faces').delete().eq('employee_id', d.v), 'حُذفت البصمة'); delete S.faces[d.v]; render(); },
+  faceDel: async d => { if (!confirm('حذف بصمة الوجه لهذا الموظف؟ لن يتمكن من البصمة حتى تُسجَّل من جديد.')) return; await run(sb.rpc('face_clear', { p_emp: d.v }), 'حُذفت البصمة'); delete S.faces[d.v]; render(); },
   attMode: d => { ui.attF.mode = d.v; render(); }, attStep: d => { const f = ui.attF; if (d.v === '0') f.date = iso(new Date()); else { const x = new Date(f.date + 'T12:00:00'); x.setDate(x.getDate() + +d.v); f.date = iso(x); } render(); },
   attQuick: d => { const f = ui.attF, t = new Date(); if (d.v === 'w') { const x = new Date(t); x.setDate(t.getDate() - ((t.getDay() + 1) % 7)); f.from = iso(x); f.to = iso(t); } else if (d.v === 'm') { f.from = iso(t).slice(0, 8) + '01'; f.to = iso(t); } else { const x = new Date(t.getFullYear(), t.getMonth() - 1, 1), y = new Date(t.getFullYear(), t.getMonth(), 0); f.from = iso(x); f.to = iso(y); } render(); },
   attEmpDays: d => attEmpDays(d.v),
-  attDay: d => attDay(d.v), attDel: async d => { if (!confirm('حذف هذه البصمة؟')) return; await run(sb.from('attendance').delete().eq('id', d.v), 'حُذفت البصمة'); closeModal(); ui.attKey = null; render(); },
+  attDay: d => attDay(d.v), attDel: async d => { if (!confirm('حذف هذه البصمة؟')) return; await run(delOk(sb.from('attendance').delete().eq('id', d.v).select('id')), 'حُذفت البصمة'); closeModal(); ui.attKey = null; render(); },
   faceEnroll: d => faceEnroll(d.v), faceRetry: () => { if (ui.enr) { ui.enr = { emp: ui.enr.emp, samples: [] }; document.querySelectorAll('#fc-dots i').forEach(x => x.classList.remove('on')); const b = document.getElementById('fc-save'); if (b) b.disabled = true; enrollRun(); } },
   punchGo: () => punchGo(), punchStop: () => { if (ui.punch) { ui.punch.busy = false; ui.punch.msg = ''; } camStop(); render(); },
   siteEdit: d => modal(d.v ? 'تعديل موقع' : 'إضافة موقع', wsForm(d.v ? SITE(d.v) : {})),
@@ -2462,7 +2464,7 @@ const A = {
   adminDelGo: async (d, el) => {
     if (!['petty_cash', 'variations', 'material_requests', 'suppliers', 'client_invoices', 'client_payments', 'material_approvals', 'employees'].includes(d.t) || me.role !== 'admin') return;
     el.disabled = true;
-    try { await run(sb.from(d.t).delete().eq('id', d.v), 'تم الحذف'); } catch (e) { el.disabled = false; return; }
+    try { await run(delOk(sb.from(d.t).delete().eq('id', d.v).select('id')), 'تم الحذف'); } catch (e) { el.disabled = false; return; }
     closeModal(); if (d.t === 'material_requests' && location.hash.startsWith('#r-')) location.hash = 'requests'; if (d.t === 'employees') location.hash = 'hr'; refresh();
   },
   invNew: d => invForm(d.v),
@@ -2480,7 +2482,7 @@ const A = {
   },
   qdel: async d => {
     const r = R(d.r); const wasSel = (r.quotes.find(q => q.id === d.v) || {}).sel;
-    await run(sb.from('quotes').delete().eq('id', d.v));
+    await run(delOk(sb.from('quotes').delete().eq('id', d.v).select('id')));
     if (wasSel) { const rest = r.quotes.filter(q => q.id !== d.v).sort((a, b) => a.amt - b.amt); if (rest[0]) await run(sb.from('quotes').update({ selected: true }).eq('id', rest[0].id)); }
     refresh();
   },

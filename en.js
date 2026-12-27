@@ -2377,4 +2377,5 @@ window.EN = {
 "بصمة هذا الموظف تشبه بصمة: ": "This employee's face looks like: ",
 "غالباً سُجّل وجه شخص آخر بالخطأ. أعد التسجيل بوجه صاحب الملف نفسه.": "Someone else's face was probably enrolled by mistake. Re-enrol with this employee's own face.",
 "بصمة هذا الموظف تشبه بصمة:": "This employee's face looks like:",
+"لم يتم الحذف: لا تملك صلاحية حذف هذا السجل، أو أنه حُذف مسبقاً.": "Not deleted: you do not have permission to delete this record, or it was already deleted.",
 };
