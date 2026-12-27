@@ -1422,13 +1422,17 @@ function vPunch() {
   // Opening the page starts the camera at once (models are warmed up in the background).
   if (!m.auto && !m.busy) { m.auto = true; setTimeout(() => punchGo(), 30); } else faceReady().catch(() => {});
   const today = m.me.today || [], last = today[today.length - 1], next = last && last.kind === 'in' ? 'out' : 'in';
-  h += '<div class="card punch"><div class="fcam round" id="pc-wrap"' + (m.busy ? '' : ' hidden') + '><video id="pc-v" playsinline muted></video></div><p class="k-msg2" id="pc-msg">' + (m.msg ? esc(m.msg) : '') + '</p>' +
+  const nm = titleCase(m.me.name || ''), rs = m.res;
+  h += '<div class="card punch"><div class="pc-who">' + avatar(nm) + '<div><b>' + esc(nm) + '</b><span>الرقم الوظيفي <bdi dir="ltr">' + esc(m.me.no || '—') + '</bdi></span></div></div>' +
+    (rs && !m.busy ? '<div class="pc-res ' + (rs.kind === 'in' ? 'in' : 'out') + '">' + ico('check') + '<div><b>' + (rs.dup ? 'سُجّلت قبل قليل' : rs.kind === 'in' ? 'تم تسجيل الحضور' : 'تم تسجيل الانصراف') + '</b><span class="pc-t" dir="ltr">' + hm(rs.at) + '</span>' +
+      '<span>' + esc(titleCase(rs.name || m.me.name || '')) + ' · <bdi dir="ltr">' + esc(rs.no || m.me.no || '') + '</bdi></span>' + (rs.place ? '<span class="small">' + esc(rs.place.trim()) + '</span>' : '') + '</div></div>' : '') +
+    '<div class="fcam round" id="pc-wrap"' + (m.busy ? '' : ' hidden') + '><video id="pc-v" playsinline muted></video></div><p class="k-msg2" id="pc-msg">' + (m.msg ? esc(m.msg) : '') + '</p>' +
     (m.busy ? '<button class="btn" data-act="punchStop">إلغاء</button>' : '<button class="btn pri big" data-act="punchGo">' + ico('face') + (next === 'in' ? ' تسجيل الحضور' : ' تسجيل الانصراف') + '</button>') + '</div>';
   h += '<div class="card"><h2>اليوم</h2>' + (today.length ? '<table><tbody>' + today.map(a => '<tr><td>' + (a.kind === 'in' ? 'حضور' : 'انصراف') + '</td><td dir="ltr">' + hm(a.at) + '</td><td class="small">' + esc(placeName(a.project, a.site) || '') + (a.outside ? ' <span class="pill p-bad">خارج الموقع</span>' : '') + '</td></tr>').join('') + '</tbody></table>' : '<p class="muted">لم تسجّل أي بصمة اليوم.</p>') + '</div>';
   return h;
 }
 async function punchGo() {
-  const m = ui.punch; if (m.busy) return; m.busy = true; m.msg = 'جاري تشغيل الكاميرا…'; render();
+  const m = ui.punch; if (m.busy) return; m.busy = true; m.res = null; m.msg = 'جاري تشغيل الكاميرا…'; render();
   const v = document.getElementById('pc-v'), msg = t => { m.msg = t; const el = document.getElementById('pc-msg'); if (el) el.textContent = t; };
   const gps = new Promise(ok => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => ok(p.coords), () => ok(null), { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 }) : ok(null));
   try {
@@ -1450,7 +1454,7 @@ async function punchGo() {
     camStop();
     m.busy = false;
     m.msg = !r.ok ? punchRefused(r) : r.dup ? 'سُجّلت قبل قليل.' : (r.kind === 'in' ? 'تم تسجيل الحضور ' : 'تم تسجيل الانصراف ') + hm(r.at) + (r.place ? ' · ' + r.place.trim() : '') + '.';
-    toast(m.msg, !r.ok); m.me = null; render();
+    m.res = r.ok ? r : null; if (r.ok) m.msg = ''; toast(!r.ok ? punchRefused(r) : (r.dup ? 'سُجّلت قبل قليل' : r.kind === 'in' ? 'تم تسجيل الحضور ' : 'تم تسجيل الانصراف ') + (r.dup ? '' : hm(r.at)) + ' · ' + titleCase(r.name || '') + ' (' + (r.no || '') + ')', !r.ok); m.me = null; render();
   } catch (e) { camStop(); m.busy = false; m.msg = camErr(e); render(); }
 }
 
@@ -1580,7 +1584,7 @@ async function kioskPunch(p) {
   const k = ui.kiosk; let res;
   try { res = navigator.onLine ? await punchSend(p, false) : null; if (!res) throw new Error('offline'); }
   catch (e) { if (!netErr(e) && e.message !== 'offline') { kioskShow('bad', 'حدث خطأ', errMsg(e)); return; } kqSet(kq().concat([p])); kioskShow('ok', 'حُفظت البصمة', 'لا يوجد اتصال بالإنترنت حالياً، وستُرسل تلقائياً عند عودته.'); return; }
-  const nm = res.name_ar && (document.documentElement.lang || 'en') === 'ar' ? res.name_ar : res.name;
+  const nm = (res.name_ar && (document.documentElement.lang || 'en') === 'ar' ? res.name_ar : titleCase(res.name || '')) + (res.no ? ' · ' + res.no : '');
   if (!res.ok && (k.tries || 0) < 2) { k.tries = (k.tries || 0) + 1; k.ph = 'turn'; k.st = { n: 0, l: true, r: true }; return; }
   k.tries = 0;
   if (!res.ok) kioskShow('bad', 'لم يتم التعرف عليك', 'تأكد من تسجيل بصمة وجهك لدى الموارد البشرية، ثم أعد المحاولة.');
