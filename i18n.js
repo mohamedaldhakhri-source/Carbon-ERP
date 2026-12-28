@@ -20,6 +20,23 @@
   const norm = s => s.replace(/\s+/g, ' ').trim();
   // phrases whose word order changes, or that span numbers and symbols
   const RULES = [
+    [/^الملف حجمه (\d+) ميجا، والحد الأقصى 50 ميجا\. .*$/g, 'The file is $1 MB and the maximum is 50 MB. Make it smaller (for example save the PDF at lower quality or compress it as ZIP) and upload it again.'],
+    [/^بصمات بانتظار الإرسال: (\d+)$/g, 'Check-ins waiting to send: $1'],
+    [/^اكتب التوضيح المطلوب\. بعد الإرسال يعود الطلب مباشرة إلى (.+)\.$/g, 'Write the clarification needed. After sending, the request goes straight back to $1.'],
+    [/^⚠️ المشروع يسير حسب الخطة، لكن يوجد (\d+) بند متأخر يجب إنجازه$/g, '⚠️ The project is on plan, but $1 late item(s) must be finished'],
+    [/^موافق عليه · (.*)$/g, 'Approved · $1'],
+    [/^مطلوب · (.*)$/g, 'Requested · $1'],
+    [/^وضع التعديل: غيّر البداية أو عدد الأيام( أو القسم أو الكمية والسعر)? لأي بند، وتُحسب النهاية تلقائياً\. ثم اضغط حفظ\.(?: يمكنك تعديل بنود (.+) فقط\.)?$/g, (m, a, d) => 'Edit mode: change the start or number of days' + (a ? ', department, quantity or price' : '') + ' of any item and the end is calculated automatically. Then press Save.' + (d ? ' You can edit ' + d + ' items only.' : '')],
+    [/^(\d+) بند دون تواريخ\. اضغط "تعديل مدة البنود" لإضافتها\.$/g, '$1 item(s) without dates. Press "Edit item durations" to add them.'],
+    [/^قُرئ من Excel في ([\d.]+) ثانية$/g, 'Read from Excel in $1 s'],
+    [/^قُرئ من نص ملف PDF في ([\d.]+) ثانية$/g, 'Read from the PDF text in $1 s'],
+    [/^الملف مصوَّر وقُرئ داخل النظام في (\d+) ثانية\. الأسعار المكتوبة بخط اليد قد لا تُقرأ بدقة، راجع الأرقام قبل الحفظ(.*)$/g, 'The file is scanned and was read inside the system in $1 s. Handwritten prices may not be read accurately; check the figures before saving$2'],
+    [/^مدة (\d+) بند من (\S+) إلى (\S+)\. يمكن لمهندس الموقع تحديث التواريخ بعد الاعتماد حسب سير العمل\.$/g, 'Durations of $1 items from $2 to $3. The site engineer can update the dates after approval as work progresses.'],
+    [/^راجع تواريخ البند (.+): يجب أن تكون النهاية بعد البداية$/g, 'Check the dates of item $1: the end must be after the start'],
+    [/^تم \(الدقة ±(\d+) م\)\. اضغط حفظ\.$/g, 'Done (accuracy ±$1 m). Press Save.'],
+    [/^نهائياً مع (\d+) بند BOQ و(\d+) مهمة$/g, 'permanently with $1 BOQ items and $2 tasks'],
+    [/^و(\d+) طلب ومصروف مرتبط فيه$/g, 'and $1 linked requests and expenses'],
+    [/^إيقاف التحقق بخطوتين لـ (.+)؟ سيدخل بكلمة المرور فقط\.$/g, 'Turn off two-step verification for $1? They will sign in with the password only.'],
     [/^(\d+) · (.+) \(الحالي\)$/g, '$1 · $2 (current)'],
     [/^نقل القسم (.+)$/g, 'Move section $1'],
     [/^(\d+) · مكان (.+)$/g, '$1 · in place of $2'],
