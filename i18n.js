@@ -20,6 +20,7 @@
   const norm = s => s.replace(/\s+/g, ' ').trim();
   // phrases whose word order changes, or that span numbers and symbols
   const RULES = [
+    [/^طلب إزالة البند (.+)$/g, 'Request removal of item $1'],
     [/رقم البند (.+?) مستخدم لبند آخر في هذا المشروع/g, 'Item no. $1 is already used by another item in this project'],
     [/^تعديل البند (.+)$/g, 'Edit item $1'],
     [/^القيمة: (.+)$/g, 'Value: $1'],
