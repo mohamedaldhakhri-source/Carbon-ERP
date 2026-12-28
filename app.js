@@ -69,10 +69,10 @@ let ui = { filter: 'all', tab: 'boq', reqFilter: 'mine', authMode: 'login', auth
 
 /* ---------- helpers ---------- */
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const moneyRaw = n => Math.round(+n || 0).toLocaleString('en-US');
+const moneyRaw = n => (Math.round((+n || 0) * 1000) / 1000).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }); // Omani rial with baisa, everywhere
 // financial figures are for the roles with money.view (owner, GM, accountant, QS by default); others see a dash
 const money = n => (typeof can !== 'function' || can('money.view')) ? moneyRaw(n) : '—';
-const money3 = n => (typeof can !== 'function' || can('money.view')) ? (+n || 0).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—'; // BOQ: rial with baisa
+const money3 = n => money(n);
 const canMoney = () => can('money.view');
 // prices inside a material request: also for whoever prices requests (procurement)
 const moneyReq = n => (canMoney() || can('mr.price') || can('mr.po')) ? moneyRaw(n) : '—';
