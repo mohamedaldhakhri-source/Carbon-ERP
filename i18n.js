@@ -133,7 +133,7 @@
   function inSkip(n) { for (let e = n.parentElement; e; e = e.parentElement) { if (SKIP[e.tagName] || e.isContentEditable || (e.classList && e.classList.contains('notr'))) return true; } return false; }
   function doText(n) { const v = n.nodeValue; if (v && AR.test(v) && !inSkip(n)) { const t = tr(v); if (t !== v) n.nodeValue = t; } }
   function doEl(el) {
-    if (SKIP[el.tagName] || (el.classList && el.classList.contains('notr'))) return;
+    if ((SKIP[el.tagName] && el.tagName !== 'TEXTAREA') || (el.classList && el.classList.contains('notr'))) return; // a textarea's typed text stays, its placeholder is translated
     for (const a of ATTRS) { const v = el.getAttribute && el.getAttribute(a); if (v && AR.test(v)) { const t = tr(v); if (t !== v) el.setAttribute(a, t); } }
     if (el.tagName === 'INPUT' && (el.type === 'button' || el.type === 'submit') && AR.test(el.value)) el.value = tr(el.value);
   }
