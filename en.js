@@ -2389,4 +2389,10 @@ window.EN = {
 "حُفظ البند": "Item saved",
 "اكتب رقم البند": "Enter the item number",
 "يمكنك تغيير القسم المسؤول عن أي بند، وتعديل رقم البند ووصفه من زر \"تعديل\".": "You can change the department responsible for any item, and edit its number and description with the \"Edit\" button.",
+"حذف البند": "Delete item",
+". طلبات المواد والمصروفات المرتبطة به تبقى، لكن تُفكّ من البند": ". Linked material requests and expenses stay, but are unlinked from the item",
+"طلبات المواد والمصروفات المرتبطة بالبند تبقى، لكن تُفكّ من البند.": "Linked material requests and expenses stay, but are unlinked from the item.",
+"يُحذف معه مواده وعروض الأسعار وسجل إجراءاته.": "Its materials, quotations and action history are deleted with it.",
+"لا يمكن التراجع عن الحذف، لكن العملية تُسجَّل في سجل النشاط.": "This cannot be undone, but it is recorded in the activity log.",
+"نهائياً.": "permanently.",
 };

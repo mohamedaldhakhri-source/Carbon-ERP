@@ -2289,7 +2289,8 @@ const A2 = {
       '<div class="fr"><label class="fld"><span>الكمية</span><input id="ie-q" type="number" step="any" min="0" required value="' + x.q + '" dir="ltr"></label><label class="fld"><span>الوحدة</span><input id="ie-u" value="' + esc(x.u || '') + '"></label>' +
       (mv ? '<label class="fld"><span>سعر الوحدة</span><input id="ie-r" type="number" step="any" min="0" value="' + x.r + '" dir="ltr"></label>' : '') + '</div>' +
       (mv ? '<p class="small muted" id="ie-t">القيمة: ' + money(x.q * x.r) + '</p>' : '') + '<p class="small muted">التعديل يُسجَّل في سجل النشاط باسمك.</p>' +
-      '<div class="actions"><button class="btn pri" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>'); },
+      '<div class="actions"><button class="btn pri" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button>' +
+      (me.role === 'admin' ? '<button class="btn bad" type="button" data-act="adminDel" data-t="boq_items" data-v="' + x.id + '" data-l="' + esc('البند ' + x.c) + '" style="margin-inline-start:auto">حذف البند</button>' : '') + '</div></form>'); },
   secRename: d => { const p = P(d.p), sec = p.sections.find(x => x[0] === d.v) || [d.v, '']; modal('اسم القسم ' + d.v, '<form class="f" data-form="secRename" data-p="' + p.id + '" data-v="' + esc(d.v) + '"><label class="fld"><span>اسم القسم</span><input id="sr-n" required value="' + esc(sec[1] && !/^قسم /.test(sec[1]) ? sec[1] : '') + '" placeholder="مثال: الأعمال الإنشائية"></label><div class="actions"><button class="btn pri" type="submit">حفظ</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>'); },
   logReload: () => { ui.logRows = null; render(); },
   gcol: d => { ui.gcol = ui.gcol || {}; if (ui.gcol[d.v]) delete ui.gcol[d.v]; else ui.gcol[d.v] = 1; render(); },
@@ -2472,9 +2473,9 @@ const A = {
   kioskEnroll: () => kioskEnroll(),
   close: closeModal, closeOv: (d, el, e) => { if (e.target === el) closeModal(); },
   file: d => openFile(d.v),
-  adminDel: d => modal('حذف نهائي', '<p>سيتم حذف <b>' + esc(d.l) + '</b> نهائياً' + (d.t === 'material_requests' ? ' مع مواده وعروض الأسعار وسجل إجراءاته' : '') + '. لا يمكن التراجع عن الحذف، لكن العملية تُسجَّل في سجل النشاط.</p><div class="actions"><button class="btn bad" data-act="adminDelGo" data-t="' + d.t + '" data-v="' + d.v + '">حذف نهائي</button><button class="btn" data-act="close">إلغاء</button></div>'),
+  adminDel: d => modal('حذف نهائي', '<p>سيتم حذف <b>' + esc(d.l) + '</b> نهائياً.</p>' + (d.t === 'material_requests' ? '<p>يُحذف معه مواده وعروض الأسعار وسجل إجراءاته.</p>' : '') + '<p>لا يمكن التراجع عن الحذف، لكن العملية تُسجَّل في سجل النشاط.</p>' + (d.t === 'boq_items' ? '<p class="small muted">طلبات المواد والمصروفات المرتبطة بالبند تبقى، لكن تُفكّ من البند.</p>' : '') + '<div class="actions"><button class="btn bad" data-act="adminDelGo" data-t="' + d.t + '" data-v="' + d.v + '">حذف نهائي</button><button class="btn" data-act="close">إلغاء</button></div>'),
   adminDelGo: async (d, el) => {
-    if (!['petty_cash', 'variations', 'material_requests', 'suppliers', 'client_invoices', 'client_payments', 'material_approvals', 'employees'].includes(d.t) || me.role !== 'admin') return;
+    if (!['petty_cash', 'variations', 'material_requests', 'suppliers', 'client_invoices', 'client_payments', 'material_approvals', 'employees', 'boq_items'].includes(d.t) || me.role !== 'admin') return;
     el.disabled = true;
     try { await run(delOk(sb.from(d.t).delete().eq('id', d.v).select('id')), 'تم الحذف'); } catch (e) { el.disabled = false; return; }
     closeModal(); if (d.t === 'material_requests' && location.hash.startsWith('#r-')) location.hash = 'requests'; if (d.t === 'employees') location.hash = 'hr'; refresh();
