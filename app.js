@@ -2382,8 +2382,14 @@ const A2 = {
   projOk: async (d, el) => { el.disabled = true; try { await run(sb.rpc('decide_project', { p_project: d.v, p_ok: true }), 'اعتُمد المشروع وأصبح ظاهراً للجميع'); } catch (e) { el.disabled = false; return; } refresh(); },
   boqAdd: d => {
     const p = P(d.v), last = p.boq.concat(p.boqNew).slice(-1)[0], sec = last ? last.s : (p.sections[0] || ['1'])[0];
-    const next = s => { const it = p.boq.concat(p.boqNew).filter(b => b.s === s).map(b => b.c), m = it.length ? /^(.*?)(\d+)$/.exec(it[it.length - 1]) : null; return m ? m[1] + (+m[2] + 1) : s + '.' + (it.length + 1); };
-    modal('إضافة بند BOQ - ' + pName(p), '<form class="f" data-form="boqadd" data-v="' + p.id + '"><div class="fr"><label class="fld"><span>القسم</span><select id="ba-s">' + p.sections.map(([c, n]) => '<option value="' + esc(c) + '"' + (c === sec ? ' selected' : '') + '>' + esc(c + ' · ' + (n || 'قسم ' + c)) + '</option>').join('') + '<option value="__new">+ قسم جديد</option></select></label><label class="fld"><span>رقم البند</span><input id="ba-c" required dir="ltr" value="' + esc(next(sec)) + '"></label></div>' +
+    // Only real sections (ones that hold items) and their sub-sections; empty leftovers from the file import are hidden.
+    const all = p.boq.concat(p.boqNew), used = p.sections.filter(([c]) => !String(c).includes('.') && all.some(b => b.s === c));
+    const subsOf = c => p.sections.filter(([z]) => String(z).startsWith(c + '.') && String(z).split('.').length === 2);
+    const secOpts = used.map(([c, n]) => '<option value="' + esc(c) + '"' + (c === sec ? ' selected' : '') + '>' + esc(c + ' · ' + (n || 'قسم ' + c)) + '</option>' +
+      subsOf(c).map(([z, zn]) => '<option value="' + esc(c + '|' + z) + '">' + esc('\u00A0\u00A0\u00A0↳ ' + z + ' · ' + (zn || '')) + '</option>').join('')).join('');
+    const next = s => { if (String(s).includes('|')) { const z = s.split('|')[1], n = all.filter(b => String(b.c || '').startsWith(z + '.')).map(b => +String(b.c).slice(z.length + 1).split('.')[0] || 0); return z + '.' + ((n.length ? Math.max(...n) : 0) + 1); }
+      const it = all.filter(b => b.s === s).map(b => b.c), m = it.length ? /^(.*?)(\d+)$/.exec(it[it.length - 1]) : null; return m ? m[1] + (+m[2] + 1) : s + '.' + (it.length + 1); };
+    modal('إضافة بند BOQ - ' + pName(p), '<form class="f" data-form="boqadd" data-v="' + p.id + '"><div class="fr"><label class="fld"><span>القسم</span><select id="ba-s">' + secOpts + '<option value="__new">+ قسم جديد</option></select></label><label class="fld"><span>رقم البند</span><input id="ba-c" required dir="ltr" value="' + esc(next(sec)) + '"></label></div>' +
       '<div class="fr" id="ba-ns" hidden><label class="fld"><span>رقم القسم الجديد</span><input id="ba-sc" dir="ltr"></label><label class="fld"><span>اسم القسم الجديد</span><input id="ba-sn"></label></div>' +
       '<label class="fld"><span>وصف البند</span><textarea id="ba-d" rows="2" required></textarea></label>' +
       '<div class="fr"><label class="fld"><span>الكمية</span><input id="ba-q" type="number" min="0.001" step="any" required value="1"></label><label class="fld"><span>الوحدة</span><input id="ba-u" placeholder="م2، م3، عدد، مقطوعية"></label></div>' +
@@ -2393,7 +2399,7 @@ const A2 = {
     const f = document.querySelector('form[data-form=boqadd]'), tot = () => { const q = +f.querySelector('#ba-q').value || 0, r = +f.querySelector('#ba-r').value || 0; f.querySelector('#ba-t').textContent = q && r ? 'قيمة البند: ' + money(q * r) + ' ر.ع (بدون الضريبة)' : ''; };
     f.addEventListener('input', tot);
     f.querySelector('#ba-s').addEventListener('change', e => { const nw = e.target.value === '__new'; f.querySelector('#ba-ns').hidden = !nw; f.querySelector('#ba-sc').required = nw; if (!nw) f.querySelector('#ba-c').value = next(e.target.value); });
-    if (!p.sections.length) { f.querySelector('#ba-s').value = '__new'; f.querySelector('#ba-ns').hidden = false; f.querySelector('#ba-sc').required = true; f.querySelector('#ba-c').value = ''; }
+    if (!used.length) { f.querySelector('#ba-s').value = '__new'; f.querySelector('#ba-ns').hidden = false; f.querySelector('#ba-sc').required = true; f.querySelector('#ba-c').value = ''; }
   },
   boqOk: async (d, el) => { el.disabled = true; try { const r = await run(sb.rpc('decide_boq_item', { p_item: d.v, p_ok: true })); toast(r === 'approved' ? 'اعتُمد البند وأصبح ظاهراً في المشروع' : 'سُجّلت موافقتك، والبند بانتظار الموافقة الأخرى'); } catch (e) { el.disabled = false; return; } refresh(); },
   boqNo: d => modal('رفض بند BOQ', '<form class="f" data-form="boqNo" data-v="' + d.v + '"><label class="fld"><span>سبب الرفض</span><input id="bn-n" required></label><div class="actions"><button class="btn bad" type="submit">رفض</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>'),
@@ -2886,7 +2892,7 @@ document.addEventListener('submit', async e => {
       const cnt = n.items.length, dated = n.items.some(i => i.start); ui.np = null; ui.tab = dated ? 'time' : 'boq';
       await loadAll(); location.hash = 'p-' + pr.id; toast('أُضيف المشروع ' + pr.code + (cnt ? ' مع ' + cnt + ' بند' : '') + (!can('proj.create') ? '، وراح لـ' + permWho('proj.approve') + ' للموافقة' : dated && !canSched() ? '، والجدول بانتظار الاعتماد' : ''));
     } else if (kind === 'boqadd') {
-      const nw = v('ba-s') === '__new', sc = nw ? v('ba-sc') : v('ba-s');
+      const nw = v('ba-s') === '__new', sc = nw ? v('ba-sc') : v('ba-s').split('|')[0];
       await run(sb.rpc('add_boq_item', { p_project: f.dataset.v, p_section: sc, p_section_name: nw ? v('ba-sn') : null, p_code: v('ba-c'), p_desc: v('ba-d'), p_qty: +v('ba-q'), p_unit: v('ba-u'), p_rate: +v('ba-r'), p_dept: v('ba-dp') || null }), 'أُضيف البند');
       closeModal(); ui.tab = 'boq'; refresh();
     } else if (kind === 'boqNo') {
