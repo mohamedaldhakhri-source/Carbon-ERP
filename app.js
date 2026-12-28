@@ -1783,13 +1783,17 @@ function deptChecks(id, sel, role) {
 /* ---------- activity log (admin) ---------- */
 const LOG_T = { employees: 'موظف', employee_faces: 'بصمة وجه موظف', attendance: 'حضور', work_sites: 'موقع الشركة', employee_docs: 'مستند موظف', employee_pay: 'راتب موظف', material_approvals: 'اعتماد مادة', projects: 'مشروع', boq_sections: 'قسم BOQ', boq_items: 'بند BOQ', tasks: 'مهمة', material_requests: 'طلب مواد', request_items: 'مادة في طلب', quotes: 'عرض سعر', petty_cash: 'بيتي كاش', variations: 'Variation Order', project_docs: 'مستند', profiles: 'مستخدم', suppliers: 'مورّد', client_invoices: 'فاتورة عميل', client_payments: 'مبلغ مستلم' };
 const LOG_A = { insert: ['أضاف', 'p-ok'], update: ['عدّل', 'p-warn'], delete: ['حذف', 'p-bad'], login: ['سجّل دخول', 'p-idle'], logout: ['سجّل خروج', 'p-idle'], session: ['فتح البرنامج', 'p-idle'] };
-const LOG_F = { name: 'الاسم', short_name: 'الاسم المختصر', client: 'العميل', type: 'النوع', client_type: 'نوع العميل', client_phone: 'هاتف العميل', client_email: 'بريد العميل', client_id_no: 'رقم البطاقة', client_id_path: 'نسخة البطاقة/السجل', client_cr: 'السجل التجاري', status: 'الحالة', stage: 'المرحلة', amount: 'المبلغ', qty: 'الكمية', unit: 'الوحدة', rate: 'سعر الوحدة', total: 'الإجمالي', start_date: 'البداية', end_date: 'النهاية', progress: 'الإنجاز %', description: 'الوصف', dept: 'القسم', depts: 'الأقسام', role: 'الدور', full_name: 'الاسم', email: 'البريد', approval: 'الاعتماد', approval_note: 'ملاحظة الاعتماد', gm_status: 'الاعتماد', gm_note: 'ملاحظة الاعتماد', client_status: 'موافقة العميل', approval_path: 'ملف الموافقة', invoice_path: 'الفاتورة', receipt_path: 'مرفق الطلب', unit_price: 'سعر الوحدة', selected: 'العرض المختار', supplier: 'المورّد', po_no: 'رقم أمر الشراء', po_date: 'تاريخ أمر الشراء', title: 'العنوان', code: 'الرقم', no: 'الرقم', governorate: 'المحافظة', wilayat: 'الولاية', location_note: 'تفاصيل الموقع', stop_reason: 'سبب التوقف', schedule_status: 'حالة الجدول', need_by: 'مطلوب قبل', note: 'ملاحظة', decision_note: 'ملاحظة القرار', terms: 'الشروط', delivery_days: 'أيام التوريد', kind: 'النوع', path: 'الملف', section_code: 'القسم', prior_spent: 'مصروف سابق' };
+const LOG_F = { name: 'الاسم', short_name: 'الاسم المختصر', client: 'العميل', type: 'النوع', client_type: 'نوع العميل', client_phone: 'هاتف العميل', client_email: 'بريد العميل', client_id_no: 'رقم البطاقة', client_id_path: 'نسخة البطاقة/السجل', client_cr: 'السجل التجاري', status: 'الحالة', stage: 'المرحلة', amount: 'المبلغ', qty: 'الكمية', unit: 'الوحدة', rate: 'سعر الوحدة', total: 'الإجمالي', start_date: 'البداية', end_date: 'النهاية', progress: 'الإنجاز %', description: 'الوصف', dept: 'القسم', depts: 'الأقسام', role: 'الدور', full_name: 'الاسم', email: 'البريد', approval: 'الاعتماد', approval_note: 'ملاحظة الاعتماد', gm_status: 'الاعتماد', gm_note: 'ملاحظة الاعتماد', client_status: 'موافقة العميل', approval_path: 'ملف الموافقة', invoice_path: 'الفاتورة', receipt_path: 'مرفق الطلب', unit_price: 'سعر الوحدة', selected: 'العرض المختار', supplier: 'المورّد', po_no: 'رقم أمر الشراء', po_date: 'تاريخ أمر الشراء', title: 'العنوان', code: 'الرقم', no: 'الرقم', governorate: 'المحافظة', wilayat: 'الولاية', location_note: 'تفاصيل الموقع', stop_reason: 'سبب التوقف', schedule_status: 'حالة الجدول', need_by: 'مطلوب قبل', note: 'ملاحظة', decision_note: 'ملاحظة القرار', terms: 'الشروط', delivery_days: 'أيام التوريد', kind: 'النوع', path: 'الملف', section_code: 'القسم', prior_spent: 'مصروف سابق', del_req: 'طلب الإزالة', removed_at: 'تاريخ الإزالة', removed_by: 'أزاله', decide_note: 'ملاحظة القرار', oks: 'الموافقات', emp_no: 'الرقم الوظيفي', name_ar: 'الاسم بالعربي', job_title: 'الوظيفة', site_id: 'موقع العمل', site_ids: 'مواقع العمل', at: 'الوقت', outside: 'خارج الموقع', source: 'المصدر', consent_on: 'تاريخ الموافقة', att_lat: 'خط العرض', att_lng: 'خط الطول', att_radius: 'نطاق البصمة (متر)', contract_value: 'قيمة العقد', username: 'اسم المستخدم', reason: 'السبب', supplier_id: 'المورد', invoice_no: 'رقم الفاتورة', invoice_date: 'تاريخ الفاتورة', profile_id: 'حساب البرنامج', manager_id: 'المسؤول المباشر', join_date: 'تاريخ الالتحاق', phone: 'الهاتف', nationality: 'الجنسية', department: 'القسم', category: 'مكان العمل'};
 const LOG_SKIP = ['id', 'created_at', 'updated_at', 'project_id', 'request_id', 'requested_by', 'created_by', 'uploaded_by', 'decided_by', 'decided_at', 'gm_by', 'gm_at', 'approval_by', 'approval_at', 'requested_at', 'sort', 'boq_item_id', 'invoice_at', 'schedule_approved_by', 'schedule_approved_at'];
 function logVal(k, v) {
   if (v == null || v === '') return '—';
   if (typeof v === 'boolean') return v ? 'نعم' : 'لا';
   if (Array.isArray(v)) return v.map(x => DEPTS[x] || x).join('، ') || '—';
   if (/_path$/.test(k) || k === 'path') return '📎 ملف';
+  if (k === 'del_req' && typeof v === 'object') return (v.ok_at ? 'موافق عليه · ' : 'مطلوب · ') + (v.reason || '');
+  if (k === 'oks' && typeof v === 'object') return Object.keys(v).map(x => ROLES[x] || x).join('، ') || '—';
+  if (/_by$|_id$/.test(k) && typeof v === 'string' && /^[0-9a-f-]{36}$/.test(v)) { const pr = S.profiles.find(x => x.id === v), em = (S.emps || []).find(x => x.id === v), su = (S.suppliers || []).find(x => x.id === v), st = typeof SITE === 'function' && SITE(v); return pr ? pr.full_name : em ? em.name : su ? su.name : st ? siteName(st) : '—'; }
+  if (typeof v === 'object') { const t = JSON.stringify(v); return t.length > 120 ? t.slice(0, 118) + '…' : t; }
   if (k === 'role') return ROLES[v] || v;
   if (k === 'dept' || k === 'section_dept') return DEPTS[v] || v;
   if (k === 'stage') { const st = STAGES.find(x => x.k === v); return st ? st.l : v === 'rejected' ? 'مرفوض' : v === 'done' ? 'منتهي' : v; }
@@ -1807,7 +1811,7 @@ function logDevice(ua) {
 }
 function logDetails(r) {
   const c = r.changes || {};
-  if (r.action === 'update') return Object.keys(c).filter(k => !LOG_SKIP.includes(k) || k === 'progress').map(k => '<div><b>' + esc(LOG_F[k] || k) + ':</b> <s class="muted">' + esc(logVal(k, c[k][0])) + '</s> ← <b>' + esc(logVal(k, c[k][1])) + '</b></div>').join('') || '<span class="muted">تغيير داخلي</span>';
+  if (r.action === 'update') return Object.keys(c).filter(k => !LOG_SKIP.includes(k) || k === 'progress').map(k => '<div class="lg-diff"><span class="lg-f">' + esc(LOG_F[k] || k) + '</span><span class="lg-old">' + esc(logVal(k, c[k][0])) + '</span><span class="lg-arr">→</span><span class="lg-new">' + esc(logVal(k, c[k][1])) + '</span></div>').join('');
   if (r.action === 'insert' || r.action === 'delete') {
     const ks = Object.keys(c).filter(k => !LOG_SKIP.includes(k) && c[k] != null && c[k] !== '' && !(Array.isArray(c[k]) && !c[k].length));
     const main = ks.slice(0, 4), rest = ks.slice(4);
@@ -1816,13 +1820,34 @@ function logDetails(r) {
   }
   return '';
 }
+// Order-only and internal changes (re-sorting BOQ items etc.) are kept in the database but not shown.
+const logUseful = r => r.action !== 'update' || Object.keys(r.changes || {}).some(k => !LOG_SKIP.includes(k) || k === 'progress');
+const LOG_CC = (() => { try { return new Intl.DisplayNames([document.documentElement.lang === 'ar' ? 'ar' : 'en'], { type: 'region' }); } catch (x) { return null; } })();
+const logCountry = c => { if (!c) return ''; try { return (LOG_CC && LOG_CC.of(c)) || c; } catch (x) { return c; } };
+function logDev(ua) {
+  if (!ua) return null;
+  const app = /CarbonERPApp/.test(ua), ph = /iPhone|Android.*Mobile/.test(ua), tab = /iPad|Android(?!.*Mobile)/.test(ua);
+  const ic = app || ph ? 'phone' : tab ? 'phone' : 'dash';
+  const kind = app ? 'تطبيق Carbon' : ph ? 'هاتف' : tab ? 'جهاز لوحي' : 'كمبيوتر';
+  return { ic, kind, name: logDevice(ua) };
+}
 function logTable(rows, showProj) {
+  // city per person+IP from their sign-in rows, for actions recorded without it
+  const city = {}; rows.forEach(r => { if (r.city && r.user_id && r.ip && !city[r.user_id + r.ip]) city[r.user_id + r.ip] = r.city; });
+  rows = rows.filter(logUseful);
   if (!rows.length) return '<div class="empty">لا يوجد نشاط مسجل بهذه الفلاتر.</div>';
-  return '<div class="tbl"><table class="logt dt" data-name="log" data-size="20"><thead><tr><th>الوقت</th><th>الشخص</th><th>العملية</th><th>على</th>' + (showProj ? '<th>المشروع</th>' : '') + '<th>التفاصيل</th><th>الجهاز والموقع</th></tr></thead><tbody>' +
-    rows.map(r => { const a = LOG_A[r.action] || [r.action, 'p-idle'], pj = r.project_id ? P(r.project_id) : null;
-      return '<tr><td class="small num" style="white-space:nowrap">' + ftime(r.at) + '</td><td><div class="who">' + avatar(r.user_name || nameOf(r.user_id), 1) + '<div><b>' + esc(r.user_name || (r.user_id ? nameOf(r.user_id) : 'النظام')) + '</b><div class="muted small">' + esc(ROLES[r.user_role] || r.user_role || '') + '</div></div></div></td><td><span class="pill ' + a[1] + '">' + a[0] + '</span></td>' +
-        '<td class="small">' + (r.table_name ? esc(LOG_T[r.table_name] || r.table_name) + (r.record_label ? '<div><b>' + esc(r.record_label) + '</b></div>' : '') : '—') + '</td>' + (showProj ? '<td class="small">' + (pj ? '<a href="#p-' + pj.id + '">' + esc(pName(pj)) + '</a>' : '—') + '</td>' : '') +
-        '<td class="small">' + logDetails(r) + '</td><td class="small"><span dir="ltr" class="num">' + esc(r.ip || '—') + '</span><div class="muted">' + esc([r.city, r.country].filter(Boolean).join('، ')) + '</div><div class="muted">' + esc(logDevice(r.user_agent)) + '</div></td></tr>'; }).join('') + '</tbody></table></div>';
+  return '<div class="tbl"><table class="logt dt" data-name="log" data-size="25"><thead><tr><th>الوقت</th><th>الشخص</th><th>ماذا فعل</th><th>الجهاز</th><th>الموقع</th></tr></thead><tbody>' +
+    rows.map(r => { const a = LOG_A[r.action] || [r.action, 'p-idle'], pj = r.project_id ? P(r.project_id) : null, d = new Date(r.at), sys = !r.user_id && !r.user_name;
+      const dv = logDev(r.user_agent), cty = r.city || (r.user_id && r.ip && city[r.user_id + r.ip]) || '', loc = [cty, logCountry(r.country)].filter(Boolean).join('، ');
+      const nm = sys ? 'صيانة النظام' : (r.user_name || nameOf(r.user_id));
+      const what = '<div class="lg-what"><span class="pill ' + a[1] + '">' + a[0] + '</span>' + (r.table_name ? ' <span>' + esc(LOG_T[r.table_name] || r.table_name) + '</span>' + (r.record_label ? ' <b>' + esc(r.record_label) + '</b>' : '') : '') + '</div>' +
+        (pj && showProj ? '<div class="small lg-proj">' + ico('proj') + '<a href="#p-' + pj.id + '">' + esc(pName(pj)) + '</a></div>' : '') +
+        (r.table_name ? '<div class="small lg-ch">' + logDetails(r) + '</div>' : '');
+      return '<tr' + (sys ? ' class="lg-sys"' : '') + '><td class="num lg-t"><b>' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + '<span class="muted">:' + String(d.getSeconds()).padStart(2, '0') + '</span></b><div class="small muted">' + fd(iso(d)) + '</div></td>' +
+        '<td><div class="who">' + (sys ? '<span class="av sm lg-sysav">' + ico('perms') + '</span>' : avatar(nm, 1)) + '<div><b>' + esc(nm) + '</b><div class="muted small">' + (sys ? 'تعديل مباشر في قاعدة البيانات' : esc(ROLES[r.user_role] || r.user_role || '')) + '</div></div></div></td>' +
+        '<td class="lg-c">' + what + '</td>' +
+        '<td class="small">' + (dv ? '<div class="lg-dev">' + ico(dv.ic) + '<div><b>' + dv.kind + '</b><div class="muted">' + esc(dv.name) + '</div></div></div>' : '<span class="muted">—</span>') + '</td>' +
+        '<td class="small">' + (r.ip || loc ? '<div class="lg-loc">' + ico('pin') + '<div><b>' + esc(loc || '—') + '</b><div class="muted num" dir="ltr">' + esc(r.ip || '') + '</div></div></div>' : '<span class="muted">—</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>';
 }
 async function loadLog() {
   const f = ui.logF || (ui.logF = { user: '', act: '', tbl: '', proj: '', from: '', to: '' });
@@ -1842,7 +1867,7 @@ function vLog() {
   const opt = (v, l, cur) => '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(l) + '</option>';
   let h = '<div class="head"><div class="t"><h1>سجل النشاط</h1><span class="muted">كل عملية دخول وإضافة وتعديل وحذف في النظام، مع الشخص والوقت وعنوان IP والموقع التقريبي</span></div><div class="actions"><button class="btn" data-act="logReload">' + ico('log') + 'تحديث</button></div></div>';
   if (ui.logRows) {
-    const rows = ui.logRows, td = iso(new Date()), isT = r => iso(new Date(r.at)) === td, tr = rows.filter(isT), c = (l, a) => l.filter(r => a.includes(r.action)).length;
+    const rows = ui.logRows.filter(logUseful), td = iso(new Date()), isT = r => iso(new Date(r.at)) === td, tr = rows.filter(isT), c = (l, a) => l.filter(r => a.includes(r.action)).length;
     h += '<div class="kpis k6">' + kpiC('log', 'k', 'عمليات اليوم', tr.length, rows.length + ' في الفترة المعروضة') + kpiC('login', 'b', 'تسجيلات الدخول اليوم', c(tr, ['login', 'session']), c(rows, ['login']) + ' دخول في الفترة') +
       kpiC('plus', 'g', 'إضافات', c(rows, ['insert']), c(tr, ['insert']) + ' اليوم') + kpiC('edit', 'y', 'تعديلات', c(rows, ['update']), c(tr, ['update']) + ' اليوم') +
       kpiC('trash', 'r', 'عمليات حذف', c(rows, ['delete']), c(tr, ['delete']) + ' اليوم') + kpiC('users', 'v', 'المستخدمين النشطين', new Set(rows.map(r => r.user_id).filter(Boolean)).size, new Set(tr.map(r => r.user_id).filter(Boolean)).size + ' اليوم') + '</div>';
@@ -1853,7 +1878,7 @@ function vLog() {
     '<label class="fld"><span>النوع</span><select data-logf="tbl">' + opt('', 'الكل', f.tbl) + Object.entries(LOG_T).map(([k, l]) => opt(k, l, f.tbl)).join('') + '</select></label>' +
     '<label class="fld"><span>المشروع</span><select data-logf="proj">' + opt('', 'الكل', f.proj) + S.projects.concat(S.pending).map(p => opt(p.id, pName(p), f.proj)).join('') + '</select></label>' +
     '<label class="fld"><span>من تاريخ</span><input type="date" data-logf="from" value="' + esc(f.from) + '"></label><label class="fld"><span>إلى تاريخ</span><input type="date" data-logf="to" value="' + esc(f.to) + '"></label></div>' +
-    (ui.logErr ? '<div class="flag bad">' + esc(ui.logErr) + '</div>' : '') + (ui.logRows ? '<p class="muted small">' + ui.logRows.length + (ui.logRows.length === 400 ? '+ (آخر 400، ضيّق الفلاتر للأقدم)' : '') + ' عملية</p>' + logTable(ui.logRows, !f.proj) : '<div class="empty">جاري التحميل…</div>') + '</div>';
+    (ui.logErr ? '<div class="flag bad">' + esc(ui.logErr) + '</div>' : '') + (ui.logRows ? '<p class="muted small">' + ui.logRows.filter(logUseful).length + (ui.logRows.length === 400 ? '+ (آخر 400، ضيّق الفلاتر للأقدم)' : '') + ' عملية</p>' + logTable(ui.logRows, !f.proj) : '<div class="empty">جاري التحميل…</div>') + '</div>';
   return h;
 }
 const mfaOff = u => u.role !== 'admin' && u.role !== 'pending' && userCan(u, 'mfa.off');
