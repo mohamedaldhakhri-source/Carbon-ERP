@@ -2350,7 +2350,8 @@ const A2 = {
   schedAuto: d => {
     const p = P(d.v); const items = p.boq.map(b => ({ id: b.id, code: b.c, desc: b.d, total: b.t, dept: b.dept, sec: b.s }));
     BOQ.classify(p.sections, items, true); BOQ.schedule(items, p.start, p.end);
-    ui.ted = { pid: p.id, list: items.map(i => { const b = p.boq.find(x => x.id === i.id); return { id: i.id, start: i.start, end: i.end, s0: b.ps || '', e0: b.pe || '', q: b.q, r: b.r, q0: b.q, r0: b.r, dp: b.dept || '', dp0: b.dept || '' }; }) };
+    const old = ui.ted && ui.ted.pid === p.id ? ui.ted.list : []; // unsaved quantity, price and department edits are kept; only dates are recalculated
+    ui.ted = { pid: p.id, list: items.map(i => { const b = p.boq.find(x => x.id === i.id), o = old.find(x => x.id === i.id); return { id: i.id, start: i.start, end: i.end, s0: b.ps || '', e0: b.pe || '', q: o ? o.q : b.q, r: o ? o.r : b.r, q0: b.q, r0: b.r, dp: o ? o.dp : b.dept || '', dp0: b.dept || '' }; }) };
     render(); toast('أُعيد حساب أيام تنفيذ البنود. راجعها واضغط حفظ');
   },
   schedSave: async (d, el) => {
