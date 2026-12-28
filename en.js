@@ -2437,4 +2437,13 @@ window.EN = {
 "نُقل القسم وأُعيد ترقيم البنود": "Section moved and items renumbered",
 " (الحالي)": " (current)",
 "في الآخر": "at the end",
+"على الخريطة": "on the map",
+"لم يُحدَّد الموقع على الخريطة، حدِّده الآن": "Location not set on the map. Set it now",
+"نطاق البصمة حول الموقع (متر)": "Check-in radius around the site (metres)",
+"أنا في الموقع الآن، استخدم موقعي": "I'm on site now, use my location",
+"الموقع محدَّد. الصق رابطاً جديداً لتغييره.": "Location is set. Paste a new link to change it.",
+"لم يُحدَّد الموقع بعد. بدونه لا يستطيع الموظفون المرتبطون بهذا المشروع البصمة من الهاتف.": "Location not set yet. Without it, employees linked to this project can't check in from their phones.",
+"تمت قراءة الموقع من الرابط. اضغط حفظ.": "Location read from the link. Press Save.",
+"لا يحتوي هذا الرابط على موقع واضح. انسخ الرابط من شريط العنوان في Google Maps.": "This link has no clear location. Copy the link from the Google Maps address bar.",
+"لم أستطع قراءة الموقع من هذا الرابط. افتح الموقع في Google Maps وانسخ الرابط من شريط العنوان.": "Couldn't read a location from this link. Open the place in Google Maps and copy the link from the address bar.",
 };
