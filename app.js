@@ -518,7 +518,7 @@ function vProject(id) {
       const match = x => !bf || (bf === 'none' ? !x.dept : x.dept === bf);
       p.sections.filter(([sc]) => !String(sc).includes('.')).forEach(([sc, sn]) => {
         const it = p.boq.filter(x => x.s === sc && match(x)); if (!it.length) return; let curSub = null; const st = it.reduce((a, x) => a + x.t, 0); const ss = it.reduce((a, x) => a + itemSpent(p, x.c), 0);
-        h += '<tr class="sec"><td>' + esc(sc) + '</td><td>' + esc(sn || 'قسم ' + sc) + (canPrice() ? ' <button class="linkbtn small" data-act="secRename" data-p="' + p.id + '" data-v="' + esc(sc) + '" title="تعديل اسم القسم">✎</button> <button class="linkbtn small" data-act="subAdd" data-p="' + p.id + '" data-v="' + esc(sc) + '">+ قسم فرعي</button>' : '') + '</td><td></td><td></td>' + (cm$ ? '<td></td><td class="n">' + money(st) + '</td><td class="n">' + money(ss) + '</td>' : '') + '<td><div class="barrow">' + bar(secProgress(p, sc)) + '<span>' + Math.round(secProgress(p, sc)) + '%</span></div></td></tr>';
+        h += '<tr class="sec"><td>' + esc(sc) + '</td><td>' + esc(sn || 'قسم ' + sc) + (canPrice() ? ' <button class="linkbtn small" data-act="secRename" data-p="' + p.id + '" data-v="' + esc(sc) + '" title="تعديل اسم القسم">✎</button> <button class="linkbtn small" data-act="subAdd" data-p="' + p.id + '" data-v="' + esc(sc) + '">+ قسم فرعي</button>' + (/^\d+$/.test(sc) ? ' <button class="linkbtn small" data-act="secMove" data-p="' + p.id + '" data-v="' + esc(sc) + '">↕ نقل القسم</button>' : '') : '') + '</td><td></td><td></td>' + (cm$ ? '<td></td><td class="n">' + money(st) + '</td><td class="n">' + money(ss) + '</td>' : '') + '<td><div class="barrow">' + bar(secProgress(p, sc)) + '<span>' + Math.round(secProgress(p, sc)) + '%</span></div></td></tr>';
         it.forEach(x => {
           // Sub-sections (5.1, 5.2 …): a header row before the first item whose number starts with that code.
           const seg = String(x.c || '').split('.'), sk = seg.length >= 3 ? seg[0] + '.' + seg[1] : null, sub = sk && p.sections.find(z => z[0] === sk);
@@ -2329,6 +2329,12 @@ const A2 = {
     modal('طلب إزالة البند ' + x.c, '<form class="f" data-form="boqRemAsk" data-v="' + x.id + '"><p class="small">' + esc(String(x.d || '').slice(0, 200)) + '</p><p class="small muted">يُرسل الطلب إلى صاحب الشركة، ولا يُزال البند إلا بعد موافقته. طلبات المواد والمصروفات المرتبطة به تبقى.</p><label class="fld"><span>سبب الإزالة</span><textarea id="br-r" rows="3" required></textarea></label><div class="actions"><button class="btn pri" type="submit">إرسال للموافقة</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>'); },
   boqRemOk: async (d, el) => { if (!confirm('الموافقة على إزالة هذا البند من المشروع؟')) return; el.disabled = true; try { await run(sb.rpc('boq_remove_decide', { p_item: d.v, p_ok: true, p_note: null }), 'أُزيل البند من المشروع'); } catch (e) { el.disabled = false; return; } refresh(); },
   boqRemNo: async (d, el) => { const n = prompt('سبب الرفض (اختياري)') ; if (n === null) return; el.disabled = true; try { await run(sb.rpc('boq_remove_decide', { p_item: d.v, p_ok: false, p_note: n }), 'رُفض طلب الإزالة'); } catch (e) { el.disabled = false; return; } refresh(); },
+  secMove: d => { const p = P(d.p); if (!p) return;
+    const nums = [...new Set(p.boq.map(b => b.s).filter(c => /^\d+$/.test(c)))].map(Number).sort((a, b) => a - b), nm = c => { const z = p.sections.find(x => x[0] === String(c)); return z && z[1] ? z[1] : 'قسم ' + c; };
+    modal('نقل القسم ' + d.v + ' · ' + nm(d.v), '<form class="f" data-form="secMove" data-p="' + p.id + '" data-v="' + esc(d.v) + '"><label class="fld"><span>الرقم الجديد للقسم</span><select id="sm-to">' +
+      nums.map(n => '<option value="' + n + '"' + (String(n) === d.v ? ' selected' : '') + '>' + n + ' · ' + esc(String(n) === d.v ? nm(n) + ' (الحالي)' : 'مكان ' + nm(n)) + '</option>').join('') + '<option value="' + (nums[nums.length - 1] + 1) + '">' + (nums[nums.length - 1] + 1) + ' · في الآخر</option></select></label>' +
+      '<p class="small muted">يأخذ القسم الرقم الجديد مع كل بنوده (مثلاً ' + esc(d.v) + '.1 ← 1.1)، والأقسام التي بينهما تتأخر أو تتقدم رقماً واحداً. طلبات المواد والمصروفات تبقى مرتبطة ببنودها، والعملية تُسجَّل في سجل النشاط.</p>' +
+      '<div class="actions"><button class="btn pri" type="submit">نقل</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>'); },
   subAdd: d => { const p = P(d.p); if (!p) return;
     const used = p.sections.map(z => String(z[0])).concat(p.boq.filter(b => String(b.c || '').split('.').length >= 3).map(b => String(b.c).split('.').slice(0, 2).join('.'))).filter(c => c.startsWith(d.v + '.')).map(c => +c.split('.')[1] || 0);
     const next = d.v + '.' + ((used.length ? Math.max(...used) : 0) + 1);
@@ -2715,6 +2721,9 @@ document.addEventListener('submit', async e => {
       await run(sb.from('boq_items').update(row).eq('id', x.id).select('id').then(z => z.error || (z.data && z.data.length) ? z : { error: { message: 'لم يُحفظ التعديل: لا تملك صلاحية تعديل البنود.' } }), 'حُفظ البند');
       if (c !== x.c) await sb.rpc('boq_place', { p_item: x.id }); // moves it to the section its number says and re-orders by number
       closeModal(); refresh();
+    } else if (kind === 'secMove') {
+      const to = +v('sm-to'); if (String(to) === f.dataset.v) return closeModal();
+      await run(sb.rpc('boq_section_move', { p_project: f.dataset.p, p_code: f.dataset.v, p_pos: to }), 'نُقل القسم وأُعيد ترقيم البنود'); closeModal(); refresh();
     } else if (kind === 'subAdd') {
       const c = v('sa-c').trim(), sc = f.dataset.s;
       if (!new RegExp('^' + sc.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.\\d+$').test(c)) return toast('رقم القسم الفرعي يجب أن يبدأ بـ ' + sc + '. مثل ' + sc + '.1', true);

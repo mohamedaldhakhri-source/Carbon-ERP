@@ -2432,4 +2432,9 @@ window.EN = {
 "نطاق البصمة (متر)": "Check-in radius (m)",
 "موافق عليه · ": "Approved · ",
 "مطلوب · ": "Requested · ",
+"↕ نقل القسم": "↕ Move section",
+"الرقم الجديد للقسم": "New section number",
+"نُقل القسم وأُعيد ترقيم البنود": "Section moved and items renumbered",
+" (الحالي)": " (current)",
+"في الآخر": "at the end",
 };

@@ -20,6 +20,10 @@
   const norm = s => s.replace(/\s+/g, ' ').trim();
   // phrases whose word order changes, or that span numbers and symbols
   const RULES = [
+    [/^(\d+) · (.+) \(الحالي\)$/g, '$1 · $2 (current)'],
+    [/^نقل القسم (.+)$/g, 'Move section $1'],
+    [/^(\d+) · مكان (.+)$/g, '$1 · in place of $2'],
+    [/يأخذ القسم الرقم الجديد مع كل بنوده \(مثلاً (.+?) ← 1\.1\)، والأقسام التي بينهما تتأخر أو تتقدم رقماً واحداً\. طلبات المواد والمصروفات تبقى مرتبطة ببنودها، والعملية تُسجَّل في سجل النشاط\./g, 'The section takes the new number with all its items (e.g. $1 → 1.1), and the sections in between shift by one. Material requests and expenses stay linked to their items, and the change is recorded in the activity log.'],
     [/^قسم فرعي تحت القسم (.+)$/g, 'Sub-section under section $1'],
     [/البنود التي يبدأ رقمها بهذا الرقم \(مثل (.+?)\) تظهر تحته تلقائياً\. البنود الموجودة تنتقل إليه مباشرة إن كانت أرقامها تبدأ به، وإلا عدّل رقم البند من زر "تعديل"\./g, 'Items whose number starts with this (e.g. $1) appear under it automatically. Existing items move in at once if their numbers start with it; otherwise change the item number with the "Edit" button.'],
     [/رقم القسم الفرعي يجب أن يبدأ بـ (.+?)\. مثل (.+)/g, 'The sub-section number must start with $1. e.g. $2'],
