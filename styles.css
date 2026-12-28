@@ -947,3 +947,6 @@ tr.lg-sys td{background:#FBFAF6}.lg-sysav{background:#6B7280!important;display:i
 
 .linkbtn.warn-l{color:#B45309;font-weight:600}
 .ps-geo{margin:4px 0 10px}
+.vis-pick{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 4px}
+.vis-pick label{white-space:nowrap;display:flex;align-items:center;gap:8px;padding:9px 16px;border:1px solid var(--line,#ddd);border-radius:8px;cursor:pointer;background:#fff}
+.vis-pick label:has(input:checked){border-color:#16181D;background:#F3F3EE;font-weight:600}

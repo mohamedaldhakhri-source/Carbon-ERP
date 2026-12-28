@@ -274,7 +274,7 @@ async function loadAll() {
   const q = t => sb.from(t).select('*');
   const res = await Promise.all([q('projects').order('created_at'), q('boq_sections').order('sort'), q('boq_items').order('sort'), q('tasks').order('sort'),
     q('material_requests').order('created_at'), q('request_items'), q('quotes').order('created_at'), q('request_history').order('created_at'),
-    q('petty_cash').order('created_at'), q('variations').order('created_at'), q('profiles').order('created_at'), sb.from('project_docs').select('id,project_id,kind,title,path,uploaded_by,created_at').order('created_at'), q('suppliers').order('name'), q('client_invoices').order('invoice_date'), q('client_payments').order('received_on'), q('role_perms'), q('user_perms'), q('material_approvals').order('created_at'), q('employees').order('full_name'), q('employee_docs').order('expiry_date'), q('employee_pay')]);
+    q('petty_cash').order('created_at'), q('variations').order('created_at'), q('profiles').order('created_at'), sb.from('project_docs').select('id,project_id,kind,title,path,uploaded_by,created_at,private').order('created_at'), q('suppliers').order('name'), q('client_invoices').order('invoice_date'), q('client_payments').order('received_on'), q('role_perms'), q('user_perms'), q('material_approvals').order('created_at'), q('employees').order('full_name'), q('employee_docs').order('expiry_date'), q('employee_pay')]);
   const bad = res.find(r => r.error); if (bad) throw bad.error; S.loadedAt = Date.now();
   const [pr, secs, items, tasks, reqs, ritems, quotes, hist, petty, vars, profs, docs, sups, cinv, cpay, perms, uperms, mas, emps, edocs, epay] = res.map(r => r.data);
   S.perms = {}; (perms || []).forEach(x => { (S.perms[x.perm] = S.perms[x.perm] || []).push(x.role); });
@@ -282,7 +282,7 @@ async function loadAll() {
   S.cinv = (cinv || []).map(x => ({ id: x.id, pid: x.project_id, no: x.invoice_no, date: x.invoice_date, amt: +x.amount, desc: x.work_desc, pct: x.work_pct == null ? null : +x.work_pct, file: x.file_path, byId: x.created_by }));
   S.cpay = (cpay || []).map(x => ({ id: x.id, pid: x.project_id, inv: x.invoice_id, amt: +x.amount, date: x.received_on, method: x.method, ref: x.reference, note: x.note, file: x.file_path, byId: x.created_by }));
   S.suppliers = (sups || []).map(x => ({ id: x.id, name: x.name, cr: x.cr_no, crPath: x.cr_path, act: x.activity, contact: x.contact_name, phone: x.phone, email: x.email, addr: x.address, bank: x.bank_name, accName: x.account_name, acc: x.bank_account, iban: x.iban, notes: x.notes, active: x.active }));
-  S.docs = docs.map(d => ({ id: d.id, pid: d.project_id, kind: d.kind, title: d.title, path: d.path, byId: d.uploaded_by, date: d.created_at }));
+  S.docs = docs.map(d => ({ id: d.id, pid: d.project_id, kind: d.kind, title: d.title, path: d.path, byId: d.uploaded_by, date: d.created_at, priv: !!d.private }));
   S.profiles = profs;
   const codeOf = {}; items.forEach(b => { codeOf[b.id] = b.code; });
   const allP = pr.map(p => ({
@@ -788,7 +788,7 @@ function docsTab(p) {
   const cl = p.cIdFile ? '<tr><td><b>' + (p.kind === 'company' ? 'نسخة السجل التجاري' : 'نسخة البطاقة الشخصية') + '</b><div class="small muted">' + esc(p.client || '') + '</div></td><td><span class="tag">مستندات العميل</span></td><td class="small">—</td><td class="small">' + fd(p.start) + '</td><td>' + fileLink(p.cIdFile, 'فتح') + '</td></tr>' : '';
   if (!ds.length && !cl) return h + '<div class="empty">لا توجد مستندات لهذا المشروع بعد.</div>';
   h += '<p class="muted small" style="margin:0 0 8px">🧊 يمكنك عرض المبنى ثلاثي الأبعاد والتجول داخله: ارفع نموذج IFC (من Revit أو Archicad) أو GLB (من SketchUp)، أو مخطط AutoCAD بصيغة DWG أو DXF أو PDF، أو صورة المخطط (PNG / JPG)، ويتحول إلى 3D تلقائياً. وإذا كان المخطط مرسوماً بأسلوب لا يقرؤه النظام، يقرؤه الذكاء الاصطناعي عند فتحه.</p>';
-  return h + '<div class="tbl"><table class="dt" data-name="docs"><thead><tr><th>المستند</th><th>النوع</th><th>رفعه</th><th>التاريخ</th><th></th></tr></thead><tbody>' + cl + ds.map(d => '<tr><td><b>' + esc(d.title) + '</b></td><td><span class="tag">' + (DOCK[d.kind] || d.kind) + '</span></td><td class="small">' + esc(nameOf(d.byId)) + '</td><td class="small">' + fd(d.date) + '</td><td>' + (isAiDoc(d) ? '' : fileLink(d.path, 'فتح')) + (ext3dDoc(d) ? ' <a class="btn sm pri" href="#v3d-' + d.id + '">🧊 عرض 3D</a>' : '') + (me.role === 'admin' ? ' <button class="linkbtn small" style="color:var(--bad)" data-act="docDel" data-v="' + d.id + '">حذف</button>' : '') + '</td></tr>').join('') + '</tbody></table></div>';
+  return h + '<div class="tbl"><table class="dt" data-name="docs"><thead><tr><th>المستند</th><th>النوع</th><th>رفعه</th><th>التاريخ</th><th></th></tr></thead><tbody>' + cl + ds.map(d => '<tr><td><b>' + esc(d.title) + '</b>' + (d.priv ? ' <span class="pill p-warn">🔒 خاص</span>' : '') + '</td><td><span class="tag">' + (DOCK[d.kind] || d.kind) + '</span></td><td class="small">' + esc(nameOf(d.byId)) + '</td><td class="small">' + fd(d.date) + '</td><td>' + (isAiDoc(d) ? '' : fileLink(d.path, 'فتح')) + (ext3dDoc(d) ? ' <a class="btn sm pri" href="#v3d-' + d.id + '">🧊 عرض 3D</a>' : '') + (can('docs.private') && !isAiDoc(d) ? ' <button class="linkbtn small" data-act="docPriv" data-v="' + d.id + '">' + (d.priv ? 'اجعله عاماً' : 'اجعله خاصاً') + '</button>' : '') + (me.role === 'admin' ? ' <button class="linkbtn small" style="color:var(--bad)" data-act="docDel" data-v="' + d.id + '">حذف</button>' : '') + '</td></tr>').join('') + '</tbody></table></div>';
 }
 /* ---------- 3D viewer ---------- */
 const ext3d = path => { const m = /\.(ifc|glb|gltf|dxf|dwg|fbx|obj|dae|3ds|layout)$/i.exec(path || ''); return m ? m[1].toLowerCase() : null; };
@@ -1014,7 +1014,8 @@ const PERMS = [
     ['proj.request', 'يقترح مشروع جديد (يحتاج اعتماد)'],
     ['proj.approve', 'يعتمد المشاريع المقترحة', 'any'],
     ['proj.edit', 'يعدل بيانات المشروع وحالته وقيمة العقد والجدول الزمني'],
-    ['sched.approve', 'يعتمد الجدول الزمني', 'any']]],
+    ['sched.approve', 'يعتمد الجدول الزمني', 'any'],
+    ['docs.private', 'يطّلع على مستندات المشاريع الخاصة ويغيّر المستند بين عام وخاص']]],
   ['بنود BOQ', [
     ['boq.add', 'يضيف بند BOQ لمشروع شغال'],
     ['boq.approve', 'يوافق على البنود المضافة', 'all'],
@@ -2418,7 +2419,17 @@ const A2 = {
     '<label class="fld"><span>ماذا تريد في المشروع؟</span><textarea id="ad-b" rows="6" required placeholder="مثال: استراحة دور واحد على أرض 30×25 م، مساحة البناء 250 م². مجلس رجال بمدخل مستقل ودورة مياه، صالة عائلية مفتوحة على مطبخ أمريكي، غرفتين نوم ماستر، غرفة خادمة، مسبح 8×4 م وتراس خشب وجلسة خارجية."></textarea></label>' +
     '<p class="muted small" style="margin:0">يرسم الذكاء الاصطناعي المخطط (الجدران والأبواب والنوافذ والغرف) ويؤثثه، وينتج نموذجاً ثلاثي الأبعاد يمكنك التجول فيه. يستغرق نحو دقيقتين، ويُحفظ مع مستندات المشروع.</p>' +
     '<div class="actions"><button class="btn pri" type="submit">✨ صمّم</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>'),
-  newDoc: d => modal('إضافة مستند للمشروع', '<form class="f" data-form="doc" data-v="' + d.v + '"><div class="fr"><label class="fld"><span>نوع المستند</span><select id="dc-k">' + Object.entries(DOCK).map(([k, l]) => '<option value="' + k + '">' + l + '</option>').join('') + '</select></label><label class="fld"><span>اسم المستند</span><input id="dc-t" required placeholder="مثال: العقد الموقّع"></label></div><label class="fld"><span>الملف</span><input id="dc-f" type="file" required></label><div class="actions"><button class="btn pri" type="submit">رفع</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>'),
+  newDoc: d => modal('إضافة مستند للمشروع', '<form class="f" data-form="doc" data-v="' + d.v + '"><div class="fr"><label class="fld"><span>نوع المستند</span><select id="dc-k">' + Object.entries(DOCK).map(([k, l]) => '<option value="' + k + '">' + l + '</option>').join('') + '</select></label><label class="fld"><span>اسم المستند</span><input id="dc-t" required placeholder="مثال: العقد الموقّع"></label></div><label class="fld"><span>الملف</span><input id="dc-f" type="file" required></label>' +
+    '<div class="fld"><span>من يرى المستند</span><div class="vis-pick"><label><input type="radio" name="dc-v" value="pub" checked> <span>📂 عام</span></label><label><input type="radio" name="dc-v" value="priv"> <span>🔒 خاص</span></label></div>' +
+    '<small class="muted"><span>العام يراه كل من له صلاحية على المشاريع.</span> <span>الخاص يراه فقط من لديه صلاحية "المستندات الخاصة" (صاحب الشركة والمدير العام والمحاسب ومهندس الكميات، ويمكن تعديلها من الصلاحيات).</span>' + (can('docs.private') ? '' : ' <span>بعد رفعه خاصاً لن تتمكن أنت من فتحه.</span>') + '</small></div>' +
+    '<div class="actions"><button class="btn pri" type="submit">رفع</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>'),
+  docPriv: async d => { const x = S.docs.find(o => o.id === d.v); if (!x) return; const to = !x.priv;
+    try { toast('جاري نقل الملف…');
+      const { data: su, error: e1 } = await sb.storage.from('attachments').createSignedUrl(x.path, 120); if (e1) throw e1;
+      const blob = await (await fetch(su.signedUrl)).blob(); const ext = (x.path.split('.').pop() || 'bin').toLowerCase();
+      const np = await upload(new File([blob], 'f.' + ext, { type: blob.type }), to ? 'private/docs' : 'docs');
+      await run(sb.rpc('doc_set_private2', { p_id: x.id, p_private: to, p_path: np }), to ? 'صار المستند خاصاً' : 'صار المستند عاماً');
+    } catch (e) { if (e && e.message) toast(errMsg(e), true); return; } refresh(); },
   docDel: async d => { try { await run(delOk(sb.from('project_docs').delete().eq('id', d.v).select('id')), 'حُذف المستند'); } catch (e) { return; } refresh(); },
   projDel: d => {
     const p = P(d.v), n = S.requests.filter(r => r.pid === p.id).length + S.petty.filter(c => c.pid === p.id).length + S.variations.filter(v => v.pid === p.id).length;
@@ -2924,9 +2935,12 @@ document.addEventListener('submit', async e => {
       await run(sb.rpc('decide_variation', { p_id: f.dataset.v, p_ok: false, p_note: v('vn-n') }), 'رُفض العمل الإضافي');
       closeModal(); refresh();
     } else if (kind === 'doc') {
-      const path = await upload(fileOf('dc-f'), 'docs');
+      const priv = (f.querySelector('[name=dc-v]:checked') || {}).value === 'priv';
+      const path = await upload(fileOf('dc-f'), priv ? 'private/docs' : 'docs');
       if (!path) return;
-      const row = await run(sb.from('project_docs').insert({ project_id: f.dataset.v, kind: v('dc-k'), title: v('dc-t'), path, uploaded_by: me.id }).select('id,kind,path').single(), 'انرفع المستند');
+      const ins = sb.from('project_docs').insert({ project_id: f.dataset.v, kind: v('dc-k'), title: v('dc-t'), path, uploaded_by: me.id, private: priv });
+      // someone without the private-documents permission can file a private document but can't read it back
+      const row = await run(priv && !can('docs.private') ? ins : ins.select('id,kind,path').single(), priv ? 'انرفع المستند خاصاً' : 'انرفع المستند');
       ui.tab = 'docs'; closeModal(); await refresh();
       // a plan or model opens in 3D straight away (the AI reads it there if needed)
       if (row && row.id && ext3dDoc(row)) location.hash = '#v3d-' + row.id;
