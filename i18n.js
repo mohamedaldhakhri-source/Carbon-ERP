@@ -20,6 +20,9 @@
   const norm = s => s.replace(/\s+/g, ' ').trim();
   // phrases whose word order changes, or that span numbers and symbols
   const RULES = [
+    [/^قسم فرعي تحت القسم (.+)$/g, 'Sub-section under section $1'],
+    [/البنود التي يبدأ رقمها بهذا الرقم \(مثل (.+?)\) تظهر تحته تلقائياً\. البنود الموجودة تنتقل إليه مباشرة إن كانت أرقامها تبدأ به، وإلا عدّل رقم البند من زر "تعديل"\./g, 'Items whose number starts with this (e.g. $1) appear under it automatically. Existing items move in at once if their numbers start with it; otherwise change the item number with the "Edit" button.'],
+    [/رقم القسم الفرعي يجب أن يبدأ بـ (.+?)\. مثل (.+)/g, 'The sub-section number must start with $1. e.g. $2'],
     [/^طلب إزالة البند (.+)$/g, 'Request removal of item $1'],
     [/رقم البند (.+?) مستخدم لبند آخر في هذا المشروع/g, 'Item no. $1 is already used by another item in this project'],
     [/^تعديل البند (.+)$/g, 'Edit item $1'],

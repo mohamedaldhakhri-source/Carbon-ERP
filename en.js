@@ -2411,4 +2411,9 @@ window.EN = {
 "أُرسل طلب الإزالة لموافقة صاحب الشركة": "Removal request sent for the owner's approval",
 "لا تملك صلاحية طلب إزالة البنود": "You do not have permission to request item removal",
 "الموافقة على إزالة البنود لصاحب الشركة فقط": "Only the company owner can approve item removal",
+"+ قسم فرعي": "+ Sub-section",
+"تعديل اسم القسم الفرعي": "Rename sub-section",
+"رقم القسم الفرعي": "Sub-section no.",
+"اسم القسم الفرعي": "Sub-section name",
+"أُضيف القسم الفرعي": "Sub-section added",
 };
