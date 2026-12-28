@@ -243,7 +243,8 @@ function boqOptions(p, sel, allowNone, dept) {
   secs.forEach(([s, n]) => { const it = p.boq.filter(b => b.s === s && (!dept || b.dept === dept || b.id === sel)); if (!it.length) return; h += '<optgroup label="' + esc(one(s + ' · ' + (n || 'قسم ' + s))) + '">'; it.forEach(b => { h += '<option value="' + esc(b.id) + '"' + (b.id === sel ? ' selected' : '') + ' title="' + esc(b.d) + '">' + esc(b.c + ' · ' + one(b.d)) + '</option>'; }); h += '</optgroup>'; });
   return h;
 }
-function projOptions(sel) { return S.projects.filter(p => !ended(p)).map(p => '<option value="' + p.id + '"' + (p.id === sel ? ' selected' : '') + '>' + esc(pName(p)) + '</option>').join(''); }
+// opened from inside a project → only that project is offered
+function projOptions(sel, only) { return S.projects.filter(p => !ended(p) && (!only || p.id === sel)).map(p => '<option value="' + p.id + '"' + (p.id === sel ? ' selected' : '') + '>' + esc(pName(p)) + '</option>').join(''); }
 function toast(m, bad) { const t = document.createElement('div'); t.className = 'toast'; if (bad) t.style.background = 'var(--bad)'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 3200); }
 function errMsg(e) { const m = (e && (e.message || e.error_description)) || String(e); return m.replace(/^.*?ERROR:\s*/, ''); }
 async function run(promise, okMsg) {
@@ -1108,7 +1109,7 @@ function maTable(list, withP) {
 }
 function newMaForm(pid) {
   const p = P(pid) || P(ui.maP) || curProject(); if (!p) return toast('لا توجد مشاريع جارية', true);
-  modal('اعتماد مادة جديد', '<form class="f" data-form="ma"><div class="fr"><label class="fld"><span>المشروع</span><select id="ma-p">' + projOptions(p.id) + '</select></label><label class="fld"><span>تاريخ اعتماد العميل</span><input id="ma-date" type="date" value="' + iso(today) + '" required></label></div>' +
+  modal('اعتماد مادة جديد', '<form class="f" data-form="ma"><div class="fr"><label class="fld"><span>المشروع</span><select id="ma-p"' + (P(pid) ? ' class="ro"' : '') + '>' + projOptions(p.id, !!P(pid)) + '</select></label><label class="fld"><span>تاريخ اعتماد العميل</span><input id="ma-date" type="date" value="' + iso(today) + '" required></label></div>' +
     '<div class="fr"><label class="fld"><span>المادة</span><input id="ma-t" required placeholder="مثال: بلاط بورسلان 60×60"></label><label class="fld"><span>المواصفات / الماركة / المورّد (اختياري)</span><input id="ma-spec" placeholder="مثال: RAK Ceramics، لون رمادي فاتح"></label></div>' +
     '<label class="mfa-rem"><input type="checkbox" id="ma-out"> المادة خارج BOQ</label>' +
     '<div class="fr" id="ma-boqw"><label class="fld"><span>بند BOQ</span><select id="ma-b" required>' + boqOptions(p, '', false) + '</select></label></div>' +
@@ -2452,7 +2453,7 @@ const isProc = () => me && me.role !== 'admin' && can('mr.price');
 function newReqForm(pid) {
   const p = curProject(pid); if (!p) return toast('لا توجد مشاريع جارية', true);
   const pr = isProc();
-  modal('طلب مواد جديد', '<form class="f" data-form="req"><div class="fr"><label class="fld"><span>المشروع</span><select id="nr-p">' + projOptions(p.id) + '</select></label><label class="fld"><span>القسم</span><select id="nr-d">' + deptOptions(p) + '</select></label></div>' +
+  modal('طلب مواد جديد', '<form class="f" data-form="req"><div class="fr"><label class="fld"><span>المشروع</span><select id="nr-p"' + (P(pid) ? ' class="ro"' : '') + '>' + projOptions(p.id, !!P(pid)) + '</select></label><label class="fld"><span>القسم</span><select id="nr-d">' + deptOptions(p) + '</select></label></div>' +
     '<div class="fr"><label class="fld"><span>بند BOQ (بنود القسم المختار)</span><select id="nr-b"></select></label><label class="fld" id="nr-okw"><span>اعتماد العميل للمادة</span><select id="nr-ma"></select></label></div><label class="fld" id="nr-okf" hidden><span>ملف موافقة العميل</span><input id="nr-ok" type="file" accept="image/*,.pdf"></label>' +
     '<div class="fld"><span>المواد المطلوبة</span><div class="line lh small muted' + (pr ? ' pr' : '') + '"><span>اسم المادة</span><span>الكمية</span>' + (pr ? '<span>سعر الوحدة (ر.ع)</span><span>الإجمالي</span>' : '') + '<span></span></div><div class="lines" id="nr-lines">' + lineRow(pr) + '</div><div><button type="button" class="btn sm" data-act="addLine">+ مادة أخرى</button></div></div>' +
     (pr ? '<div class="sub-card"><b>عرض المورّد (الكوتيشن)</b><div class="fr"><label class="fld"><span>المورّد (من قائمة الموردين)</span><select id="nr-sup" required>' + supOptions() + '</select></label><label class="fld"><span>طريقة الدفع</span><select id="nr-terms"><option value="credit30">آجل 30 يوم (كردت)</option><option value="advance">دفعة مقدّمة</option></select></label></div><div class="fr"><label class="fld"><span>مدة التوريد (يوم)</span><input id="nr-days" type="number" min="0" value="3"></label><label class="fld"><span>ملف الكوتيشن (PDF أو صورة، إلزامي)</span><input id="nr-qf" type="file" accept="image/*,.pdf" required></label></div><div class="qtot"><span>إجمالي العرض</span><b class="num" id="nr-tot">0.000 ر.ع</b></div></div>' : '') +
@@ -2471,7 +2472,7 @@ function reqBoqFill() { const pe = document.getElementById('nr-p'), de = documen
 function lineRow(pr) { return '<div class="line' + (pr ? ' pr' : '') + '"><input placeholder="وصف المادة" class="l-d" required aria-label="وصف المادة"><input type="number" min="0" step="any" placeholder="الكمية" class="l-q" required aria-label="الكمية">' + (pr ? '<input type="number" min="0" step="0.001" placeholder="سعر الوحدة" class="l-p" required aria-label="سعر الوحدة"><span class="l-t num">—</span>' : '') + '<button type="button" class="x" data-act="delLine" aria-label="حذف">×</button></div>'; }
 function newPettyForm(pid) {
   const p = curProject(pid); if (!p) return toast('لا توجد مشاريع جارية', true);
-  modal('طلب بيتي كاش', '<form class="f" data-form="petty"><div class="fr"><label class="fld"><span>المشروع</span><select id="pc-p">' + projOptions(p.id) + '</select></label><label class="fld"><span>المبلغ (ر.ع)</span><input id="pc-a" type="number" min="0.001" step="0.001" required></label></div>' +
+  modal('طلب بيتي كاش', '<form class="f" data-form="petty"><div class="fr"><label class="fld"><span>المشروع</span><select id="pc-p"' + (P(pid) ? ' class="ro"' : '') + '>' + projOptions(p.id, !!P(pid)) + '</select></label><label class="fld"><span>المبلغ (ر.ع)</span><input id="pc-a" type="number" min="0.001" step="0.001" required></label></div>' +
     '<label class="fld"><span>التفاصيل</span><textarea id="pc-d" required placeholder="وش اشتريت أو وش تحتاج، ولماذا كان عاجلاً"></textarea></label>' +
     '<div class="fr"><label class="fld"><span>بند BOQ (اختياري)</span><select id="pc-b">' + boqOptions(p, '', true) + '</select></label><label class="fld"><span>مرفق (اختياري)</span><input id="pc-f" type="file" accept="image/*,.pdf"></label></div>' +
     '<div class="actions"><button class="btn pri" type="submit">إرسال للموافقة</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>');
