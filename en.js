@@ -2477,4 +2477,7 @@ window.EN = {
 "مسار الملف لا يطابق نوع المستند": "The file path doesn't match the document type",
 "الملف غير موجود": "File not found",
 "📂 عام": "📂 Public",
+"انتظر حتى تنتهي قراءة BOQ، ثم راجع البنود واضغط حفظ المشروع.": "Wait until the BOQ has been read, then review the items and press Save project.",
+"اخترت ملف BOQ ولم تتم قراءته بعد. اضغط \"اقرأ الملف\" أولاً.": "You chose a BOQ file but it hasn't been read yet. Press \"Read file\" first.",
+"انتظر حتى تنتهي قراءة BOQ": "Wait until the BOQ has been read",
 };

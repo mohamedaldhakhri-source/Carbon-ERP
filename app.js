@@ -2151,7 +2151,7 @@ function vNewProject() {
     '<details' + (f.paste ? ' open' : '') + '><summary class="hint" style="cursor:pointer">أو الصق الجدول من Excel</summary><textarea data-npf="paste" id="np-boq" class="paste" placeholder="' + (window.LANG === 'en' ? 'Item No\tDescription\tQty\tUnit\tUnit rate\tTotal\n2\tDesign works\n2.1\tPreliminary architectural design\t1\tLump sum\t3000\t3000' : 'رقم البند\tالوصف\tالكمية\tالوحدة\tسعر الوحدة\tالإجمالي\n2\tأعمال التصميم\n2.1\tالتصميم المعماري المبدئي\t1\tمقطوعية\t3000\t3000') + '">' + fv('paste') + '</textarea>' +
     '<span class="hint">انسخ الجدول من Excel مع سطر العناوين. النظام يتعرف على الأعمدة بنفسه.</span><div><button type="button" class="btn sm" data-act="npPaste">اقرأ الملصق</button></div></details>' +
     boqReview(n) + '<div class="fld" style="margin-top:14px"><span>' + (n.items.length ? 'الأقسام المشاركة: تحددت تلقائياً من توزيع البنود، وتقدر تعدلها' : 'الأقسام المشاركة: تتحدد تلقائياً بعد قراءة ملف BOQ، أو اخترها بنفسك') + '</span><div class="chk">' + Object.entries(DEPTS).map(([k, l]) => '<label><input type="checkbox" name="np-dept" value="' + k + '"' + (f.depts.includes(k) ? ' checked' : '') + '>' + l + '</label>').join('') + '</div></div></div>';
-  return h + '<div class="actions"><button class="btn pri" type="submit">حفظ المشروع</button><a class="btn" href="#projects">إلغاء</a></div></form>';
+  return h + '<div class="actions"><button class="btn pri" type="submit"' + (ui.np && ui.np.busy ? ' disabled' : '') + '>حفظ المشروع</button><a class="btn" href="#projects">إلغاء</a></div></form>';
 }
 function parseNum(s) { if (s == null) return NaN; s = String(s).replace(/[,\s]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)); return s === '' ? NaN : +s; }
 function parseDate(s) {
@@ -2258,7 +2258,7 @@ async function npAnalyze() {
   if (!file) return toast('اختر ملف BOQ أولاً', true);
   if (file.size > 20 * 1024 * 1024) return toast('حجم الملف أكبر من 20 ميجا', true);
   const name = file.name.toLowerCase(), t0 = Date.now();
-  const busy = t => { n.busy = t; const b = document.querySelector('[data-act=npAnalyze]'); if (b) { b.textContent = t; b.disabled = true; } };
+  const busy = t => { n.busy = t; const b = document.querySelector('[data-act=npAnalyze]'); if (b) { b.textContent = t; b.disabled = true; } const sv = document.querySelector('[data-form=project] [type=submit]'); if (sv) { sv.disabled = true; sv.title = 'انتظر حتى تنتهي قراءة BOQ'; } };
   try {
     if (/\.(xlsx|xls|xlsm|csv)$/.test(name)) {
       busy('جاري القراءة…'); const res = await readSheets(file);
@@ -2907,6 +2907,9 @@ document.addEventListener('submit', async e => {
       closeModal(); refresh();
     } else if (kind === 'project') {
       const n = npState(); npSync(); const pf = n.f;
+      // never save while the BOQ is still being read, or with a chosen file that was never read
+      if (n.busy) { toast('انتظر حتى تنتهي قراءة BOQ، ثم راجع البنود واضغط حفظ المشروع.', true); return; }
+      { const fl = (document.getElementById('np-file') || {}).files; if (fl && fl[0] && !(n.items || []).length) { toast('اخترت ملف BOQ ولم تتم قراءته بعد. اضغط "اقرأ الملف" أولاً.', true); return; } }
       if (!pf.depts.length) { toast('اختر قسم واحد على الأقل', true); return; }
       if (pf.end < pf.start) { toast('موعد التسليم قبل تاريخ البداية', true); return; }
       const badT = n.items.find(i => (i.start || i.end) && (!i.start || !i.end || i.end < i.start));
