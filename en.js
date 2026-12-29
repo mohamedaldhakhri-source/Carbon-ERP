@@ -2486,5 +2486,6 @@ window.EN = {
 "المشروع غير موجود.": "Project not found.",
 "لا يوجد BOQ لهذا المشروع بعد. ارفع ملف BOQ ويقرؤه النظام ويضيف كل البنود دفعة واحدة.": "This project has no BOQ yet. Upload the BOQ file and the system reads it and adds all items at once.",
 "اقرأ ملف BOQ أولاً": "Read the BOQ file first",
-"BOQ هو أساس المشروع. ارفع ملف BOQ واضغط \"اقرأ الملف\"، أو الصق الجدول من Excel، ثم احفظ المشروع.": "The BOQ is the base of the project. Upload the BOQ file and press \"Read file\", or paste the table from Excel, then save the project.",
+"BOQ هو أساس المشروع. ارفع ملف BOQ واضغط \"اقرأ الملف\"، أو الصق الجدول من Excel، أو ضع علامة على \"تجاوز BOQ الآن\".": "The BOQ is the base of the project. Upload the BOQ file and press \"Read file\", paste the table from Excel, or tick \"Skip BOQ for now\".",
+"تجاوز BOQ الآن (لمشروع صغير). يمكن رفع ملف BOQ لاحقاً من صفحة المشروع.": "Skip BOQ for now (small project). The BOQ file can be uploaded later from the project page.",
 };

@@ -1941,6 +1941,7 @@ function npSync() {
   const n = ui.np; if (!n) return;
   document.querySelectorAll('[data-npf]').forEach(el => { n.f[el.dataset.npf] = el.value; });
   const nm = document.getElementById('np-nomap'); if (nm) n.f.nomap = nm.checked;
+  const nb = document.getElementById('np-noboq'); if (nb) n.f.noboq = nb.checked;
   const ds = document.querySelectorAll('[name=np-dept]');
   if (ds.length) n.f.depts = [...ds].filter(x => x.checked).map(x => x.value);
 }
@@ -2134,7 +2135,7 @@ function clientFields(f, n) {
 }
 function npBoqCard(n, f) {
   const fv = k => esc(f[k] || '');
-  return '<div class="card"><h2>2. جدول الكميات BOQ ومدة تنفيذ كل بند <span class="pill p-warn">إلزامي</span></h2>' + (!f.start || !f.end ? '<div class="flag warn">أدخل تاريخ البداية وموعد التسليم في بيانات المشروع قبل رفع الملف، ليحدد النظام لكل بند مدته الصحيحة.</div>' : '') +
+  return '<div class="card"><h2>2. جدول الكميات BOQ ومدة تنفيذ كل بند</h2>' + (!n.imp ? '<label class="mfa-rem np-noboq"><input type="checkbox" id="np-noboq"' + (f.noboq ? ' checked' : '') + '> <span>تجاوز BOQ الآن (لمشروع صغير). يمكن رفع ملف BOQ لاحقاً من صفحة المشروع.</span></label>' : '') + (!f.start || !f.end ? '<div class="flag warn">أدخل تاريخ البداية وموعد التسليم في بيانات المشروع قبل رفع الملف، ليحدد النظام لكل بند مدته الصحيحة.</div>' : '') +
     '<div class="fr"><label class="fld"><span>ملف BOQ (Excel هو الأفضل، أو PDF أو صورة)</span><input id="np-file" type="file" accept=".xlsx,.xls,.csv,.pdf,image/*"></label><div class="fld"><span>&nbsp;</span><button type="button" class="btn pri" data-act="npAnalyze"' + (n.busy ? ' disabled' : '') + '>' + (n.busy ? esc(n.busy) : 'اقرأ الملف') + '</button></div></div>' +
     '<span class="hint">يُقرأ ملف Excel أو PDF المصدَّر من Excel فوراً. ويُقرأ PDF المصوَّر أو الصورة داخل النظام أيضاً، لكنه يستغرق وقتاً أطول (من 5 إلى 15 ثانية تقريباً للصفحة حسب جهازك).</span>' +
     '<details' + (f.paste ? ' open' : '') + '><summary class="hint" style="cursor:pointer">أو الصق الجدول من Excel</summary><textarea data-npf="paste" id="np-boq" class="paste" placeholder="' + (window.LANG === 'en' ? 'Item No\tDescription\tQty\tUnit\tUnit rate\tTotal\n2\tDesign works\n2.1\tPreliminary architectural design\t1\tLump sum\t3000\t3000' : 'رقم البند\tالوصف\tالكمية\tالوحدة\tسعر الوحدة\tالإجمالي\n2\tأعمال التصميم\n2.1\tالتصميم المعماري المبدئي\t1\tمقطوعية\t3000\t3000') + '">' + fv('paste') + '</textarea>' +
@@ -2626,6 +2627,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); if (e.key === 'Enter') { const g = e.target.closest && e.target.closest('[data-go]'); if (g && g.tagName === 'DIV') location.hash = g.dataset.go; } });
 document.addEventListener('change', async e => {
+  if (e.target.id === 'np-noboq') { npSync(); return; }
   if (e.target.id === 'np-nomap') { npSync(); const mi = document.getElementById('np-map'); mi.disabled = e.target.checked; mi.classList.remove('bad'); document.getElementById('np-map-ok').textContent = npMapHint(ui.np.f); return; }
   if (e.target.closest && e.target.closest('.dchk')) {
     const box = e.target.closest('.dchk'), others = [...box.querySelectorAll('input:not([value="*"])')], all = box.querySelector('input[value="*"]');
@@ -2923,7 +2925,7 @@ document.addEventListener('submit', async e => {
       const n = npState(); npSync(); const pf = n.f;
       // never save while the BOQ is still being read, or with a chosen file that was never read
       if (n.busy) { toast('انتظر حتى تنتهي قراءة BOQ، ثم راجع البنود واضغط حفظ المشروع.', true); return; }
-      { const fl = (document.getElementById('np-file') || {}).files; if (fl && fl[0] && !(n.items || []).length) { toast('اخترت ملف BOQ ولم تتم قراءته بعد. اضغط "اقرأ الملف" أولاً.', true); return; } }
+      { const fl = (document.getElementById('np-file') || {}).files; if (fl && fl[0] && !(n.items || []).length && !n.f.noboq) { toast('اخترت ملف BOQ ولم تتم قراءته بعد. اضغط "اقرأ الملف" أولاً.', true); return; } }
       if (n.imp) { const ip = P(n.imp); if (!ip || !n.items.length) { toast('اقرأ ملف BOQ أولاً', true); return; }
         const have = new Set(ip.sections.map(x => String(x[0]))), secs = n.sections.slice(); n.items.forEach(i => { if (!secs.find(x => x[0] === i.sec)) secs.push([i.sec, 'قسم ' + i.sec]); });
         const ns = secs.filter(x => !have.has(String(x[0])));
@@ -2931,7 +2933,7 @@ document.addEventListener('submit', async e => {
         await run(sb.from('boq_items').insert(n.items.map((b, i) => ({ project_id: ip.id, section_code: b.sec, code: b.code, description: b.desc, qty: b.qty, unit: b.unit, rate: b.rate, total: b.total, dept: b.dept || null, start_date: b.start || null, end_date: b.end || null, sort: i }))));
         const cnt = n.items.length; ui.np = null; ui.tab = 'boq'; await loadAll(); location.hash = 'p-' + ip.id; toast('أُضيف ' + cnt + ' بند إلى BOQ المشروع'); return; }
       // the BOQ is the base of every project: no project is saved without it (changes come later through the BOQ tab)
-      if (!n.items.length) { toast('BOQ هو أساس المشروع. ارفع ملف BOQ واضغط "اقرأ الملف"، أو الصق الجدول من Excel، ثم احفظ المشروع.', true); const fe = document.getElementById('np-file'); if (fe) fe.scrollIntoView({ block: 'center' }); return; }
+      if (!n.items.length && !pf.noboq) { toast('BOQ هو أساس المشروع. ارفع ملف BOQ واضغط "اقرأ الملف"، أو الصق الجدول من Excel، أو ضع علامة على "تجاوز BOQ الآن".', true); const fe = document.getElementById('np-file'); if (fe) fe.scrollIntoView({ block: 'center' }); return; }
       if (!pf.depts.length) { toast('اختر قسم واحد على الأقل', true); return; }
       if (pf.end < pf.start) { toast('موعد التسليم قبل تاريخ البداية', true); return; }
       const badT = n.items.find(i => (i.start || i.end) && (!i.start || !i.end || i.end < i.start));
