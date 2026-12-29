@@ -94,7 +94,7 @@ const can = k => !!me && userCan(me, k);
 const stepOn = k => (S.perms[k] || []).length > 0 || S.profiles.some(u => u.role !== 'pending' && ((S.uperm || {})[u.id] || {})[k] === true);
 const permWho = k => (S.perms[k] || []).map(r => ROLES[r]).join(' أو ') || ROLES.admin;
 const canNewProject = () => can('proj.create') || can('proj.request');
-const canImportBoq = p => p && !p.boq.length && !ended(p) && (can('boq.edit') || can('proj.create'));
+const canImportBoq = p => p && !p.boq.length && !(p.boqNew || []).some(b => b.st !== 'rejected') && !ended(p) && (can('boq.edit') || can('proj.create'));
 const DOCK = { contract: 'العقد', boq: 'جدول الكميات BOQ', cad: 'مخطط معماري (AutoCAD)', municipality: 'مخطط معتمد من البلدية', drawing: 'مخططات أخرى', model3d: 'نموذج 3D (IFC / GLB / DXF)', ministry: 'موافقة الوزارة / العميل', other: 'مستند آخر' };
 const R = id => S.requests.find(r => r.id === id);
 const nameOf = id => { const p = S.profiles.find(x => x.id === id); return p ? p.full_name : '—'; };
@@ -509,7 +509,7 @@ function vProject(id) {
   if (!showTime && ui.tab === 'time') ui.tab = 'boq';
   h += '<div class="card" style="padding-top:4px"><div class="tabs" role="tablist">' + tabs.filter(t => t[0] !== 'time' || showTime).map(([k, l, n]) => '<button role="tab" data-act="tab" data-v="' + k + '" class="' + (ui.tab === k ? 'on' : '') + '">' + l + '<span class="c num">' + n + '</span>' + (k === 'time' && planN(p) && p.sched.status !== 'approved' ? '<span class="dot-w" title="بانتظار الاعتماد"></span>' : '') + '</button>').join('') + '</div><div style="padding-top:14px">';
   if (ui.tab === 'boq') {
-    if (canImportBoq(p)) h += '<div class="flag warn imp-boq"><span>لا يوجد BOQ لهذا المشروع بعد. ارفع ملف BOQ ويقرؤه النظام ويضيف كل البنود دفعة واحدة.</span>' + ((p.boqNew || []).length ? ' <span>توجد ' + p.boqNew.length + ' بنود مضافة يدوياً بانتظار الموافقة، وتبقى كما هي.</span>' : '') + ' <a class="btn pri sm" href="#boq-import-' + p.id + '">استيراد BOQ من ملف</a></div>';
+    if (canImportBoq(p)) h += '<div class="flag warn imp-boq"><span>لا يوجد BOQ لهذا المشروع بعد. ارفع ملف BOQ ويقرؤه النظام ويضيف كل البنود دفعة واحدة.</span> <a class="btn pri sm" href="#boq-import-' + p.id + '">استيراد BOQ من ملف</a></div>';
     if (canAddBoq() && p.status === 'active') h += '<div class="ch" style="margin-bottom:8px"><span class="muted small">يمكنك إضافة بند BOQ بنفسك، ويظهر في المشروع بعد الموافقة عليه.</span><span class="actions"><button class="btn pri" data-act="boqAdd" data-v="' + p.id + '">+ إضافة بند BOQ</button></span></div>';
     if (p.boqNew.length) h += '<div class="flag warn" style="display:block;margin-bottom:12px"><b>بنود مضافة بانتظار الموافقة</b> <span class="muted small">لا تُحتسب في قيمة المشروع ولا في الإنجاز حتى تتم الموافقة عليها.</span>' + boqNewTable(p.boqNew, false) + '</div>';
     if (!p.boq.length) h += '<div class="empty">لا توجد بنود BOQ معتمدة لهذا المشروع.</div>';
