@@ -94,6 +94,7 @@ const can = k => !!me && userCan(me, k);
 const stepOn = k => (S.perms[k] || []).length > 0 || S.profiles.some(u => u.role !== 'pending' && ((S.uperm || {})[u.id] || {})[k] === true);
 const permWho = k => (S.perms[k] || []).map(r => ROLES[r]).join(' أو ') || ROLES.admin;
 const canNewProject = () => can('proj.create') || can('proj.request');
+const canImportBoq = p => p && !p.boq.length && !ended(p) && (can('boq.edit') || can('proj.create'));
 const DOCK = { contract: 'العقد', boq: 'جدول الكميات BOQ', cad: 'مخطط معماري (AutoCAD)', municipality: 'مخطط معتمد من البلدية', drawing: 'مخططات أخرى', model3d: 'نموذج 3D (IFC / GLB / DXF)', ministry: 'موافقة الوزارة / العميل', other: 'مستند آخر' };
 const R = id => S.requests.find(r => r.id === id);
 const nameOf = id => { const p = S.profiles.find(x => x.id === id); return p ? p.full_name : '—'; };
@@ -364,6 +365,7 @@ function views() {
   if (h === 'dashboard') return vDash();
   if (h === 'projects') return vProjects();
   if (h === 'new-project') return vNewProject();
+  if (h.startsWith('boq-import-')) return vNewProject(h.slice(11));
   if (h.startsWith('p-')) return vProject(h.slice(2));
   if (h.startsWith('sr-')) return vSchedReport(h.slice(3));
   if (h === 'requests') return vRequests();
@@ -507,6 +509,7 @@ function vProject(id) {
   if (!showTime && ui.tab === 'time') ui.tab = 'boq';
   h += '<div class="card" style="padding-top:4px"><div class="tabs" role="tablist">' + tabs.filter(t => t[0] !== 'time' || showTime).map(([k, l, n]) => '<button role="tab" data-act="tab" data-v="' + k + '" class="' + (ui.tab === k ? 'on' : '') + '">' + l + '<span class="c num">' + n + '</span>' + (k === 'time' && planN(p) && p.sched.status !== 'approved' ? '<span class="dot-w" title="بانتظار الاعتماد"></span>' : '') + '</button>').join('') + '</div><div style="padding-top:14px">';
   if (ui.tab === 'boq') {
+    if (canImportBoq(p)) h += '<div class="flag warn imp-boq"><span>لا يوجد BOQ لهذا المشروع بعد. ارفع ملف BOQ ويقرؤه النظام ويضيف كل البنود دفعة واحدة.</span>' + ((p.boqNew || []).length ? ' <span>توجد ' + p.boqNew.length + ' بنود مضافة يدوياً بانتظار الموافقة، وتبقى كما هي.</span>' : '') + ' <a class="btn pri sm" href="#boq-import-' + p.id + '">استيراد BOQ من ملف</a></div>';
     if (canAddBoq() && p.status === 'active') h += '<div class="ch" style="margin-bottom:8px"><span class="muted small">يمكنك إضافة بند BOQ بنفسك، ويظهر في المشروع بعد الموافقة عليه.</span><span class="actions"><button class="btn pri" data-act="boqAdd" data-v="' + p.id + '">+ إضافة بند BOQ</button></span></div>';
     if (p.boqNew.length) h += '<div class="flag warn" style="display:block;margin-bottom:12px"><b>بنود مضافة بانتظار الموافقة</b> <span class="muted small">لا تُحتسب في قيمة المشروع ولا في الإنجاز حتى تتم الموافقة عليها.</span>' + boqNewTable(p.boqNew, false) + '</div>';
     if (!p.boq.length) h += '<div class="empty">لا توجد بنود BOQ معتمدة لهذا المشروع.</div>';
@@ -2129,9 +2132,25 @@ function clientFields(f, n) {
   return '<div class="sub-card"><b class="small">بيانات العميل</b><div class="fr"><label class="fld"><span>اسم العميل</span><input data-npf="client" id="np-client" required value="' + fv('client') + '"></label><label class="fld"><span>رقم الهاتف (اختياري)</span><input data-npf="cPhone" id="np-phone" type="tel" dir="ltr" value="' + fv('cPhone') + '" placeholder="9XXXXXXX"></label></div>' +
     '<div class="fr"><label class="fld"><span>رقم البطاقة الشخصية</span><input data-npf="cId" id="np-cid" dir="ltr" required inputmode="numeric" value="' + fv('cId') + '"></label><label class="fld"><span>نسخة من البطاقة الشخصية' + (n.idFile ? ' ✓ ' + esc(n.idFile.name) : '') + '</span><input id="np-idf" type="file" accept="image/*,.pdf"' + (n.idFile ? '' : ' required') + '></label></div><div class="fr"><label class="fld"><span>البريد الإلكتروني (اختياري)</span><input data-npf="cEmail" id="np-email" type="email" dir="ltr" value="' + fv('cEmail') + '"></label></div></div>';
 }
-function vNewProject() {
-  if (!canNewProject()) return '<div class="empty">إضافة المشاريع لرؤساء الأقسام والإدارة.</div>';
+function npBoqCard(n, f) {
+  const fv = k => esc(f[k] || '');
+  return '<div class="card"><h2>2. جدول الكميات BOQ ومدة تنفيذ كل بند</h2>' + (!f.start || !f.end ? '<div class="flag warn">أدخل تاريخ البداية وموعد التسليم في بيانات المشروع قبل رفع الملف، ليحدد النظام لكل بند مدته الصحيحة.</div>' : '') +
+    '<div class="fr"><label class="fld"><span>ملف BOQ (Excel هو الأفضل، أو PDF أو صورة)</span><input id="np-file" type="file" accept=".xlsx,.xls,.csv,.pdf,image/*"></label><div class="fld"><span>&nbsp;</span><button type="button" class="btn pri" data-act="npAnalyze"' + (n.busy ? ' disabled' : '') + '>' + (n.busy ? esc(n.busy) : 'اقرأ الملف') + '</button></div></div>' +
+    '<span class="hint">يُقرأ ملف Excel أو PDF المصدَّر من Excel فوراً. ويُقرأ PDF المصوَّر أو الصورة داخل النظام أيضاً، لكنه يستغرق وقتاً أطول (من 5 إلى 15 ثانية تقريباً للصفحة حسب جهازك).</span>' +
+    '<details' + (f.paste ? ' open' : '') + '><summary class="hint" style="cursor:pointer">أو الصق الجدول من Excel</summary><textarea data-npf="paste" id="np-boq" class="paste" placeholder="' + (window.LANG === 'en' ? 'Item No\tDescription\tQty\tUnit\tUnit rate\tTotal\n2\tDesign works\n2.1\tPreliminary architectural design\t1\tLump sum\t3000\t3000' : 'رقم البند\tالوصف\tالكمية\tالوحدة\tسعر الوحدة\tالإجمالي\n2\tأعمال التصميم\n2.1\tالتصميم المعماري المبدئي\t1\tمقطوعية\t3000\t3000') + '">' + fv('paste') + '</textarea>' +
+    '<span class="hint">انسخ الجدول من Excel مع سطر العناوين. النظام يتعرف على الأعمدة بنفسه.</span><div><button type="button" class="btn sm" data-act="npPaste">اقرأ الملصق</button></div></details>' +
+    boqReview(n) + '<div class="fld" style="margin-top:14px"><span>' + (n.items.length ? 'الأقسام المشاركة: تحددت تلقائياً من توزيع البنود، وتقدر تعدلها' : 'الأقسام المشاركة: تتحدد تلقائياً بعد قراءة ملف BOQ، أو اخترها بنفسك') + '</span><div class="chk">' + Object.entries(DEPTS).map(([k, l]) => '<label><input type="checkbox" name="np-dept" value="' + k + '"' + (f.depts.includes(k) ? ' checked' : '') + '>' + l + '</label>').join('') + '</div></div></div>';
+}
+function vNewProject(imp) {
+  // imp = a saved project with no BOQ yet: the same reader fills that project instead of creating a new one
+  const ip = imp && P(imp);
+  if (imp) { if (!ip) return '<div class="empty">المشروع غير موجود.</div>'; if (!canImportBoq(ip)) return '<div class="empty">لا يمكن استيراد BOQ لهذا المشروع.</div>';
+    if (!ui.np || ui.np.imp !== imp) ui.np = { imp, f: { code: ip.code, kind: ip.kind, start: ip.start, end: ip.end, depts: (ip.depts || []).slice() }, sections: [], items: [], tasks: [], notes: '', stated: 0, schedNotes: '', busy: '' }; }
+  else if (ui.np && ui.np.imp) ui.np = null;
+  if (!imp && !canNewProject()) return '<div class="empty">إضافة المشاريع لرؤساء الأقسام والإدارة.</div>';
   const n = npState(), f = n.f;
+  if (imp) return '<div class="head"><div class="t"><span class="crumb"><a href="#projects">المشاريع</a> / <a href="#p-' + ip.id + '">' + esc(pName(ip)) + '</a></span><h1>استيراد BOQ من ملف</h1><span class="muted">' + esc(ip.name) + '</span></div></div>' +
+    '<form class="f" data-form="project" data-imp="' + ip.id + '">' + npBoqCard(n, f) + '<div class="actions"><button class="btn pri" type="submit"' + (n.busy ? ' disabled' : '') + '>حفظ البنود في المشروع</button><a class="btn" href="#p-' + ip.id + '">إلغاء</a></div></form>';
   const fv = k => esc(f[k] || '');
   let h = '<div class="head"><div class="t"><span class="crumb"><a href="#projects">المشاريع</a> / مشروع جديد</span><h1>مشروع جديد</h1><span class="muted">ارفع ملف BOQ ليقرأه النظام ويوزّع البنود على الأقسام ويحدد مدة كل بند. تراجع كل شيء قبل الحفظ.</span></div><div class="actions"><button class="btn" data-act="npReset">بدء من جديد</button></div></div>' +
     '<form class="f" data-form="project">' +
@@ -2145,12 +2164,7 @@ function vNewProject() {
     '<div class="fr"><label class="fld"><span>المحافظة</span><select data-npf="gov" id="np-gov" required>' + govOpts(f.gov) + '</select></label><label class="fld"><span>الولاية</span><select data-npf="wil" id="np-wil" required>' + wilOpts(f.gov, f.wil) + '</select></label></div>' +
     '<div class="fr"><label class="fld"><span>تاريخ البداية</span><input data-npf="start" id="np-start" type="date" required value="' + fv('start') + '"></label><label class="fld"><span>موعد التسليم المتفق عليه</span><input data-npf="end" id="np-end" type="date" required value="' + fv('end') + '"></label></div>' +
     '</div>';
-  h += '<div class="card"><h2>2. جدول الكميات BOQ ومدة تنفيذ كل بند</h2>' + (!f.start || !f.end ? '<div class="flag warn">أدخل تاريخ البداية وموعد التسليم في بيانات المشروع قبل رفع الملف، ليحدد النظام لكل بند مدته الصحيحة.</div>' : '') +
-    '<div class="fr"><label class="fld"><span>ملف BOQ (Excel هو الأفضل، أو PDF أو صورة)</span><input id="np-file" type="file" accept=".xlsx,.xls,.csv,.pdf,image/*"></label><div class="fld"><span>&nbsp;</span><button type="button" class="btn pri" data-act="npAnalyze"' + (n.busy ? ' disabled' : '') + '>' + (n.busy ? esc(n.busy) : 'اقرأ الملف') + '</button></div></div>' +
-    '<span class="hint">يُقرأ ملف Excel أو PDF المصدَّر من Excel فوراً. ويُقرأ PDF المصوَّر أو الصورة داخل النظام أيضاً، لكنه يستغرق وقتاً أطول (من 5 إلى 15 ثانية تقريباً للصفحة حسب جهازك).</span>' +
-    '<details' + (f.paste ? ' open' : '') + '><summary class="hint" style="cursor:pointer">أو الصق الجدول من Excel</summary><textarea data-npf="paste" id="np-boq" class="paste" placeholder="' + (window.LANG === 'en' ? 'Item No\tDescription\tQty\tUnit\tUnit rate\tTotal\n2\tDesign works\n2.1\tPreliminary architectural design\t1\tLump sum\t3000\t3000' : 'رقم البند\tالوصف\tالكمية\tالوحدة\tسعر الوحدة\tالإجمالي\n2\tأعمال التصميم\n2.1\tالتصميم المعماري المبدئي\t1\tمقطوعية\t3000\t3000') + '">' + fv('paste') + '</textarea>' +
-    '<span class="hint">انسخ الجدول من Excel مع سطر العناوين. النظام يتعرف على الأعمدة بنفسه.</span><div><button type="button" class="btn sm" data-act="npPaste">اقرأ الملصق</button></div></details>' +
-    boqReview(n) + '<div class="fld" style="margin-top:14px"><span>' + (n.items.length ? 'الأقسام المشاركة: تحددت تلقائياً من توزيع البنود، وتقدر تعدلها' : 'الأقسام المشاركة: تتحدد تلقائياً بعد قراءة ملف BOQ، أو اخترها بنفسك') + '</span><div class="chk">' + Object.entries(DEPTS).map(([k, l]) => '<label><input type="checkbox" name="np-dept" value="' + k + '"' + (f.depts.includes(k) ? ' checked' : '') + '>' + l + '</label>').join('') + '</div></div></div>';
+  h += npBoqCard(n, f);
   return h + '<div class="actions"><button class="btn pri" type="submit"' + (ui.np && ui.np.busy ? ' disabled' : '') + '>حفظ المشروع</button><a class="btn" href="#projects">إلغاء</a></div></form>';
 }
 function parseNum(s) { if (s == null) return NaN; s = String(s).replace(/[,\s]/g, '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)); return s === '' ? NaN : +s; }
@@ -2910,6 +2924,12 @@ document.addEventListener('submit', async e => {
       // never save while the BOQ is still being read, or with a chosen file that was never read
       if (n.busy) { toast('انتظر حتى تنتهي قراءة BOQ، ثم راجع البنود واضغط حفظ المشروع.', true); return; }
       { const fl = (document.getElementById('np-file') || {}).files; if (fl && fl[0] && !(n.items || []).length) { toast('اخترت ملف BOQ ولم تتم قراءته بعد. اضغط "اقرأ الملف" أولاً.', true); return; } }
+      if (n.imp) { const ip = P(n.imp); if (!ip || !n.items.length) { toast('اقرأ ملف BOQ أولاً', true); return; }
+        const have = new Set(ip.sections.map(x => String(x[0]))), secs = n.sections.slice(); n.items.forEach(i => { if (!secs.find(x => x[0] === i.sec)) secs.push([i.sec, 'قسم ' + i.sec]); });
+        const ns = secs.filter(x => !have.has(String(x[0])));
+        if (ns.length) await run(sb.from('boq_sections').insert(ns.map((x, i) => ({ project_id: ip.id, code: x[0], name: x[1], sort: ip.sections.length + i }))));
+        await run(sb.from('boq_items').insert(n.items.map((b, i) => ({ project_id: ip.id, section_code: b.sec, code: b.code, description: b.desc, qty: b.qty, unit: b.unit, rate: b.rate, total: b.total, dept: b.dept || null, start_date: b.start || null, end_date: b.end || null, sort: i }))));
+        const cnt = n.items.length; ui.np = null; ui.tab = 'boq'; await loadAll(); location.hash = 'p-' + ip.id; toast('أُضيف ' + cnt + ' بند إلى BOQ المشروع'); return; }
       if (!pf.depts.length) { toast('اختر قسم واحد على الأقل', true); return; }
       if (pf.end < pf.start) { toast('موعد التسليم قبل تاريخ البداية', true); return; }
       const badT = n.items.find(i => (i.start || i.end) && (!i.start || !i.end || i.end < i.start));
@@ -3114,7 +3134,7 @@ function render() {
   if (ui.kiosk && ui.kiosk.on) kioskStop();
   if (ui.punch && ui.punch.busy && location.hash !== '#punch') { ui.punch.busy = false; camStop(); }
   const q = myQueue(); const h = location.hash.slice(1) || 'dashboard';
-  const sec = h.startsWith('p-') || h.startsWith('sr-') || h === 'new-project' ? 'projects' : h.startsWith('r-') ? 'requests' : h.startsWith('rep-') ? 'reports' : h.startsWith('v3d-') ? 'projects' : h.startsWith('emp-') ? 'hr' : h;
+  const sec = h.startsWith('p-') || h.startsWith('sr-') || h === 'new-project' || h.startsWith('boq-import-') ? 'projects' : h.startsWith('r-') ? 'requests' : h.startsWith('rep-') ? 'reports' : h.startsWith('v3d-') ? 'projects' : h.startsWith('emp-') ? 'hr' : h;
   const G = [
     ['', [['dashboard', 'لوحة المتابعة', 'dash', 'الرئيسية'], ['projects', 'المشاريع', 'proj', 'المشاريع'], ['inbox', 'بانتظار إجرائي', 'inbox', 'إجرائي'], can('att.phone') && (me.role !== 'admin' || IS_APP) && ['punch', 'بصمتي', 'face', 'بصمتي']].filter(Boolean)],
     ['المشتريات', [['requests', 'طلبات المواد', 'req', 'الطلبات'], canSeeSup() && ['suppliers', 'الموردين', 'sup', 'الموردين'], ['approvals', 'اعتمادات المواد', 'check', 'الاعتمادات'], ['mine', 'طلباتي', 'mine', 'طلباتي']]],

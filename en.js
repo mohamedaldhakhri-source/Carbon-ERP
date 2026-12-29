@@ -2480,4 +2480,10 @@ window.EN = {
 "انتظر حتى تنتهي قراءة BOQ، ثم راجع البنود واضغط حفظ المشروع.": "Wait until the BOQ has been read, then review the items and press Save project.",
 "اخترت ملف BOQ ولم تتم قراءته بعد. اضغط \"اقرأ الملف\" أولاً.": "You chose a BOQ file but it hasn't been read yet. Press \"Read file\" first.",
 "انتظر حتى تنتهي قراءة BOQ": "Wait until the BOQ has been read",
+"استيراد BOQ من ملف": "Import BOQ from file",
+"حفظ البنود في المشروع": "Save items to the project",
+"لا يمكن استيراد BOQ لهذا المشروع.": "A BOQ can't be imported into this project.",
+"المشروع غير موجود.": "Project not found.",
+"لا يوجد BOQ لهذا المشروع بعد. ارفع ملف BOQ ويقرؤه النظام ويضيف كل البنود دفعة واحدة.": "This project has no BOQ yet. Upload the BOQ file and the system reads it and adds all items at once.",
+"اقرأ ملف BOQ أولاً": "Read the BOQ file first",
 };
