@@ -287,7 +287,11 @@ async function loadAll() {
   S.docs = docs.map(d => ({ id: d.id, pid: d.project_id, kind: d.kind, title: d.title, path: d.path, byId: d.uploaded_by, date: d.created_at, priv: !!d.private }));
   S.profiles = profs;
   const codeOf = {}; items.forEach(b => { codeOf[b.id] = b.code; });
-  const allP = pr.map(p => ({
+  // projects in the trash (only the admin receives them) are kept apart; everything else ignores them
+  S.trash = pr.filter(p => p.trashed_at).map(p => ({ id: p.id, code: p.code, name: p.name, short: p.short_name, at: p.trashed_at, byId: p.trashed_by,
+    n: { boq: items.filter(b => b.project_id === p.id).length, req: reqs.filter(r => r.project_id === p.id).length, pc: petty.filter(c => c.project_id === p.id).length, doc: docs.filter(d => d.project_id === p.id).length } }));
+  const live = new Set(pr.filter(p => !p.trashed_at).map(p => p.id));
+  const allP = pr.filter(p => !p.trashed_at).map(p => ({
     approval: p.approval || 'approved', reqBy: p.requested_by, reqAt: p.created_at, apBy: p.approval_by, apAt: p.approval_at, apNote: p.approval_note,
     id: p.id, code: p.code, name: p.name, short: p.short_name, client: p.client, type: p.type, kind: p.type === 'gov' ? 'gov' : p.client_type === 'company' ? 'company' : 'private', cPhone: p.client_phone, cEmail: p.client_email, cId: p.client_id_no, cIdFile: p.client_id_path, cCr: p.client_cr, depts: p.depts || [], start: p.start_date, end: p.end_date,
     status: p.status, stopReason: p.stop_reason, attLat: p.att_lat, attLng: p.att_lng, attR: p.att_radius, attFree: !!p.att_free, contractV: p.contract_value == null ? null : +p.contract_value, vat: +p.vat, gov: p.governorate, wil: p.wilayat, loc: p.location_note,
@@ -315,6 +319,7 @@ async function loadAll() {
   }));
   S.petty = petty.map(c => ({ id: c.id, no: c.no, pid: c.project_id, boq: c.boq_item_id ? codeOf[c.boq_item_id] : null, amt: +c.amount, d: c.description, by: nameOf(c.requested_by), date: c.created_at, status: c.status, file: c.receipt_path, note: c.decision_note, byId: c.requested_by, inv: c.invoice_path, invAt: c.invoice_at, decAt: c.decided_at }));
   S.variations = vars.map(v => ({ id: v.id, no: v.no, pid: v.project_id, title: v.title, d: v.description, amt: +v.amount, file: v.approval_path, client: v.client_status, gm: v.gm_status || 'pending', gmBy: v.gm_by, gmAt: v.gm_at, gmNote: v.gm_note, date: v.created_at, byId: v.created_by, by: nameOf(v.created_by) }));
+  ['requests', 'petty', 'variations', 'docs', 'cinv', 'cpay', 'mas'].forEach(k => { if (Array.isArray(S[k])) S[k] = S[k].filter(x => !x.pid || live.has(x.pid)); });
 }
 async function refresh() { try { await loadAll(); render(); } catch (e) { toast(errMsg(e), true); } }
 
@@ -392,6 +397,7 @@ function views() {
   if (h === 'hr-renew') return vRenew();
   if (h.startsWith('emp-')) return vEmp(h.slice(4));
   if (h === 'log') return vLog();
+  if (h === 'trash') return vTrash();
   return vDash();
 }
 const segFilter = () => '<div class="seg" role="group" aria-label="نوع المشروع">' + [['all', 'الكل'], ['gov', 'حكومي'], ['company', 'شركات'], ['private', 'خاص']].map(([k, l]) => '<button data-act="filter" data-v="' + k + '" class="' + (ui.filter === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>';
@@ -2142,6 +2148,15 @@ function npBoqCard(n, f) {
     '<span class="hint">انسخ الجدول من Excel مع سطر العناوين. النظام يتعرف على الأعمدة بنفسه.</span><div><button type="button" class="btn sm" data-act="npPaste">اقرأ الملصق</button></div></details>' +
     boqReview(n) + '<div class="fld" style="margin-top:14px"><span>' + (n.items.length ? 'الأقسام المشاركة: تحددت تلقائياً من توزيع البنود، وتقدر تعدلها' : 'الأقسام المشاركة: تتحدد تلقائياً بعد قراءة ملف BOQ، أو اخترها بنفسك') + '</span><div class="chk">' + Object.entries(DEPTS).map(([k, l]) => '<label><input type="checkbox" name="np-dept" value="' + k + '"' + (f.depts.includes(k) ? ' checked' : '') + '>' + l + '</label>').join('') + '</div></div></div>';
 }
+function vTrash() {
+  if (me.role !== 'admin') return '<div class="empty">سلة المحذوفات لمسؤول النظام فقط.</div>';
+  const L = (S.trash || []).slice().sort((a, b) => b.at.localeCompare(a.at));
+  return '<div class="head"><div class="t"><h1>سلة المحذوفات</h1><span class="muted"><span>المشاريع المحذوفة تبقى هنا ولا يراها غيرك.</span> <span>استرجعها كما كانت، أو احذفها نهائياً.</span></span></div></div>' +
+    (L.length ? '<div class="card"><div class="tbl"><table class="dt" data-name="trash"><thead><tr><th>المشروع</th><th>المحتوى</th><th>حذفه</th><th>تاريخ الحذف</th><th></th></tr></thead><tbody>' +
+      L.map(t => '<tr><td><b class="num">' + esc(t.code) + '</b><div class="small">' + esc(t.name) + '</div></td><td class="small">' + t.n.boq + ' بند BOQ · ' + t.n.req + ' طلب مواد · ' + t.n.pc + ' بيتي كاش · ' + t.n.doc + ' مستند</td><td class="small">' + esc(nameOf(t.byId)) + '</td><td class="small num">' + fd(t.at) + ' ' + hm(t.at) + '</td>' +
+        '<td><button class="btn sm pri" data-act="trashBack" data-v="' + t.id + '">استرجاع</button> <button class="btn sm bad" data-act="trashKill" data-v="' + t.id + '">حذف نهائي</button></td></tr>').join('') + '</tbody></table></div></div>'
+      : '<div class="card"><div class="empty">سلة المحذوفات فارغة.</div></div>');
+}
 function vNewProject(imp) {
   // imp = a saved project with no BOQ yet: the same reader fills that project instead of creating a new one
   const ip = imp && P(imp);
@@ -2448,16 +2463,20 @@ const A2 = {
       await run(sb.rpc('doc_set_private2', { p_id: x.id, p_private: to, p_path: np }), to ? 'صار المستند خاصاً' : 'صار المستند عاماً');
     } catch (e) { if (e && e.message) toast(errMsg(e), true); return; } refresh(); },
   docDel: async d => { try { await run(delOk(sb.from('project_docs').delete().eq('id', d.v).select('id')), 'حُذف المستند'); } catch (e) { return; } refresh(); },
-  projDel: d => {
-    const p = P(d.v), n = S.requests.filter(r => r.pid === p.id).length + S.petty.filter(c => c.pid === p.id).length + S.variations.filter(v => v.pid === p.id).length;
-    modal('حذف المشروع ' + pName(p), '<p>سيتم حذف المشروع <b>' + esc(p.name) + '</b> نهائياً مع ' + p.boq.length + ' بند BOQ و' + p.tasks.length + ' مهمة' + (n ? ' و<b>' + n + ' طلب ومصروف مرتبط فيه</b>' : '') + '. لا يمكن التراجع عن الحذف.</p><label class="fld"><span>للتأكيد اكتب كود المشروع: <b class="num">' + esc(p.code) + '</b></span><input id="pd-c" dir="ltr" autocomplete="off"></label><div class="actions"><button class="btn bad" data-act="projDelGo" data-v="' + p.id + '">حذف نهائي</button><button class="btn" data-act="close">إلغاء</button></div>');
+  projDel: d => { const p = P(d.v);
+    modal('حذف المشروع ' + pName(p), '<p><span>ينتقل المشروع</span> <b>' + esc(p.name) + '</b> <span>إلى سلة المحذوفات ويختفي من البرنامج عند الجميع.</span> <span>تستطيع استرجاعه كما هو أو حذفه نهائياً من صفحة سلة المحذوفات.</span></p><div class="actions"><button class="btn bad" data-act="projDelGo" data-v="' + p.id + '">نقل إلى سلة المحذوفات</button><button class="btn" data-act="close">إلغاء</button></div>');
   },
   projDelGo: async (d, el) => {
-    const p = P(d.v); if ((document.getElementById('pd-c').value || '').trim().toUpperCase() !== String(p.code).toUpperCase()) return toast('الكود غير مطابق', true);
+    const p = P(d.v); if (!p) return;
     el.disabled = true;
-    try { await run(delOk(sb.from('projects').delete().eq('id', p.id).select('id')), 'تم حذف المشروع'); } catch (e) { el.disabled = false; return; }
-    closeModal(); ui.tab = 'boq'; ui.ted = null; location.hash = 'projects'; refresh();
-  }
+    try { await run(sb.rpc('project_trash', { p_id: p.id, p_restore: false }), 'نُقل المشروع إلى سلة المحذوفات'); } catch (e) { el.disabled = false; return; }
+    closeModal(); ui.tab = 'boq'; ui.ted = null; location.hash = 'trash'; refresh();
+  },
+  trashBack: async d => { try { await run(sb.rpc('project_trash', { p_id: d.v, p_restore: true }), 'استُرجع المشروع'); } catch (e) { return; } await refresh(); location.hash = 'p-' + d.v; },
+  trashKill: d => { const t = S.trash.find(x => x.id === d.v); if (!t) return;
+    modal('حذف نهائي · ' + t.code, '<p><span>سيُحذف المشروع</span> <b>' + esc(t.name) + '</b> <span>نهائياً مع كل بنوده وطلباته ومصروفاته ومستنداته.</span> <span>لا يمكن التراجع عن الحذف النهائي.</span></p><label class="fld"><span>للتأكيد اكتب كود المشروع: <b class="num">' + esc(t.code) + '</b></span><input id="tk-c" dir="ltr" autocomplete="off"></label><div class="actions"><button class="btn bad" data-act="trashKillGo" data-v="' + t.id + '">حذف نهائي</button><button class="btn" data-act="close">إلغاء</button></div>'); },
+  trashKillGo: async (d, el) => { const t = S.trash.find(x => x.id === d.v); if (!t) return; if ((document.getElementById('tk-c').value || '').trim().toUpperCase() !== String(t.code).toUpperCase()) return toast('الكود غير مطابق', true);
+    el.disabled = true; try { await run(delOk(sb.from('projects').delete().eq('id', t.id).select('id')), 'حُذف المشروع نهائياً'); } catch (e) { el.disabled = false; return; } closeModal(); refresh(); }
 };
 
 /* ---------- modals ---------- */
@@ -3146,7 +3165,7 @@ function render() {
     ['الموارد البشرية', canHR() ? [['hr', 'الموظفين', 'users', 'الموظفين'], ['hr-renew', 'التجديدات', 'clock', 'التجديدات'], ['att', 'الحضور', 'face', 'الحضور']] : []],
     ['التحليلات', [canReports() && ['reports', 'التقارير', 'rep', 'التقارير']]],
     ['الإعدادات', [canHR() && ['sites', 'مواقع الشركة', 'pin', 'المواقع'], !IS_APP && ['mobile', 'تطبيق الجوال', 'phone', 'التطبيق']]],
-    ['الإدارة', me.role === 'admin' ? [['users', 'المستخدمين', 'users', 'المستخدمين'], ['perms', 'الصلاحيات', 'perms', 'الصلاحيات'], ['log', 'سجل النشاط', 'log', 'السجل']] : can('users.add') ? [['users', 'المستخدمين', 'users', 'المستخدمين']] : []]
+    ['الإدارة', me.role === 'admin' ? [['users', 'المستخدمين', 'users', 'المستخدمين'], ['perms', 'الصلاحيات', 'perms', 'الصلاحيات'], ['log', 'سجل النشاط', 'log', 'السجل'], ['trash', 'سلة المحذوفات', 'trash', 'المحذوفات']] : can('users.add') ? [['users', 'المستخدمين', 'users', 'المستخدمين']] : []]
   ].map(([t, l]) => [t, l.filter(Boolean)]).filter(g => g[1].length);
   const items = G.flatMap(g => g[1]);
   const pendUsers = me.role === 'admin' ? S.profiles.filter(u => u.role === 'pending').length : 0;

@@ -20,6 +20,8 @@
   const norm = s => s.replace(/\s+/g, ' ').trim();
   // phrases whose word order changes, or that span numbers and symbols
   const RULES = [
+    [/^(\d+) بند BOQ · (\d+) طلب مواد · (\d+) بيتي كاش · (\d+) مستند$/g, '$1 BOQ items · $2 material requests · $3 petty cash · $4 documents'],
+    [/^حذف نهائي · (.+)$/g, 'Delete permanently · $1'],
     [/^توجد (\d+) بنود مضافة يدوياً بانتظار الموافقة، وتبقى كما هي\.$/g, '$1 manually added items are awaiting approval and stay as they are.'],
     [/^أُضيف (\d+) بند إلى BOQ المشروع$/g, '$1 items added to the project BOQ'],
     [/^الملف حجمه (\d+) ميجا، والحد الأقصى 50 ميجا\. .*$/g, 'The file is $1 MB and the maximum is 50 MB. Make it smaller (for example save the PDF at lower quality or compress it as ZIP) and upload it again.'],
